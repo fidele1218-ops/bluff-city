@@ -87,14 +87,22 @@ function sfx(kind) {
       bp.frequency.setValueAtTime(f1, t + d); bp.frequency.exponentialRampToValueAtTime(f2, t + d + len);
       g.gain.value = vol; src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t + d);
     };
+    const swish = (d, len, f1, f2, vol) => {   // soft card slide: noise that swells and fades (no hard attack)
+      const n = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), ch = n.getChannelData(0);
+      for (let k = 0; k < ch.length; k++) { const p = k / ch.length; ch[k] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.pow(p, 0.6)) * (1 - p * 0.4); }
+      const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), hp = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = n; bp.type = 'bandpass'; bp.Q.value = 0.8; hp.type = 'highpass'; hp.frequency.value = 700;
+      bp.frequency.setValueAtTime(f1, t + d); bp.frequency.exponentialRampToValueAtTime(f2, t + d + len);
+      g.gain.value = vol; src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t + d);
+    };
     const v = 1 + (Math.random() - 0.5) * 0.08;          // small pitch variation so repeats differ
     const chip = (d, f, vol) => { beep(f * v, d, 0.04, 'triangle', vol); noise(d, 0.035, 5200 * v, 3800, vol * 2.2); };
     const S = {
       tap: () => beep(1600 * v, 0, 0.05, 'triangle', 0.05),
       back: () => { beep(1200 * v, 0, 0.05, 'triangle', 0.05); beep(900 * v, 0.05, 0.06, 'triangle', 0.04); },
       pop: () => { beep(500 * v, 0, 0.08, 'sine', 0.12); beep(900 * v, 0.04, 0.1, 'sine', 0.1); },
-      deal: () => { noise(0, 0.07, 2500, 6000, 0.35); noise(0.12, 0.07, 2500, 6000, 0.3); },
-      flip: () => noise(0, 0.09, 1500, 5000, 0.35),
+      deal: () => [0, 0.17].forEach((d, i) => { swish(d, 0.15, 1400 * v, 3600 * v, 0.28 - i * 0.04); beep(2400 * v, d + 0.14, 0.012, 'triangle', 0.012); }),
+      flip: () => { swish(0, 0.1, 3200 * v, 1500 * v, 0.22); beep(1800 * v, 0.09, 0.01, 'triangle', 0.01); },
       fold: () => noise(0, 0.22, 900, 3200, 0.3),
       check: () => { noise(0, 0.03, 300, 200, 0.9); noise(0.11, 0.03, 300, 200, 0.8); },
       call: () => chip(0, 3000, 0.09),
