@@ -380,6 +380,16 @@ function startTable(T) {
 }
 
 function pickW(list) { let t = 0; for (const [, w] of list) t += w; let x = Math.random() * t; for (const [k, w] of list) if ((x -= w) <= 0) return k; return list[list.length - 1][0]; }
+// how often a hand is dealt: obvious decisions (one action ~100% and far ahead in EV, e.g. AA or 72o) come rarely,
+// close or mixed ones often
+function hard(sp, h) {
+  const n = sp.acts.length; let fmax = 0; const e = [];
+  for (let k = 0; k < n; k++) { fmax = Math.max(fmax, sp.f.charCodeAt(h * n + k) - 48); e.push(sp.e[h * n + k] / 100); }
+  e.sort((a, b) => b - a); const gap = e[0] - (e[1] ?? e[0]);
+  if (fmax < 85 || gap < 0.15) return 3;          // mixed or near-tie: the spots worth practising
+  if (gap < 0.6) return 1.5;
+  return fmax >= 99 && gap > 2 ? 0.12 : 0.35;      // clear-cut: still shows up now and then
+}
 function deal() {
   let si, hi;
   if (false) {
@@ -387,8 +397,8 @@ function deal() {
     si = G.byKey[k[0]]; hi = HANDS.indexOf(k[1]);
   }
   if (si === undefined || hi < 0) {
-    si = pickW(G.spots.map((s, i) => [i, s.bp])); const w = G.spots[si].w, l = [];
-    for (let k = 0; k < w.length; k += 2) l.push([w[k], w[k + 1]]);
+    si = pickW(G.spots.map((s, i) => [i, s.bp])); const S = G.spots[si], w = S.w, l = [];
+    for (let k = 0; k < w.length; k += 2) l.push([w[k], w[k + 1] * hard(S, w[k])]);
     hi = pickW(l);
   }
   const h = HANDS[hi], SU = ['♠', '♥', '♦', '♣'];
