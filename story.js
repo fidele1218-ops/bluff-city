@@ -776,11 +776,13 @@
     const words = txt.split(' '), lines = [], maxW = o.w || 200; let cur = '';
     words.forEach(w => { if (ctx.measureText(cur + ' ' + w).width > maxW && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
     lines.push(cur);
+    let left = o.t0 != null ? Math.floor((T - o.t0) * 38) : 1e9;                  // typewriter: ~38 chars/s, layout fixed by the full text
+    const shown = lines.map(l => { const v = l.slice(0, Math.max(0, left)); left -= l.length + 1; return v; });
     const lh = (o.size || 14) + 4, bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width))) + 20, bh = lines.length * lh + 12;
     const bx = Math.max(6, Math.min(W - bw - 6, x - bw / 2)), by = o.up ? y + 10 : y - bh - 10;
     if (o.up) poly([[bx, by], [Math.max(bx + 10, x - 6), by], [x, y], [Math.min(bx + bw - 10, x + 8), by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]], o.fill || PAPER, 2.5);   // box below, tail up
     else poly([[bx, by], [bx + bw, by], [bx + bw, by + bh], [Math.min(bx + bw - 10, x + 8), by + bh], [x, y], [Math.max(bx + 10, x - 6), by + bh], [bx, by + bh]], o.fill || PAPER, 2.5);
-    ctx.fillStyle = o.col || INK; ctx.textAlign = 'left'; lines.forEach((l, i) => ctx.fillText(l, bx + 10, by + 6 + lh * (i + 1) - 5));
+    ctx.fillStyle = o.col || INK; ctx.textAlign = 'left'; shown.forEach((l, i) => ctx.fillText(l, bx + 10, by + 6 + lh * (i + 1) - 5));
   }
   function bartender(x, y, s) {
     const k = s / 100; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -829,7 +831,7 @@
     if (BS.mode === 'timeline') {
       line([[30, 300], [360, 300]], 4, GOLD);
       BS.tl.forEach((e, i) => { if (i >= BS.tlN) return; const x = 40 + i * (310 / Math.max(1, BS.tl.length - 1)); circ(x, 300, 8, i === BS.tlN - 1 ? RED : GOLD, 2.5); label(String(e.when || e.year || e.stage || ''), x, 330, 15, PAPER, 'Space Grotesk'); });
-      const cur = BS.tl[BS.tlN - 1]; if (cur) bubble(Math.max(80, Math.min(310, 40 + (BS.tlN - 1) * (310 / Math.max(1, BS.tl.length - 1)))), 290, cur.line || cur.text || '', { w: 260 });
+      const cur = BS.tl[BS.tlN - 1]; if (cur) bubble(Math.max(80, Math.min(310, 40 + (BS.tlN - 1) * (310 / Math.max(1, BS.tl.length - 1)))), 290, cur.line || cur.text || '', { w: 300, size: 16, t0: BS.tlT });
     }
     if (BS.mode === 'trivia') {                                                   // the bartender slides a drink with the fact
       const t = Math.min(1, (T - BS.t0) / .8), x = lerp(150, 230, t);
@@ -837,7 +839,7 @@
       if (t >= 1 && Math.sin(T * 6) > 0) star(x + 26, 176, 6, GOLD, 1.5);
     }
     BS.bub.forEach(b => bubble(b.x, b.y, b.txt, b));
-    if (BS.say) bubble(BS.say.x, BS.say.y, BS.say.txt, BS.say.sm ? { w: 320, size: 15, up: 1 } : { w: 230, size: 14 });
+    if (BS.say) bubble(BS.say.x, BS.say.y, BS.say.txt, BS.say.sm ? { w: 340, size: 18, up: 1, t0: BS.say.t0 } : { w: 230, size: 14, t0: BS.say.t0 });
   }
   function startStage() {
     const cv = $('#barCv'); if (!cv) return; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = 380 * dpr;
@@ -888,7 +890,7 @@
     return { frames, asker };
   }
   function playReplay(c, panel, done) {
-    const R = c.replay, { frames, asker } = replayFrames(R);
+    const R = c.replay, { frames, asker } = replayFrames(R), sents = sentences(c.text);
     let k = 0, playing = true, quizzed = false, timer = 0;
     BS.mode = 'table';
     const show = i => {                                                     // draw frame i
@@ -897,6 +899,7 @@
       BS.board = f.board; BS.pot = f.pot; BS.bub = f.bub || []; BS.say = null;
       BS.note = f.note || ''; BS.dim = f.ask && !quizzed ? 0.4 : 0;
       $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= i));
+      const cap = $('#rpCap'); if (cap) cap.textContent = sents.slice(0, 1 + Math.floor(i * sents.length / frames.length)).join(' ');
     };
     const ctrl = () => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">${playing ? '❚❚' : '▶'}</button><button id="rpFwd">▶▶</button><button id="rpAgain">↺</button><span>${frames.map(() => '<i class="dot"></i>').join('')}</span></div>`;
     const bindCtrl = () => {
@@ -912,7 +915,7 @@
       if (f.ask && !quizzed) return ask();
       if (k >= frames.length - 1) { stop(); return finish(); }
       k++; show(k); if (frames[k].sfx) sfx(frames[k].sfx);
-      timer = setTimeout(tick, frames[k].ask ? 300 : 1250);
+      timer = setTimeout(tick, frames[k].ask ? 300 : 1700);
     };
     const ask = () => {
       sfx('turn'); stop();
@@ -926,12 +929,28 @@
     };
     let finished = false;
     const finish = () => { if (finished) return; finished = true; sfx('flip'); if (R.result && $('#rpQ')) $('#rpQ').insertAdjacentHTML('beforeend', `<div class="bAsk sm">${R.result}</div>`); done(); };
-    panel(`<div class="bAsk sm">${c.text}</div>${ctrl()}<div id="rpQ"></div>`, bindCtrl);
+    panel(`<div class="bAsk sm" id="rpCap"></div>${ctrl()}<div id="rpQ"></div>`, bindCtrl);
     show(0); timer = setTimeout(tick, 1500);
     BS.timers.push(timer);
   }
   const BAR_ALL = true;                                                      // prototype: every Bar story open for review. Set false for release (1 story / 24h unless Locks off)
   const barFree = () => BAR_ALL || unlocked();
+  const sentences = t => (t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t]).map(x => x.trim()).filter(Boolean);
+  const beat = txt => 1400 + txt.length * 55;                                    // reading time: typing (~26ms/char) + ~44ms/char to read
+  const talkBar = n => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">❚❚</button><button id="rpFwd">▶▶</button><button id="rpAgain">↺</button><span>${'<i class="dot"></i>'.repeat(n)}</span></div>`;
+  function talk(n, show, dur, done) {                                            // step through n beats: auto-advance, ◀ ▶▶ ↺, pause
+    let k = 0, playing = true, timer = 0, ended = false;
+    const paint = () => { show(k); $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= k)); };
+    const end = () => { if (!ended) { ended = true; done(); } };
+    const stop = () => { playing = false; clearTimeout(timer); const b = $('#rpPlay'); if (b) b.textContent = '▶'; };
+    const tick = () => { if (!playing || !document.body.contains($('#rpBar'))) return; if (k >= n - 1) { stop(); return end(); } k++; paint(); timer = setTimeout(tick, dur(k)); BS.timers.push(timer); };
+    const go2 = i => { stop(); k = Math.max(0, Math.min(n - 1, i)); paint(); if (k === n - 1) end(); };
+    $('#rpBack').onclick = () => { sfx('tap'); go2(k - 1); };
+    $('#rpFwd').onclick = () => { sfx('tap'); go2(k + 1); };
+    $('#rpAgain').onclick = () => { sfx('tap'); go2(0); playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, dur(0)); };
+    $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
+    paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
+  }
   // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first; trivia is rare
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
@@ -957,9 +976,8 @@
       playReplay(c, panel, close);
     } else if (c.kind === 'event') {
       BS.mode = 'timeline'; BS.tl = c.timeline && c.timeline.length ? c.timeline : [{ when: c.year || '', line: c.text }]; BS.tlN = 0;
-      panel(`<div class="bAsk sm">${c.text}</div>`);
-      const step = () => { if (BS.tlN < BS.tl.length) { BS.tlN++; sfx('pop'); bsLater(2200, step); } else close(); };
-      bsLater(600, step);
+      panel(talkBar(BS.tl.length));
+      talk(BS.tl.length, i => { BS.tlN = i + 1; BS.tlT = T; sfx('pop'); }, i => beat(BS.tl[i].line || BS.tl[i].text || ''), close);
     } else if (c.kind === 'trivia') {
       BS.mode = 'trivia'; BS.t0 = T; sfx('pop');
       bsLater(900, () => { BS.say = { x: 195, y: 210, txt: c.text, sm: 1 }; sfx('bell'); panel(''); close(); });
@@ -972,16 +990,14 @@
         el.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${ok ? '+$2. ' : ''}${c.q.why}</div>`); close();
       }));
     } else {                                                                     // tips and hands without replay data: a regular tells it, line by line
-      const lines = c.dialog && c.dialog.length ? c.dialog : (c.text.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [c.text]).map(t => t.trim()).reduce((a, t) => (a.length && (a[a.length - 1] + ' ' + t).length < 90 ? a[a.length - 1] += ' ' + t : a.push(t), a), []);
-      let i = 0; panel('');
-      const say = () => {
-        if (i >= lines.length) return close();
-        const L = lines[i++], txt = typeof L === 'string' ? L : L.line || L.text, mine = typeof L === 'object' && /hero|you/i.test(L.who || '');
-        BS.say = { x: mine ? 300 : bx, y: hy, txt: txt, sm: 1 };
+      const lines = c.dialog && c.dialog.length ? c.dialog : sentences(c.text);
+      const txtOf = L => typeof L === 'string' ? L : L.line || L.text;
+      panel(talkBar(lines.length));
+      talk(lines.length, i => {
+        const L = lines[i], mine = typeof L === 'object' && /hero|you/i.test(L.who || '');
+        BS.say = { x: mine ? 300 : bx, y: hy, txt: txtOf(L), sm: 1, t0: T };
         if (!mine) { voice(who, 'hmm'); nod(who); }
-        bsLater(Math.max(2200, txt.length * 55), say);
-      };
-      say();
+      }, i => beat(txtOf(lines[i])), close);
     }
   }
   function openPlace(kind) {
