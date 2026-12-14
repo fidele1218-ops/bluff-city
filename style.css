@@ -310,6 +310,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes ctOut{to{opacity:0}}
 #cutTx .bub{animation-name:bubIn,ctOut}
 @keyframes bubIn{from{opacity:0;transform:translateX(-50%) scale(.6)}to{opacity:1;transform:translateX(-50%)}}
+#scene.focus{animation:focus 1.3s ease-in-out}#scene.punch{animation:punch .45s ease-out}#scene.punch2{animation:punch2 .7s ease-out}
+@keyframes focus{0%,100%{transform:none}45%{transform:scale(1.05)}}
+@keyframes punch{0%{transform:none}30%{transform:scale(1.08) translateY(-6px)}100%{transform:none}}
+@keyframes punch2{0%{transform:none}15%{transform:scale(1.15) rotate(-1deg)}30%{transform:scale(1.11) translate(6px,0) rotate(1deg)}45%{transform:scale(1.13) translate(-6px,2px)}60%{transform:scale(1.08)}100%{transform:none}}
+#hand.prem .card{animation:tremble .08s linear 10;box-shadow:0 0 0 3px #FFE08A,0 0 28px 8px rgba(255,224,138,.9)}
+@keyframes tremble{0%,100%{translate:0 0}25%{translate:-3px 1px}75%{translate:3px -1px}}
+@media (prefers-reduced-motion: reduce){#scene.focus,#scene.punch,#scene.punch2,#hand.prem .card{animation:none}}
 #lobby,#academy{z-index:0}.bgCv{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 /* empty seat (ICM: player already out) */
 .chair{position:absolute;transform:translateX(-50%);aspect-ratio:1/1.15;border:3px solid #1B1A17;border-bottom:0;border-radius:14px 14px 0 0;background:#8A5A34;box-shadow:inset 0 0 0 5px #A8713F;opacity:.9}

@@ -402,7 +402,7 @@ const seatOf = pos => (POS.indexOf(pos) - POS.indexOf(G.q.sp.hero) + 6) % 6;
 function newHand() {
   G.timers.forEach(clearTimeout); G.timers = [];
   const st = G.st;
-  G.q = deal(); st.pick = -1; st.cut = -1; st.step = 0; st.peek = false; st.inv = {}; st.acts = {}; st.deal++;
+  G.q = deal(); st.pick = -1; st.cut = -1; st.step = 0; st.peek = false; st.prem = 0; $('#hand').classList.remove('prem'); st.inv = {}; st.acts = {}; st.deal++;
   const { sp } = G.q;
   $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden');
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN; paintReview();
@@ -429,6 +429,7 @@ function newHand() {
     later(t, () => {
       st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise'); if (!fold && g.name === 'Theo') later(200, () => sfx('theo'));
       fire(g.rive, fold ? 'fold' : 'raise');
+      if (kind === 'jam') punch(2); else if (/3-bet|4-bet/.test(lab)) punch(1);
       if (!fold && Math.random() < (g.name === 'Theo' ? 0.5 : 0.25)) chat(g, sayLine(g.name, kind === 'call' ? 'call' : 'raise'));
       else if (fold && g.name === 'Mika' && Math.random() < 0.3) { chat(g, sayLine('Mika', 'fold')); voice('Mika', 'sigh'); }
       if (fold) later(450, () => { if (g.canvas) g.canvas.style.opacity = 0.45; });
@@ -438,7 +439,7 @@ function newHand() {
     });
     t += fold ? 160 : 650;
   });
-  later(t, () => { sfx('turn'); st.step = 1; cam(null); drawActs(); drawTable(); prompt('🎩 ' + dealerLine(sp)); });
+  later(t, () => { sfx('turn'); st.step = 1; cam(null); punch(0); drawActs(); drawTable(); prompt('🎩 ' + dealerLine(sp)); });
   const rv = rival(), rg = rv && GEO.find(g => g.name === rv && !g.out);
   if (rg && st.runN === 0) later(t + 300, () => { chat(rg, ['You again?', 'Back for more?', 'I remember you.'][Math.floor(Math.random() * 3)] + ' 😤'); voice(rv, 'grunt'); });
 }
@@ -463,6 +464,18 @@ function react(v, loss, f) {
   else if (v === 'good' && Math.max(...f) < 90 && Math.random() < 0.5) later(500, () => { chat(who, sayLine(who.name, 'wow')); voice(who.name, 'gasp'); });
 }
 function prompt(t) { $('#prompt').textContent = t; }
+// excitement: camera punch (0 = soft zoom on your turn, 1 = 3/4-bet, 2 = all-in shake) and premium-hand rumble
+function punch(lv) {
+  const s = $('#scene'), c = ['focus', 'punch', 'punch2'];
+  s.classList.remove(...c); void s.offsetWidth; s.classList.add(c[lv]);
+  if (lv) buzz(lv > 1 ? [60, 40, 110] : 25);
+}
+const PREM = new Set(['AA', 'KK', 'QQ', 'JJ', 'AKs', 'AKo']);
+function premium() {
+  $('#hand').classList.add('prem'); punch(1); sfx('unlock'); buzz([35, 45, 35, 45, 35, 45, 180]);
+  const d = document.createElement('div'); d.className = 'floatG'; d.textContent = 'PREMIUM ' + G.q.h; d.style.color = '#B8862F';
+  $('#table').appendChild(d); setTimeout(() => d.remove(), 1200);
+}
 function cam(g) {
   const c = $('#cam');
   if (!g || g.hero) { c.style.transform = 'none'; return; }
@@ -473,6 +486,7 @@ $('#cards').onclick = () => {
   const st = G.st; if (!st || st.pick >= 0) return;
   st.peek = !st.peek; sfx('flip'); buzz(8);
   $('#cards').className = st.peek ? 'lift' : 'shut';
+  if (st.peek && !st.prem && PREM.has(G.q.h)) { st.prem = 1; premium(); }
   if (st.step === 1) prompt(st.peek ? 'Your move, ' + G.q.h + '?' : '🎩 ' + dealerLine(G.q.sp));
 };
 
