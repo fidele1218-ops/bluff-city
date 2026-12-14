@@ -329,3 +329,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mRow{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-top:8px}.mRow span{width:118px}.mRow i{flex:1;height:14px;border:2px solid #1B1A17;border-radius:7px;overflow:hidden;background:#EFE6D2}.mRow u{display:block;height:100%;background:#FF5A36}.mRow b{width:52px;text-align:right}
 .mBig p{margin:12px 0 0;font-family:'Caveat',cursive;font-size:22px;font-weight:700;color:#1E8C4E;line-height:1.1}
 .mFr .mc{min-width:21px;height:29px;font-size:12px}.mFr .mHand{gap:2px}
+.mBoard{background:#2E7D4F;border:2px solid #1B1A17;border-radius:8px;padding:4px 5px;width:max-content;margin-top:5px}
+#place:has(#mWall){background:#3B3430}#place:has(#mWall) #plBody{margin:0 -16px;padding:0 16px 24px}#place:has(#mWall) .acTitle,#place:has(#mWall) #plTitle{color:#F2EEE4}
+#mTabs button{background:transparent;color:#F2EEE4;border-color:#F2EEE4}#mTabs button.on{background:#F2EEE4;color:#1B1A17}
+#mWall{display:flex;flex-direction:column;gap:46px;padding:30px 10px 40px}
+.mFr{display:flex;align-items:center;gap:12px;padding:14px 16px;border-width:8px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.mFr:before{top:-34px;height:28px;background:#C9C2B4}.mFr:after{top:-38px;background:#C9C2B4}
+.mFr .mL{flex:1;min-width:0}.mFr b{font-size:17px;min-height:0}.mFr strong{font-size:38px;margin:0}
+.mFr .mc{min-width:24px;height:32px;font-size:13px}
+#mWall .mFr{background:radial-gradient(ellipse at 50% -20%,#FFFFFF 0,#FFFDF8 55%,#F1EADB 100%)}
