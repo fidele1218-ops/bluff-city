@@ -547,7 +547,8 @@ function choose(k) {
   // the EV you gave up costs triple; a run starts with a buy-in
   const sv = store.get();
   const fee = st.runN === 0 ? Math.min(T.buyin, sv.cash) : 0;
-  const gain = r2((e[k] - 2 * loss) * T.rate), coins = Math.max(0, r2(sv.cash - fee + gain));
+  const tip = v === 'good' ? T.buyin / 16 : v === 'mix' ? T.buyin / 32 : 0; // a clean run returns the buy-in +25%
+  const gain = r2((e[k] - 2 * loss) * T.rate + tip), coins = Math.max(0, r2(sv.cash - fee + gain));
   st.pick = k; st.runN++; st.runCash = r2(st.runCash - fee + gain); st.runPts += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
   st.streak = v === 'bad' ? 0 : st.streak + 1;
   const S = Object.assign({}, sv.stats || {}); S.hands = (S.hands || 0) + 1; if (v !== 'bad') S.good = (S.good || 0) + 1; S.best = Math.max(S.best || 0, st.streak);
