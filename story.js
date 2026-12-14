@@ -755,7 +755,7 @@
   $('#replayTut').onclick = () => { $('#settings').classList.add('hidden'); openAcademy(); };
 
   // ---------- street places: The Bar, Range book ----------
-  const KIND = { hand: 'Famous hand', tip: 'Pro tip', event: 'Big moment', spot: 'Key spot', trivia: 'Fun fact', guess: 'Who said it?' };
+  const KIND = { hand: 'Famous hand', tip: 'Pro tip', event: 'Big moment', spot: 'Key spot', trivia: 'Fun fact' };
   const cardHTML = c => `<div class="barCard k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b><p>${c.text}</p>${c.take ? `<p class="take">${c.take}</p>` : ''}</div>`;
   // ---------- The Bar: every story is staged (replayed hands, dialogue, timelines, bartender bits) ----------
   // stage = canvas 390x380: back wall, shelves, neon, bartender, a small felt table in front; regulars sit on DOM Rive canvases at the counter
@@ -983,13 +983,6 @@
       BS.mode = 'trivia'; BS.t0 = T; sfx('pop');
       bsLater(900, () => { BS.say = { x: 195, y: 210, txt: c.text, sm: 1 }; sfx('bell'); panel(''); close(); });
       panel('');
-    } else if (c.kind === 'guess') {
-      BS.say = { x: 195, y: 196, txt: c.text };
-      panel(`<div class="bAsk">${c.q.ask}</div><div class="tActs ch">${c.q.opts.map((o, k) => `<button class="act" data-k="${k}">${o}</button>`).join('')}</div>`, el => el.querySelectorAll('.act').forEach(b => b.onclick = () => {
-        const k = +b.dataset.k, ok = k === c.q.ans; el.querySelectorAll('.act').forEach(x => { x.disabled = true; if (+x.dataset.k === c.q.ans) x.classList.add('ans'); else if (x === b) x.classList.add('miss'); });
-        sfx(ok ? 'good' : 'bad'); voice(c.q.opts[c.q.ans], 'laugh'); nod(c.q.opts[c.q.ans]); if (ok) { store.set({ cash: r2(store.get().cash + 2) }); paintCash(); }
-        el.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${ok ? '+$2. ' : ''}${c.q.why}</div>`); close();
-      }));
     } else {                                                                     // tips and hands without replay data: a regular tells it, line by line
       const lines = c.dialog && c.dialog.length ? c.dialog : sentences(c.text);
       const txtOf = L => typeof L === 'string' ? L : L.line || L.text;

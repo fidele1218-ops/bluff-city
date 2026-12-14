@@ -117,7 +117,6 @@ function sfx(kind) {
       buy: () => { noise(0, 0.05, 3000, 2000, 0.3); beep(1568, 0.06, 0.12, 'triangle', 0.15); beep(2093, 0.14, 0.4, 'triangle', 0.15); [0.2, 0.26, 0.32].forEach(d => chip(d, 3600, 0.06)); },
       unlock: () => { noise(0, 0.6, 400, 4000, 0.2); [784, 988, 1175, 1568, 1976].forEach((f, i) => beep(f, 0.15 + i * 0.07, 0.4, 'sine', 0.08)); },
       peek: () => noise(0, 0.25, 3000, 900, 0.18),
-      redo: () => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.45); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.55); },
       cut: () => { noise(0, 0.05, 6000, 4000, 0.4); noise(0.12, 0.05, 6500, 4500, 0.4); },
       bell: () => [0, 0.02].forEach((d, i) => beep(i ? 2637 : 1319, d, 1.2, 'sine', 0.12)),
       wah: () => [392, 370, 349, 330].forEach((f, i) => beep(f / 2, i * 0.3, i === 3 ? 0.9 : 0.3, 'triangle', 0.14))
@@ -128,11 +127,11 @@ function sfx(kind) {
 const buzz = p => { if (opt('vibe')) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // ---------- music: one track per screen, 1.2 s crossfades, each track resumes where it left off ----------
 const TRACK = { lobby: 'lobby_neon_lounge', academy: 'academy_study_hall', starter: 'starter_felt_doodles', cash: 'cash_smoke_room', tourney: 'tourney_final_table',
-  theo: 'theo_devils_deal', hype: 'hype_high_stakes', story: 'story_theme' };
+  alley: 'alley_back_room', hype: 'hype_high_stakes', story: 'story_theme' };
 const music = { el: {}, want: null, hot: false, vol: { story: 0.5, hype: 0.45 } };
 function wantTrack() {
   if (music.hot && current === 'table') return 'hype';
-  return { story: 'story', tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.id === 'alley' ? 'theo' : G.T.kind || 'cash' }[current] || 'lobby';
+  return { story: 'story', tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.kind || 'cash' }[current] || 'lobby';
 }
 function trackEl(k) {
   if (!music.el[k]) { const a = new Audio('audio/' + TRACK[k] + '.mp3'); a.loop = k !== 'story'; a.volume = 0; music.el[k] = a; }
