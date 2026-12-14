@@ -14,20 +14,20 @@ const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs
 const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
 const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
   { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', price: 0, rate: 0.1, buyin: 2.0, data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
-  { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet', mark: '100', felt: '#CFE6CF', price: 40, rate: 0.25, buyin: 5.0, data: 'cash', filter: s => s.st === 100 },
-  { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet', mark: '60', felt: '#D9E8C4', price: 80, rate: 0.35, buyin: 7.0, data: 'cash', filter: s => s.st === 60 },
-  { id: 'c40', name: 'Cash 40', sub: '40bb · open, 3-bet, all-in', mark: '40', felt: '#E2E8B8', price: 120, rate: 0.45, buyin: 9.0, data: 'cash', filter: s => s.st === 40 },
-  { id: 'c20', name: 'Cash 20', sub: '20bb · open, all-in', mark: '20', felt: '#EBDDA8', price: 180, rate: 0.6, buyin: 12.0, data: 'cash', filter: s => s.st === 20 },
+  { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#CFE6CF', price: 40, rate: 0.25, buyin: 5.0, data: 'cash', filter: s => s.st === 100 },
+  { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet, all-in', mark: '60', felt: '#D9E8C4', price: 80, rate: 0.35, buyin: 7.0, data: 'cash', filter: s => s.st === 60 },
+  { id: 'c40', name: 'Cash 40', sub: '40bb · open, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#E2E8B8', price: 120, rate: 0.45, buyin: 9.0, data: 'cash', filter: s => s.st === 40 },
+  { id: 'c20', name: 'Cash 20', sub: '20bb · open, call, 3-bet, all-in', mark: '20', felt: '#EBDDA8', price: 180, rate: 0.6, buyin: 12.0, data: 'cash', filter: s => s.st === 20 },
   { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', price: 400, rate: 1, buyin: 20, data: 'cash' },
   ...['Flop', 'Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
-  { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, 3-bet, 4-bet', mark: '100', felt: '#FFF0B8', price: 40, rate: 0.25, buyin: 5, data: 't100', dead: 1 },
-  { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, 3-bet', mark: '40', felt: '#FFE08A', price: 60, rate: 0.3, buyin: 6.0, data: 'tourney', dead: 1, filter: s => s.st === 40 },
-  { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, shove', mark: '25', felt: '#FFD3A0', price: 120, rate: 0.4, buyin: 8.0, data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
-  { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · limp, shove', mark: '15', felt: '#FFC4A0', price: 180, rate: 0.55, buyin: 11.0, data: 'tourney', dead: 1, filter: s => s.st === 15 },
-  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · shove, call', mark: '10', felt: '#FFB8A0', price: 250, rate: 0.75, buyin: 15.0, data: 'tourney', dead: 1, filter: s => s.st <= 10 },
+  { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#FFF0B8', price: 40, rate: 0.25, buyin: 5, data: 't100', dead: 1 },
+  { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', price: 60, rate: 0.3, buyin: 6.0, data: 'tourney', dead: 1, filter: s => s.st === 40 },
+  { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, call, 3-bet, all-in', mark: '25', felt: '#FFD3A0', price: 120, rate: 0.4, buyin: 8.0, data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
+  { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · open, limp, call, 3-bet, all-in', mark: '15', felt: '#FFC4A0', price: 180, rate: 0.55, buyin: 11.0, data: 'tourney', dead: 1, filter: s => s.st === 15 },
+  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · all-in, call', mark: '10', felt: '#FFB8A0', price: 250, rate: 0.75, buyin: 15.0, data: 'tourney', dead: 1, filter: s => s.st <= 10 },
   { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', price: 400, rate: 1, buyin: 20, data: 'tourney', dead: 1 },
-  { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · shove, call (ICM)', mark: 'ICM', felt: '#FFC9B8', price: 500, rate: 1.2, buyin: 24, data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
-  { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · shove, call (ICM)', mark: 'FT', felt: '#FFB0A0', price: 600, rate: 1.5, buyin: 30, data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
+  { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · all-in, call (ICM)', mark: 'ICM', felt: '#FFC9B8', price: 500, rate: 1.2, buyin: 24, data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
+  { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', price: 600, rate: 1.5, buyin: 30, data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
   { id: 'tflop', kind: 'tourney', row: 'Flop', name: 'Flop tables', sub: '25-40bb · flop', mark: '♠', felt: '#BFD7FF', soon: true }
 ];
 const SHOP = [
@@ -313,16 +313,6 @@ function seatChars(order) {
     c.style.left = (g.x - g.S / 2) + 'px'; c.style.top = (g.head - 125 * g.S / 400) + 'px';
   });
 }
-// exploit tables: the profiled character always sits at the position he was solved for
-function castFor(sp) {
-  // character tables: each spot was solved against a fixed lineup (seats hero+1 .. hero+5)
-  if (sp.cast) return sp.cast;
-  const X = G.T.exploit; if (!X) return CAST;
-  const r = (POS.indexOf(X.pos) - POS.indexOf(sp.hero) + 6) % 6;
-  const rest = CAST.filter(n => n !== X.name), order = [];
-  for (let k = 1; k <= 5; k++) order.push(k === r ? X.name : rest.shift());
-  return order;
-}
 
 // ---------- entry cutscenes (Rive TourneyIn / CasinoIn): full the first time per kind, short after; tap skips ----------
 function cutText(T, kind, short) {
@@ -418,8 +408,9 @@ function newHand() {
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN; paintReview();
   $('#stackTag').innerHTML = `<b>${sp.st}</b>BB` + (G.T.dead ? ' <small>ante</small>' : '');
   $('#spotTag').textContent = sp.hero + ' · ' + typeName(sp);
-  seatChars(castFor(sp));
-  GEO.slice(1).forEach(g => { fire(g.rive, 'reset'); if (g.canvas) g.canvas.style.opacity = 1; });
+  // ICM spots list only the seats still in the tournament: the others are empty chairs
+  GEO.forEach((g, k) => { g.out = !!sp.stk && !(POS[(POS.indexOf(sp.hero) + k) % 6] in sp.stk); });
+  GEO.slice(1).forEach(g => { fire(g.rive, 'reset'); if (g.canvas) g.canvas.style.opacity = g.out ? 0 : 1; });
   cam(null);
   // cards
   const cc = $('#cards'); cc.className = 'shut'; void cc.offsetWidth; cc.classList.add('deal');
@@ -432,6 +423,7 @@ function newHand() {
   sp.line.forEach(x => {
     const pos = x.slice(0, x.indexOf(':')), lab = x.slice(x.indexOf(':') + 1), kind = kindOf(lab), fold = kind === 'fold';
     const g = GEO[seatOf(pos)];
+    if (g.out) return;
     later(t, () => { if (!fold) { fire(g.rive, 'think'); cam(g); sfx('think'); } prompt(g.name + ' is thinking…'); st.thinking = pos; drawTable(); });
     t += fold ? 260 : 700;
     later(t, () => {
@@ -447,7 +439,7 @@ function newHand() {
     t += fold ? 160 : 650;
   });
   later(t, () => { sfx('turn'); st.step = 1; cam(null); drawActs(); drawTable(); prompt('🎩 ' + dealerLine(sp)); });
-  const rv = rival(), rg = rv && GEO.find(g => g.name === rv);
+  const rv = rival(), rg = rv && GEO.find(g => g.name === rv && !g.out);
   if (rg && st.runN === 0) later(t + 300, () => { chat(rg, ['You again?', 'Back for more?', 'I remember you.'][Math.floor(Math.random() * 3)] + ' 😤'); voice(rv, 'grunt'); });
 }
 // the dealer reads the situation in one line
@@ -510,8 +502,9 @@ function drawTable() {
       tags += `<div class="ntag me" style="left:195px;top:492px">You ${icons}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
       return;
     }
+    if (g.out) { tags += `<div class="chair" style="left:${g.x}px;top:${g.head}px;width:${g.S * 0.42}px"></div>`; return; }
     const ty = g.head - 46 * g.S / 400 - 40;
-    tags += `<div class="ntag${a && a.kind === 'fold' ? ' fold' : ''}" style="left:${g.x}px;top:${ty}px">${g.name}${G.T.exploit && G.T.exploit.name === g.name ? ' ' + G.T.exploit.badge : ''}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
+    tags += `<div class="ntag${a && a.kind === 'fold' ? ' fold' : ''}" style="left:${g.x}px;top:${ty}px">${g.name}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
     const show = st.thinking === pos || (a && st.last === pos && a.kind !== 'fold');
     if (show) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
   });

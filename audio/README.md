@@ -11,7 +11,7 @@ WebAudio in `app.js` (`sfx()`).
 | starter_felt_doodles | starter table |
 | cash_smoke_room | cash table |
 | tourney_final_table | tourney table |
-| theo_devils_deal | Theo's table |
+| theo_devils_deal | Back Alley table |
 | hype_high_stakes | on fire (5-win streak) |
 | story_theme | opening story (one-shot) |
 | jingle_win / jingle_lose | end of a 20-hand run |

@@ -1060,17 +1060,6 @@
     poly([[ox + 160, 640], [ox + 160, 530], [ox + 230, 530], [ox + 230, 640]], '#3E2412', 3);
     label('🍺', ox + 300, 610, 30, PAPER);
   }
-  function alley(ox, lit) {
-    poly([[ox, 200], [ox + 120, 200], [ox + 120, 640], [ox, 640]], '#3A3440', 3);
-    poly([[ox + 270, 200], [ox + 390, 200], [ox + 390, 640], [ox + 270, 640]], '#3A3440', 3);
-    poly([[ox + 120, 260], [ox + 270, 260], [ox + 250, 640], [ox + 140, 640]], '#121018', 3);
-    poly([[ox + 165, 640], [ox + 165, 470], [ox + 225, 470], [ox + 225, 640]], '#2B2430', 3);
-    poly([[ox + 180, 500], [ox + 210, 500], [ox + 210, 508], [ox + 180, 508]], Math.sin(T * 1.3) > .6 ? GOLD : '#0A0A0A', 1.5);   // the slit opens now and then
-    ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 18; circ(ox + 195, 440, 7, Math.sin(T * 4) > 0 ? RED : '#7A1A14', 0); ctx.restore();
-    label('?', ox + 195, 400, 54, '#5C5368');
-    for (let i = 0; i < 3; i++) circ(ox + 160 + i * 30, 640 - ((T * 25 + i * 40) % 200), 5, 'rgba(200,200,220,.25)', 0);
-    sign('BACK ALLEY', ox + 195, 690, 180, '#2B2430', '#FF9B9B', 22);
-  }
   function lamp(x, lit) {
     line([[x, 640], [x, 450]], 4); line([[x, 450], [x + 14, 440]], 3); poly([[x + 6, 438], [x + 26, 438], [x + 22, 452], [x + 10, 452]], lit ? GOLD : '#BFC8CF', 2.5);
     if (lit) { ctx.fillStyle = 'rgba(255,224,138,.18)'; ctx.beginPath(); ctx.moveTo(x + 16, 452); ctx.lineTo(x - 30, 640); ctx.lineTo(x + 62, 640); ctx.fill(); }
@@ -1080,7 +1069,6 @@
     casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['♠', '♥', '♦', '♣'].forEach((s, i) => label(s, ox + 80 + i * 77, 505, 24, i % 3 ? RED : PAPER)); },
     hall: ox => label('TOURNEY', ox + 195, 306, 30, INK, 'Space Grotesk'),
     bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
-    alley: ox => { label('?', ox + 195, 400, 54, '#5C5368'); for (let i = 0; i < 3; i++) circ(ox + 160 + i * 30, 640 - ((T * 25 + i * 40) % 200), 5, 'rgba(200,200,220,.25)', 0); label('BACK ALLEY', ox + 195, 696, 22, '#FF9B9B', 'Space Grotesk'); }
   };
   function drawStreet() {
     const M = SV.M, dark = M.t === 'night' || M.t === 'dusk', [top, bot] = M.rain ? (dark ? ['#20263A', '#3A4258'] : ['#7E8A96', '#B9C2CA']) : SKY[M.t];
