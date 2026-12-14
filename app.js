@@ -296,13 +296,23 @@ const G = { T: null, spots: [], byKey: {}, rives: [], timers: [], st: null };
 const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
 const kindOf = l => /^Fold/.test(l) ? 'fold' : /^(Call|Check|Limp)/.test(l) ? 'call' : /^All-in/.test(l) ? 'jam' : 'raise';
 
+// each table has its own room (Rive N_BG_<id>, laptop Rive work); other tables use the generic TableBG
+const ROOM = { starter: 'starter', cash: 'cash100', short: 'cash60', c40: 'cash40', c20: 'cash20', alley: 'alley', t100: 't100', tourney: 'tourney', tmid: 'tmid', t15: 't15', tpush: 'tpush', tmain: 'tmain' };
+let roomR = null, roomAb = null;
+function setRoom() {
+  const bg = $('#roomBg'); if (!bg) return;
+  const ab = G.T && ROOM[G.T.id] ? 'N_BG_' + ROOM[G.T.id] : 'TableBG';
+  if (ab === roomAb) return; roomAb = ab;
+  if (roomR) { roomR.cleanup(); roomR = null; }
+  makeRive(bg, ab, 'State Machine 1').then(r => { if (roomAb === ab) roomR = r; else if (r) r.cleanup(); });
+}
 // characters are built once and kept between hands; seatChars() moves them to seats
 const CAST = ['Jun', 'Theo', 'Mika', 'Dex', 'Rosa'], CHARS = {};
 function buildSeats() {
   if (Object.keys(CHARS).length) return Promise.resolve();
   const box = $('#seats');
   const bg = document.createElement('canvas'); bg.width = 780; bg.height = 1688; bg.id = 'roomBg';
-  $('#cam').insertBefore(bg, box); makeRive(bg, 'TableBG', 'State Machine 1');
+  $('#cam').insertBefore(bg, box); setRoom();
   return Promise.all(CAST.map(name => {
     const c = document.createElement('canvas'); c.width = c.height = 400;
     box.appendChild(c); CHARS[name] = { canvas: c };
@@ -369,6 +379,7 @@ function startTable(T) {
   const fp = $('#felt').querySelectorAll('path');
   fp[2].setAttribute('fill', T.felt === '#FFE08A' ? '#F4E2A8' : '#CFE6CF');
   fp[3].setAttribute('stroke', '#9FC49F');
+  setRoom();
   Promise.all([loadData(T.data), buildSeats(), playCut(T), new Promise(r => setTimeout(r, 300))]).then(([d]) => {
     G.spots = d.filter(s => s.acts.length > 1 && (!T.filter || T.filter(s)));
     G.byKey = {}; G.spots.forEach((s, i) => G.byKey[s.st + '|' + s.line.join('/')] = i);
