@@ -1018,7 +1018,7 @@
           $('#mTabs').innerHTML = ['All', ...M.tabs].map(t => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
           $$('#mTabs button').forEach(b => b.onclick = () => { sfx('tap'); tab = b.textContent; wall(); });
           const fs = M.frames.filter(f => tab === 'All' || f.tab === tab);
-          $('#mWall').innerHTML = fs.map((f, i) => `<div class="mFr" data-i="${M.frames.indexOf(f)}"><div class="mL"><b>${f.q}</b><div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}</div>${f.board.length ? `<div class="mHand mBoard">${f.board.map(mc).join('')}</div>` : ''}</div><strong>${f.big}%</strong></div>`).join('');
+          $('#mWall').innerHTML = fs.map((f, i) => `<div class="mFr" data-i="${M.frames.indexOf(f)}"><div class="mL"><b>${f.q}</b><div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}</div>${f.board.length ? `<div class="mHand mBoard">${f.board.map(mc).join('')}</div>` : ''}</div><strong class="mQ">?</strong></div>`).join('');
           $$('#mWall .mFr').forEach(d => d.onclick = () => zoom(M.frames[+d.dataset.i]));
         };
         const zoom = f => {
