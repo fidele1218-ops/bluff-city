@@ -256,8 +256,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #streetRive,#streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
 #home .topbar{position:relative;z-index:2}
 #streetNav{position:absolute;left:10px;right:10px;bottom:18px;display:flex;gap:4px;justify-content:center;z-index:2}
-#streetNav button{width:40px;height:40px;border-radius:12px;border:2.5px solid #1B1A17;background:#FFFDF8;font-size:18px;box-shadow:2px 2px 0 #1B1A17;opacity:.7}
-#streetNav button.on{opacity:1;background:#FFE08A;transform:translateY(-4px)}
+#streetNav{gap:6px!important}#streetNav button{width:auto;height:34px;padding:0 10px;border-radius:8px;border:2.5px solid #1B1A17;background:#FFFDF8;font-family:'Space Grotesk',system-ui;font-size:12px;font-weight:800;letter-spacing:.02em;box-shadow:2px 2px 0 #1B1A17;opacity:.75;color:#1B1A17}
+#streetNav button.on{opacity:1;background:#FFE08A;transform:translateY(-3px);box-shadow:3px 3px 0 #1B1A17}
 /* chat bubble over a seat */
 #chat{position:absolute;z-index:30;transform:translate(-50%,-100%) scale(.6);opacity:0;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:14px;padding:4px 10px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .15s,transform .2s;box-shadow:2px 2px 0 #1B1A17}
 #chat.show{opacity:1;transform:translate(-50%,-100%) scale(1)}

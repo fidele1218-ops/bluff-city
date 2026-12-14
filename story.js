@@ -1158,7 +1158,7 @@
     if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
       makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
         if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
-    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}">${p.ic}</button>`).join('');
+    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}">${p.name.replace(/^The /, '').split(' ')[0]}</button>`).join('');
     $$('#streetNav button').forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === SV.idx) enterPlace(k); else { SV.idx = k; sfx('tap'); paintDots(); } });
     const sx = e => e.clientX * W / cv.getBoundingClientRect().width;
     cv.onpointerdown = e => { SV.drag = { x: sx(e), cam: SV.cam, moved: 0, t: performance.now() }; cv.setPointerCapture(e.pointerId); };
