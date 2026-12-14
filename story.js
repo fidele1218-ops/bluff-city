@@ -966,8 +966,9 @@
     const close = () => {
       store.set(Object.assign({ barSeen: seen.includes(c.id) ? seen : seen.concat(c.id) }, free ? {} : { barLeft: 0, barNext: Date.now() + 864e5 }));
       if (!c.replay && c.kind !== 'trivia') box.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${c.text}</div>`);
-      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(B.cards.length, seen.length + 1)}/${B.cards.length}` : 'Last call'}</button>`);
+      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(B.cards.length, seen.length + 1)}/${B.cards.length}` : 'Last call'}</button>`);
       $('#barNext').onclick = () => { sfx('tap'); nextBarCard(B, names); };
+      if ($('#barAgain')) $('#barAgain').onclick = () => $('#rpAgain') && $('#rpAgain').click();
     };
     const bx = seat ? (seat.offsetLeft + seat.offsetWidth / 2) * W / $('#barStage').clientWidth : 195;
     const hy = 210;                                                        // counter edge under the regulars: bubbles hang below it, tail up
@@ -1022,6 +1023,7 @@
       body.innerHTML = `<div id="barStage"><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
       $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [6, 236, 306][i] / 3.9 + '%'; });
       startStage();
+      $('#barStage').onclick = e => { const r = e.currentTarget.getBoundingClientRect(), b = $(e.clientX - r.left > r.width / 2 ? '#rpFwd' : '#rpBack'); if (b) b.click(); };
       $$('.plBar div').forEach(d => makeRive(d.querySelector('canvas'), d.dataset.n).then(r => { d.rv = r; openPlace.rv.push(r); }));
       loadData('bar').then(B => nextBarCard(B, names));
     }
