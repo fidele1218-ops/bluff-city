@@ -316,3 +316,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chair::after{content:'';position:absolute;left:-14%;right:-14%;bottom:-10px;height:12px;border:3px solid #1B1A17;border-radius:4px;background:#A8713F}
 #barCard .bAsk.sm{font-size:17px;line-height:1.5;min-height:1.5em}#barCard .take{font-size:23px}#barCard .bAsk{font-size:18px}
 #rpBar button{display:none}#rpBar span{justify-content:center}#barStage{cursor:pointer}.pill.ghost{background:transparent;box-shadow:none;margin-bottom:6px}
+
+#mTabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}#mTabs button{padding:6px 12px;border:2.5px solid #1B1A17;border-radius:999px;background:#FFFDF8;font-weight:800;font-size:14px}#mTabs button.on{background:#1B1A17;color:#FFE08A}
+#mWall{display:grid;grid-template-columns:1fr 1fr;gap:22px 12px;padding-top:10px}
+.mFr{position:relative;background:#FFFDF8;border:6px solid #8A5A2B;outline:3px solid #1B1A17;box-shadow:3px 4px 0 rgba(0,0,0,.25);padding:9px;cursor:pointer}
+.mFr:before{content:'';position:absolute;top:-19px;left:50%;width:2px;height:13px;background:#1B1A17}.mFr:after{content:'';position:absolute;top:-22px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#1B1A17}
+.mFr b{display:block;font-size:14px;line-height:1.25;min-height:36px}.mFr strong{display:block;font-size:32px;line-height:1;color:#FF5A36;margin-top:6px}
+.mHand{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:6px}.mHand em{font-style:normal;font-size:12px;margin:0 2px}
+.mc{font-style:normal;display:inline-grid;place-items:center;min-width:24px;height:32px;padding:0 2px;border:2px solid #1B1A17;border-radius:5px;background:#fff;font-weight:800;font-size:13px}.mc.r{color:#D33}
+#mZoom{position:fixed;inset:0;background:rgba(27,26,23,.6);display:grid;place-items:center;z-index:50;padding:18px}#mZoom.hidden{display:none}
+.mBig{width:100%;max-width:360px;background:#FFFDF8;border:9px solid #8A5A2B;outline:3px solid #1B1A17;padding:16px}.mBig>b{font-size:20px;display:block}.mBig strong{display:block;font-size:60px;line-height:1.05;color:#FF5A36;margin:8px 0 4px}
+.mRow{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-top:8px}.mRow span{width:118px}.mRow i{flex:1;height:14px;border:2px solid #1B1A17;border-radius:7px;overflow:hidden;background:#EFE6D2}.mRow u{display:block;height:100%;background:#FF5A36}.mRow b{width:52px;text-align:right}
+.mBig p{margin:12px 0 0;font-family:'Caveat',cursive;font-size:22px;font-weight:700;color:#1E8C4E;line-height:1.1}

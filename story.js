@@ -1008,6 +1008,27 @@
     if (kind === 'book') {
       title.textContent = 'Range book';
       loadAll().then(() => body.innerHTML = `<div class="tGrids wrap">${['UTG', 'HJ', 'CO', 'BTN', 'SB'].map(p => { const sp = findSpot(p, POS.slice(0, POS.indexOf(p)).map(x => x + ':Fold')); return sp ? gridHTML(sp, `${p} opens ${sp.tot[1]}%`) : ''; }).join('')}</div>`);
+    } else if (kind === 'museum') {
+      title.textContent = 'The Museum';
+      const mc = c => c ? `<i class="mc${/[hd]/.test(c[1]) ? ' r' : ''}">${c[0].replace('T', '10')}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}</i>` : '';
+      const hand = f => `<div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}${f.board.length ? '<em>on</em>' + f.board.map(mc).join('') : ''}</div>`;
+      loadData('museum').then(M => {
+        let tab = 'All';
+        const wall = () => {
+          $('#mTabs').innerHTML = ['All', ...M.tabs].map(t => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
+          $$('#mTabs button').forEach(b => b.onclick = () => { sfx('tap'); tab = b.textContent; wall(); });
+          const fs = M.frames.filter(f => tab === 'All' || f.tab === tab);
+          $('#mWall').innerHTML = fs.map((f, i) => `<div class="mFr" data-i="${M.frames.indexOf(f)}"><b>${f.q}</b><div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.slice(0, 1).map(mc).join('') : ''}</div><strong>${f.big}%</strong></div>`).join('');
+          $$('#mWall .mFr').forEach(d => d.onclick = () => zoom(M.frames[+d.dataset.i]));
+        };
+        const zoom = f => {
+          sfx('pop');
+          $('#mZoom').innerHTML = `<div class="mBig"><b>${f.q}</b>${hand(f)}<strong>${f.big}%</strong>${f.rows.map(r => `<div class="mRow"><span>${r[0]}</span><i><u style="width:${Math.min(100, r[1])}%"></u></i><b>${r[1]}%</b></div>`).join('')}<p>${f.tip}</p></div>`;
+          $('#mZoom').classList.remove('hidden'); $('#mZoom').onclick = () => { sfx('back'); $('#mZoom').classList.add('hidden'); };
+        };
+        body.innerHTML = '<div id="mTabs"></div><div id="mWall"></div><div id="mZoom" class="hidden"></div>';
+        wall();
+      });
     } else if (kind === 'bar') {
       title.textContent = 'The Bar';
       const sv = store.get(), wait = (sv.barNext || 0) - Date.now();
@@ -1069,6 +1090,16 @@
     poly([[ox + 150, 640], [ox + 150, 500], [ox + 240, 500], [ox + 240, 640]], '#B98A2E', 3);
     label('🏆', ox + 195, 480, 40, PAPER);
   }
+  function museum(ox, lit) {                                            // white stone, columns, a framed card on the banner
+    poly([[ox + 20, 600], [ox + 370, 600], [ox + 370, 640], [ox + 20, 640]], '#D8D2C4', 3);
+    poly([[ox + 40, 300], [ox + 350, 300], [ox + 350, 600], [ox + 40, 600]], '#F2EEE4', 3);
+    poly([[ox + 26, 300], [ox + 195, 205], [ox + 364, 300]], '#E6E0D2', 3);
+    sign('MUSEUM', ox + 195, 330, 200, '#F2EEE4', INK, 30);
+    for (let i = 0; i < 5; i++) { const x = ox + 62 + i * 64; poly([[x, 360], [x + 22, 360], [x + 22, 590], [x, 590]], '#FFFDF8', 2.5); line([[x - 4, 360], [x + 26, 360]], 4); line([[x - 4, 590], [x + 26, 590]], 4); }
+    poly([[ox + 165, 600], [ox + 165, 470], [ox + 225, 470], [ox + 225, 600]], lit ? '#FFD98A' : '#6B4A2B', 3);
+    poly([[ox + 168, 230], [ox + 222, 230], [ox + 222, 284], [ox + 168, 284]], '#8A5A2B', 3); poly([[ox + 176, 238], [ox + 214, 238], [ox + 214, 276], [ox + 176, 276]], PAPER, 2);
+    label('11.8%', ox + 195, 262, 12, RED, 'Space Grotesk');
+  }
   function bar(ox, lit) {
     poly([[ox + 45, 280], [ox + 345, 280], [ox + 345, 640], [ox + 45, 640]], '#7A4A2A', 3);
     for (let i = 0; i < 9; i++) line([[ox + 45, 300 + i * 38], [ox + 345, 300 + i * 38]], 1.5, '#5E3820');
@@ -1086,6 +1117,7 @@
     academy: ox => label('ACADEMY', ox + 195, 296, 28, INK, 'Space Grotesk'),
     casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['♠', '♥', '♦', '♣'].forEach((s, i) => label(s, ox + 80 + i * 77, 505, 24, i % 3 ? RED : PAPER)); },
     hall: ox => label('TOURNEY', ox + 195, 306, 30, INK, 'Space Grotesk'),
+    museum: (ox, lit) => museum(ox, lit),
     bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
   };
   function drawStreet() {
@@ -1111,7 +1143,8 @@
     { name: 'Academy', ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
     { name: 'Casino', ic: '🎰', draw: casino, fg: FG.casino, go: () => { window.LOBBY = 'cash'; $('#play').click(); } },
     { name: 'Tourney Hall', ic: '🏆', draw: hall, fg: FG.hall, go: () => { window.LOBBY = 'tourney'; $('#play').click(); } },
-    { name: 'The Bar', ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') }
+    { name: 'The Bar', ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
+    { name: 'Museum', ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') }
   ];
   function enterPlace(i) {
     if (SV.walk) return; sfx('tap'); buzz(10);
