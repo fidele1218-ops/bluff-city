@@ -1,0 +1,629 @@
+'use strict';
+// Bluff City: 6-max preflop trainer (vanilla JS, Rive characters)
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const POS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+const R = 'AKQJT98765432';
+const HANDS = [];
+for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) HANDS.push(i === j ? R[i] + R[j] : i < j ? R[i] + R[j] + 's' : R[j] + R[i] + 'o');
+const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs BTN 3-bet
+  const t = sp.type === 'RFI' && sp.line.some(x => /Limp/.test(x)) ? 'vs Limp' : TYPE[sp.type] || sp.type;
+  const a = [...sp.line].reverse().find(x => !/:(Fold|Call|Check)/.test(x) && !x.startsWith(sp.hero + ':'));
+  return a && t.startsWith('vs ') ? 'vs ' + a.split(':')[0] + ' ' + t.slice(3) : t;
+};
+const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
+const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
+  { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', price: 0, rate: 0.1, buyin: 2.0, data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
+  { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet', mark: '100', felt: '#CFE6CF', price: 40, rate: 0.25, buyin: 5.0, data: 'cash', filter: s => s.st === 100 },
+  { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet', mark: '60', felt: '#D9E8C4', price: 80, rate: 0.35, buyin: 7.0, data: 'cash', filter: s => s.st === 60 },
+  { id: 'c40', name: 'Cash 40', sub: '40bb · open, 3-bet, all-in', mark: '40', felt: '#E2E8B8', price: 120, rate: 0.45, buyin: 9.0, data: 'cash', filter: s => s.st === 40 },
+  { id: 'c20', name: 'Cash 20', sub: '20bb · open, all-in', mark: '20', felt: '#EBDDA8', price: 180, rate: 0.6, buyin: 12.0, data: 'cash', filter: s => s.st === 20 },
+  { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', price: 400, rate: 1, buyin: 20, data: 'cash' },
+  ...['Flop', 'Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
+  { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, 3-bet, 4-bet', mark: '100', felt: '#FFF0B8', price: 40, rate: 0.25, buyin: 5, data: 't100', dead: 1 },
+  { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, 3-bet', mark: '40', felt: '#FFE08A', price: 60, rate: 0.3, buyin: 6.0, data: 'tourney', dead: 1, filter: s => s.st === 40 },
+  { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, shove', mark: '25', felt: '#FFD3A0', price: 120, rate: 0.4, buyin: 8.0, data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
+  { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · limp, shove', mark: '15', felt: '#FFC4A0', price: 180, rate: 0.55, buyin: 11.0, data: 'tourney', dead: 1, filter: s => s.st === 15 },
+  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · shove, call', mark: '10', felt: '#FFB8A0', price: 250, rate: 0.75, buyin: 15.0, data: 'tourney', dead: 1, filter: s => s.st <= 10 },
+  { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', price: 400, rate: 1, buyin: 20, data: 'tourney', dead: 1 },
+  { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · shove, call (ICM)', mark: 'ICM', felt: '#FFC9B8', price: 500, rate: 1.2, buyin: 24, data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
+  { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · shove, call (ICM)', mark: 'FT', felt: '#FFB0A0', price: 600, rate: 1.5, buyin: 30, data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
+  { id: 'tflop', kind: 'tourney', row: 'Flop', name: 'Flop tables', sub: '25-40bb · flop', mark: '♠', felt: '#BFD7FF', soon: true }
+];
+const SHOP = [
+  { name: 'Wear', items: [['cap', '🧢', 'Cap', 15], ['tie', '🎀', 'Bow tie', 25], ['shades', '🕶️', 'Shades', 40], ['chips', '🪙', 'Chip stack', 60], ['cape', '🦸', 'Cape', 120], ['crown', '👑', 'Crown', 300]] },
+  { name: 'Tables', slot: 'table', items: [['t_night', '🌃', 'Night', 80], ['t_beach', '🏖️', 'Beach', 80], ['t_space', '🚀', 'Space', 200]] }
+];
+const FELTS = { t_night: ['#2E3A5C', '#4A5A86', '#B9C6F0'], t_beach: ['#F4DDA6', '#E9C67A', '#FFFDF8'], t_space: ['#1B1A2E', '#3C3A66', '#FFE08A'] };
+// seats clockwise from hero; x/head = scene coords of the head centre, S = canvas size, bx/by = bet spot on the felt
+const GEO = [
+  { name: 'You', hero: true, bx: 195, by: 452 },
+  { name: 'Jun', x: 38, head: 372, S: 164, bx: 100, by: 404 },
+  { name: 'Theo', x: 84, head: 214, S: 132, bx: 126, by: 300 },
+  { name: 'Mika', x: 195, head: 152, S: 116, bx: 195, by: 262 },
+  { name: 'Dex', x: 306, head: 214, S: 132, bx: 264, by: 300 },
+  { name: 'Rosa', x: 352, head: 372, S: 164, bx: 290, by: 404 }
+];
+const RUN = 20;
+
+// ---------- storage ----------
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('ppals') || '{}'); } catch (e) { return {}; } },
+  set(p) { try { localStorage.setItem('ppals', JSON.stringify(Object.assign(store.get(), p))); } catch (e) {} }
+};
+const S0 = store.get();
+if (S0.cash === undefined) store.set({ cash: 10 });
+const opt = k => store.get()[k] !== false;
+const unlocked = () => !opt('locks');                                    // settings: Locks off = every table, chapter and talk open
+const money = x => '$' + (+x).toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+function paintCash() { const c = store.get().cash; $$('[data-cash]').forEach(e => e.textContent = money(c)); }
+
+// ---------- scale to screen ----------
+function fit() {
+  const s = Math.min(innerWidth / 390, innerHeight / 844);
+  $('#stage').style.transform = `translateX(-50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+// ---------- sound ----------
+let AC;
+function sfx(kind) {
+  if (!opt('sfx')) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime;
+    const beep = (fq, d, len, type, vol) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.value = fq;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(vol, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + len);
+      o.connect(g); g.connect(AC.destination); o.start(t + d); o.stop(t + d + len + 0.05);
+    };
+    const noise = (d, len, f1, f2, vol) => {
+      const n = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), ch = n.getChannelData(0);
+      for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / ch.length);
+      const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = n; bp.type = 'bandpass'; bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(f1, t + d); bp.frequency.exponentialRampToValueAtTime(f2, t + d + len);
+      g.gain.value = vol; src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t + d);
+    };
+    const v = 1 + (Math.random() - 0.5) * 0.08;          // small pitch variation so repeats differ
+    const chip = (d, f, vol) => { beep(f * v, d, 0.04, 'triangle', vol); noise(d, 0.035, 5200 * v, 3800, vol * 2.2); };
+    const S = {
+      tap: () => beep(1600 * v, 0, 0.05, 'triangle', 0.05),
+      back: () => { beep(1200 * v, 0, 0.05, 'triangle', 0.05); beep(900 * v, 0.05, 0.06, 'triangle', 0.04); },
+      pop: () => { beep(500 * v, 0, 0.08, 'sine', 0.12); beep(900 * v, 0.04, 0.1, 'sine', 0.1); },
+      deal: () => { noise(0, 0.07, 2500, 6000, 0.35); noise(0.12, 0.07, 2500, 6000, 0.3); },
+      flip: () => noise(0, 0.09, 1500, 5000, 0.35),
+      fold: () => noise(0, 0.22, 900, 3200, 0.3),
+      check: () => { noise(0, 0.03, 300, 200, 0.9); noise(0.11, 0.03, 300, 200, 0.8); },
+      call: () => chip(0, 3000, 0.09),
+      raise: () => [0, 0.06, 0.12].forEach((d, i) => chip(d, 3000 - i * 250, 0.09)),
+      raise3: () => [0, 0.05, 0.1, 0.15, 0.2].forEach((d, i) => chip(d, 2900 - i * 200, 0.1)),
+      allin: () => { for (let i = 0; i < 12; i++) chip(i * 0.035 + Math.random() * 0.02, 2400 + Math.random() * 1400, 0.08); noise(0, 0.5, 600, 2400, 0.25); beep(110, 0.05, 0.5, 'sine', 0.25); },
+      think: () => { beep(2000 * v, 0, 0.02, 'square', 0.02); beep(2000 * v, 0.25, 0.02, 'square', 0.015); },
+      theo: () => [0, 0.08, 0.16].forEach((d, i) => beep((520 - i * 40) * v, d, 0.07, 'sawtooth', 0.05)),
+      turn: () => { beep(880, 0, 0.12, 'triangle', 0.12); beep(1320, 0.1, 0.18, 'triangle', 0.12); },
+      good: () => { beep(660 * v, 0, 0.16, 'sine', 0.2); beep(880 * v, 0.08, 0.16, 'sine', 0.2); beep(1320 * v, 0.16, 0.3, 'sine', 0.2); chip(0.3, 3400, 0.08); },
+      mix: () => { beep(600 * v, 0, 0.18, 'sine', 0.16); beep(750 * v, 0.1, 0.22, 'sine', 0.16); },
+      bad: () => { beep(220 * v, 0, 0.18, 'triangle', 0.14); beep(165 * v, 0.14, 0.32, 'triangle', 0.14); },
+      nope: () => beep(200, 0, 0.15, 'square', 0.06),
+      fire: () => { [0, 0.09, 0.18, 0.27].forEach((d, n) => beep([523, 659, 784, 1047][n], d, 0.35, 'square', 0.06)); noise(0.3, 0.5, 6000, 1500, 0.15); },
+      coin: () => { beep(1975 * v, 0, 0.08, 'square', 0.05); beep(2637 * v, 0.07, 0.25, 'square', 0.05); },
+      buy: () => { noise(0, 0.05, 3000, 2000, 0.3); beep(1568, 0.06, 0.12, 'triangle', 0.15); beep(2093, 0.14, 0.4, 'triangle', 0.15); [0.2, 0.26, 0.32].forEach(d => chip(d, 3600, 0.06)); },
+      unlock: () => { noise(0, 0.6, 400, 4000, 0.2); [784, 988, 1175, 1568, 1976].forEach((f, i) => beep(f, 0.15 + i * 0.07, 0.4, 'sine', 0.08)); },
+      peek: () => noise(0, 0.25, 3000, 900, 0.18),
+      redo: () => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.45); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.55); },
+      cut: () => { noise(0, 0.05, 6000, 4000, 0.4); noise(0.12, 0.05, 6500, 4500, 0.4); },
+      bell: () => [0, 0.02].forEach((d, i) => beep(i ? 2637 : 1319, d, 1.2, 'sine', 0.12)),
+      wah: () => [392, 370, 349, 330].forEach((f, i) => beep(f / 2, i * 0.3, i === 3 ? 0.9 : 0.3, 'triangle', 0.14))
+    };
+    (S[kind] || S.tap)();
+  } catch (e) {}
+}
+const buzz = p => { if (opt('vibe')) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+// ---------- music: one track per screen, 1.2 s crossfades, each track resumes where it left off ----------
+const TRACK = { lobby: 'lobby_neon_lounge', academy: 'academy_study_hall', starter: 'starter_felt_doodles', cash: 'cash_smoke_room', tourney: 'tourney_final_table',
+  theo: 'theo_devils_deal', hype: 'hype_high_stakes', story: 'story_theme' };
+const music = { el: {}, want: null, hot: false, vol: { story: 0.5, hype: 0.45 } };
+function wantTrack() {
+  if (music.hot && current === 'table') return 'hype';
+  return { story: 'story', tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.id === 'alley' ? 'theo' : G.T.kind || 'cash' }[current] || 'lobby';
+}
+function trackEl(k) {
+  if (!music.el[k]) { const a = new Audio('audio/' + TRACK[k] + '.mp3'); a.loop = k !== 'story'; a.volume = 0; music.el[k] = a; }
+  return music.el[k];
+}
+function bgm() {
+  try {
+    const on = opt('music'), k = on ? wantTrack() : null;
+    if (k && k !== music.want) { const a = trackEl(k); if (k === 'story') a.currentTime = 0; a.play().catch(() => {}); }
+    music.want = k;
+  } catch (e) {}
+}
+setInterval(() => {   // fade every track toward its target volume
+  bgm();
+  for (const [k, a] of Object.entries(music.el)) {
+    const target = k === music.want ? (music.vol[k] || 0.35) * (music.duck || 1) : 0;
+    a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(target - a.volume) * Math.min(Math.abs(target - a.volume), 0.03)));
+    if (target === 0 && a.volume === 0 && !a.paused) a.pause();
+  }
+}, 40);
+function heat(hot) { if (hot === music.hot) return; music.hot = hot; if (hot && music.el.hype) music.el.hype.currentTime = 0; bgm(); }
+function jingle(win) { if (!opt('music')) return; try { const a = new Audio('audio/jingle_' + (win ? 'win' : 'lose') + '.mp3'); a.volume = 0.6; music.duck = 0.25; a.play().catch(() => {}); setTimeout(() => (music.duck = 1), 2600); } catch (e) {} }
+document.addEventListener('pointerdown', () => bgm(), { once: true });
+
+// ---------- Rive cast ----------
+let riveBuf = null;
+// cast.js carries cast.riv as base64 so the app also runs where .riv files are not served
+// rive.js (760KB) loads after first paint so the page never waits on it
+const riveReady = new Promise(r => { const sc = document.createElement('script'); sc.src = 'lib/rive.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }).then(() => { const s = atob(window.CAST_RIV || ''); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); riveBuf = u.length ? u.buffer : null; });
+function makeRive(canvas, artboard, sm, bind) {
+  return riveReady.then(() => new Promise(res => {
+    if (!riveBuf || !window.rive) return res(null);
+    rive.RuntimeLoader.setWasmUrl('lib/rive.wasm');
+    const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard, stateMachines: sm || 'Seat', autoplay: true, autoBind: bind != null ? bind : !sm, canvas,
+      onLoad: () => { r.resizeDrawingSurfaceToCanvas(); res(r); }, onLoadError: () => res(null) });
+  }));
+}
+
+// ---------- animated screen backgrounds (Rive): built on first show, paused while hidden ----------
+const BG = {};
+function bgSync() {
+  ['lobby', 'academy'].forEach(id => {
+    const sc = $('#' + id), on = !sc.classList.contains('hidden');
+    const ab = id === 'academy' ? 'AcademyBG' : (window.LOBBY === 'tourney' ? 'TourneyBG' : 'CasinoBG');
+    let b = BG[id];
+    if (on && (!b || b.ab !== ab)) {
+      if (b && b.r) b.r.cleanup();
+      let cv = sc.querySelector('.bgCv');
+      if (!cv) { cv = document.createElement('canvas'); cv.className = 'bgCv'; sc.prepend(cv); }
+      b = BG[id] = { ab, r: null };
+      riveReady.then(() => {
+        if (!riveBuf || !window.rive || BG[id] !== b) return;
+        const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: ab, stateMachines: 'State Machine 1', autoplay: true, canvas: cv,
+          layout: new rive.Layout({ fit: rive.Fit.Cover, alignment: rive.Alignment.BottomCenter }),
+          onLoad: () => { r.resizeDrawingSurfaceToCanvas(); b.r = r; if ($('#' + id).classList.contains('hidden')) r.pause(); } });
+      });
+    } else if (b && b.r) on ? b.r.play() : b.r.pause();
+  });
+}
+new MutationObserver(bgSync).observe($('#lobby'), { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(bgSync).observe($('#academy'), { attributes: true, attributeFilter: ['class'] });
+
+// ---------- character lines + synthesized voice reactions (original, no samples) ----------
+const LINES = {
+  Theo: { type: 'Raises everything', pitch: 125, tell: ['I raise. You fold. Simple.', 'Any two cards can win, kid.', 'You 3-bet me? I 4-bet. Always.'],
+    raise: ['Raise.', 'Bigger.', 'Let\'s dance.'], fold: ['Fine. This once.'], call: ['I\'ll look.'], win: ['Too easy.', 'Thanks for the chips!'], laugh: ['Hah! Called it.', 'Oof. Rookie move.'], wow: ['Lucky.', 'Hm. Not bad.'] },
+  Jun: { type: 'Calls a lot', pitch: 150, tell: ['I just like to see flops, man.', 'Raising feels rude. I call.', 'Suited? I\'m in.'],
+    raise: ['Uh… raise?'], fold: ['Nah.'], call: ['Call!', 'Sure, why not.'], win: ['Wait, I won?'], laugh: ['Haha, same, dude.'], wow: ['Whoa, nice.'] },
+  Mika: { type: 'Folds a lot', pitch: 235, tell: ['I fold 90% of hands. The rest are aces.', 'If I raise, I have it. Believe me.', 'Patience is a strategy.'],
+    raise: ['I have it.'], fold: ['*sigh* Fold.', 'Not today.'], call: ['…Fine.'], win: ['As planned.'], laugh: ['Tsk.'], wow: ['Hm. Correct.'] },
+  Dex: { type: 'Plays the chart', pitch: 105, tell: ['I play the chart. Nothing personal.', 'Ranges, not hands.', 'You can\'t exploit balance.'],
+    raise: ['Raise.'], fold: ['Fold.'], call: ['Call.'], win: ['Expected value.'], laugh: ['That\'s a leak.'], wow: ['Solid.'] },
+  Rosa: { type: 'Never folds', pitch: 210, tell: ['I never fold a pair, honey.', 'You might be bluffing!', 'Call. Always call.'],
+    raise: ['Ooh, raise!'], fold: ['Aww, fine.'], call: ['I call, sweetie!', 'Let\'s see it!'], win: ['Told you!'], laugh: ['Oh honey…'], wow: ['Ooh, clever!'] }
+};
+const sayLine = (n, k) => { const a = (LINES[n] || {})[k]; return a ? a[Math.floor(Math.random() * a.length)] : ''; };
+// kind: laugh | sigh | hmm | gasp | grunt | tell — a sawtooth "voice" through two formant filters
+function voice(name, kind) {
+  if (!opt('sfx') || !LINES[name]) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const P = LINES[name].pitch * (1 + (Math.random() - 0.5) * 0.06), t0 = AC.currentTime;
+    if (kind === 'tell') kind = { Theo: 'laugh', Jun: 'hmm', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[name];
+    const out = AC.createGain(); out.gain.value = 0.5; out.connect(AC.destination);
+    const syl = (d, len, f0, f1, vow, vol) => {                         // one voiced syllable
+      const o = AC.createOscillator(), g = AC.createGain(), F = vow === 'a' ? [800, 1200] : vow === 'm' ? [300, 2200] : vow === 'o' ? [500, 900] : [400, 2000];
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t0 + d); o.frequency.exponentialRampToValueAtTime(f1, t0 + d + len);
+      F.forEach((f, i) => { const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * (P > 180 ? 1.15 : 1); bp.Q.value = 6; const gg = AC.createGain(); gg.gain.value = i ? 0.5 : 1; o.connect(bp); bp.connect(gg); gg.connect(g); });
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(vol, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + len);
+      g.connect(out); o.start(t0 + d); o.stop(t0 + d + len + 0.05);
+    };
+    const breath = (d, len, f1, f2, vol) => {
+      const n = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), ch = n.getChannelData(0);
+      for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k / ch.length);
+      const s = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = n; bp.type = 'bandpass'; bp.Q.value = 2;
+      bp.frequency.setValueAtTime(f1, t0 + d); bp.frequency.exponentialRampToValueAtTime(f2, t0 + d + len); g.gain.value = vol; s.connect(bp); bp.connect(g); g.connect(out); s.start(t0 + d);
+    };
+    if (kind === 'laugh') for (let i = 0; i < 4; i++) { breath(i * 0.13, 0.05, 1800, 1500, 0.25); syl(i * 0.13 + 0.03, 0.09, P * (1.5 - i * 0.08), P * (1.35 - i * 0.08), 'a', 0.5); }
+    else if (kind === 'sigh') { breath(0, 0.7, 1400, 500, 0.5); syl(0.05, 0.55, P * 1.2, P * 0.8, 'a', 0.12); }
+    else if (kind === 'hmm') { syl(0, 0.22, P, P * 1.08, 'm', 0.35); syl(0.25, 0.35, P * 1.12, P * 0.9, 'm', 0.35); }
+    else if (kind === 'gasp') { breath(0, 0.22, 900, 2600, 0.6); syl(0.04, 0.16, P * 1.6, P * 2, 'o', 0.2); }
+    else if (kind === 'grunt') syl(0, 0.18, P * 0.9, P * 0.7, 'o', 0.45);
+  } catch (e) {}
+}
+
+function fire(r, name) { try { r && r.viewModelInstance && r.viewModelInstance.trigger(name).trigger(); } catch (e) {} }
+
+// ---------- navigation ----------
+let current = 'home';
+function go(id) {
+  sfx('tap');
+  $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id));
+  current = id; paintCash();
+  if (id === 'lobby') drawLobby();
+}
+$$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+
+// ---------- home ----------
+$('#play').onclick = () => go('lobby');
+$('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classList.remove('hidden'); };
+$('#closeSet').onclick = () => { sfx('tap'); $('#settings').classList.add('hidden'); };
+function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', opt(t.dataset.k))); }
+$$('.tog').forEach(t => t.onclick = () => {
+  const k = t.dataset.k, v = !opt(k); store.set({ [k]: v }); paintToggles(); sfx('tap');
+  if (k === 'music') bgm(); if (k === 'vibe' && v) buzz(20);
+});
+
+// ---------- lobby ----------
+function drawLobby() {
+  const sv = store.get(), own = sv.tables || {};
+  const box = $('#tables'); box.innerHTML = '';
+  const K = window.LOBBY || 'cash'; bgSync();
+  $('#lobbyT').textContent = { cash: 'Casino', tourney: 'Tourney Hall' }[K];
+  let prev = 1;                                                          // buy in order: the table above first
+  let row = null;
+  TABLES.filter(T => (T.kind || 'cash') === K).forEach(T => {
+    if (T.row && T.row !== row) { row = T.row; const h = document.createElement('div'); h.className = 'secT'; h.textContent = row; box.appendChild(h); }
+    const open = !T.soon && (T.price === 0 || own[T.id] || unlocked()), wait = !open && !T.soon && !prev; if (!T.soon) prev = open;
+    const b = document.createElement('button');
+    b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
+    b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
+      <div class="ch">${T.soon ? '<span>Soon</span>' : `<span>$${T.rate}/bb</span><span>Buy-in $${T.buyin}</span>`}</div></div>
+      ${!open && !T.soon ? `<div class="lock">${wait ? '🔒' : '🔒 $' + T.price}</div>` : ''}`;
+    b.onclick = () => {
+      if (T.soon) { sfx('nope'); return; }
+      if (open) return startTable(T);
+      if (wait) { sfx('nope'); flash('Unlock the table above first'); return; }
+      const c = store.get().cash;
+      if (c < T.price) { sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Need ${money(T.price - c)} more`); return; }
+      store.set({ cash: r2(c - T.price), tables: Object.assign({}, own, { [T.id]: 1 }) }); sfx('unlock'); buzz(30); drawLobby(); paintCash();
+    };
+    box.appendChild(b);
+  });
+  const n = document.createElement('div'); n.className = 'note'; n.id = 'lobbyNote'; box.appendChild(n);
+}
+function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => n.textContent = '', 1800); } }
+
+// ---------- table ----------
+const DATA = {};
+const loadData = k => DATA[k] ? Promise.resolve(DATA[k]) : fetch('data/' + k + '.json').then(r => r.json()).then(d => (DATA[k] = d));
+const G = { T: null, spots: [], byKey: {}, rives: [], timers: [], st: null };
+const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
+const kindOf = l => /^Fold/.test(l) ? 'fold' : /^(Call|Check|Limp)/.test(l) ? 'call' : /^All-in/.test(l) ? 'jam' : 'raise';
+
+// characters are built once and kept between hands; seatChars() moves them to seats
+const CAST = ['Jun', 'Theo', 'Mika', 'Dex', 'Rosa'], CHARS = {};
+function buildSeats() {
+  if (Object.keys(CHARS).length) return Promise.resolve();
+  const box = $('#seats');
+  const bg = document.createElement('canvas'); bg.width = 780; bg.height = 1688; bg.id = 'roomBg';
+  $('#cam').insertBefore(bg, box); makeRive(bg, 'TableBG', 'State Machine 1');
+  return Promise.all(CAST.map(name => {
+    const c = document.createElement('canvas'); c.width = c.height = 400;
+    box.appendChild(c); CHARS[name] = { canvas: c };
+    return makeRive(c, name).then(r => (CHARS[name].rive = r));
+  })).then(() => seatChars(CAST));
+}
+function seatChars(order) {
+  GEO.slice(1).forEach((g, k) => {
+    const ch = CHARS[order[k]]; g.name = order[k]; g.canvas = ch.canvas; g.rive = ch.rive;
+    const c = ch.canvas; c.style.width = c.style.height = g.S + 'px';
+    c.style.left = (g.x - g.S / 2) + 'px'; c.style.top = (g.head - 125 * g.S / 400) + 'px';
+  });
+}
+// exploit tables: the profiled character always sits at the position he was solved for
+function castFor(sp) {
+  // character tables: each spot was solved against a fixed lineup (seats hero+1 .. hero+5)
+  if (sp.cast) return sp.cast;
+  const X = G.T.exploit; if (!X) return CAST;
+  const r = (POS.indexOf(X.pos) - POS.indexOf(sp.hero) + 6) % 6;
+  const rest = CAST.filter(n => n !== X.name), order = [];
+  for (let k = 1; k <= 5; k++) order.push(k === r ? X.name : rest.shift());
+  return order;
+}
+
+// ---------- entry cutscenes (Rive TourneyIn / CasinoIn): full the first time per kind, short after; tap skips ----------
+function cutText(T, kind, short) {
+  const t = (top, a, b, cls, html) => `<div class="ct ${cls}" style="top:${top}px;--a:${a}s${b ? `;--b:${b}s` : ''}">${html}</div>`;
+  const stack = T.sub.split('·')[0].trim();
+  if (kind === 'tourney') {
+    const d = new Date(Date.now() + 3e5), hm = d.getHours() + ':' + String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0');
+    const n = (800 + Math.floor(Math.random() * 900)).toLocaleString('en-US');
+    if (short) return `<div class="ct bub" style="top:250px;--a:.15s">Shuffle up and deal!</div>`;
+    return t(132, 0, 1.15, 'hand', '<span style="font-size:30px">CASHIER</span>') +
+      t(588, .75, 1.15, '', `<div class="k">BUY-IN</div><div style="font-size:22px;margin-left:-60px">${T.name}</div><div style="font-size:14px;margin-left:-60px">${stack}</div>`) +
+      t(225, 1.3, 2.15, '', `<span style="color:#FFFDF8;font-size:22px;letter-spacing:.08em">${T.name.toUpperCase()}</span>`) +
+      t(308, 1.38, 2.15, 'lbl', 'STARTS') + t(305, 1.4, 2.15, 'val', hm) +
+      t(398, 1.52, 2.15, 'lbl', 'PLAYERS') + t(395, 1.55, 2.15, 'val', n) +
+      t(488, 1.65, 2.15, 'lbl', 'STACK') + t(485, 1.68, 2.15, 'val', stack.replace(/ ·.*/, '').slice(0, 9)) +
+      `<div class="ct bub" style="top:250px;--a:2.35s">Shuffle up and deal!</div>`;
+  }
+  if (short) return t(110, .1, 0, 'hand', `<span style="font-size:34px;color:#FFFDF8">${T.name}</span>`);
+  return t(152, 0, 1.15, 'hand', '<span style="font-size:30px">CASHIER</span>') +
+    t(530, .6, 1.15, '', `<span style="font-size:34px">${stack}</span>`) +
+    t(178, 1.4, 2.15, 'neon hand', 'CASINO') +
+    t(110, 2.35, 0, 'hand', `<span style="font-size:34px;color:#FFFDF8">${T.name}</span>`);
+}
+function playCut(T) {
+  const kind = T.kind === 'tourney' ? 'tourney' : 'casino', cuts = store.get().cuts || {}, short = !!cuts[kind];
+  return riveReady.then(() => new Promise(done => {
+    if (!riveBuf || !window.rive) return done();
+    const box = $('#cut'), tx = $('#cutTx');
+    tx.innerHTML = ''; box.classList.remove('hidden');
+    let r = null, tm = 0;
+    const end = () => {
+      if (box.classList.contains('hidden')) return;
+      clearTimeout(tm); box.classList.add('hidden'); tx.innerHTML = ''; r && r.cleanup();
+      store.set({ cuts: Object.assign(store.get().cuts || {}, { [kind]: 1 }) }); done();
+    };
+    box.onclick = end; tm = setTimeout(end, 4000);   // safety net if Rive never loads
+    const go = () => {   // text and timing start with the first Rive frame so they stay in sync
+      tx.innerHTML = cutText(T, kind, short); clearTimeout(tm); tm = setTimeout(end, short ? 1250 : 3100);
+      if (!short) [0.8, 1.4, 2.5].forEach(s => setTimeout(() => !box.classList.contains('hidden') && sfx('tap'), s * 1e3));
+    };
+    r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: kind === 'tourney' ? 'TourneyIn' : 'CasinoIn', stateMachines: short ? 'ShortSM' : 'State Machine 1', autoplay: true, canvas: $('#cutCv'),
+      onLoad: () => { r.resizeDrawingSurfaceToCanvas(); go(); }, onLoadError: end });
+  }));
+}
+
+function startTable(T) {
+  G.T = T; sfx('tap');
+  $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'table')); current = 'table'; paintCash();
+  $('#curtain').classList.remove('off');
+  const wear = store.get().wear || {}, theme = Object.keys(FELTS).find(k => wear[k]);
+  const fp = $('#felt').querySelectorAll('path');
+  fp[2].setAttribute('fill', theme ? FELTS[theme][0] : T.felt === '#FFE08A' ? '#F4E2A8' : '#CFE6CF');
+  fp[3].setAttribute('stroke', theme ? FELTS[theme][1] : '#9FC49F');
+  $('#potTxt').style.color = theme ? FELTS[theme][2] : '#1B1A17';
+  Promise.all([loadData(T.data), buildSeats(), playCut(T), new Promise(r => setTimeout(r, 300))]).then(([d]) => {
+    G.spots = d.filter(s => s.acts.length > 1 && (!T.filter || T.filter(s)));
+    G.byKey = {}; G.spots.forEach((s, i) => G.byKey[s.st + '|' + s.line.join('/')] = i);
+    const sv = store.get();
+    G.WK = T.id === 'starter' ? 'wrong_s' : T.kind === 'tourney' ? 'wrong_t' : 'wrong';
+    G.st = { streak: 0, runN: 0, runPts: 0, runCash: 0, wrong: sv[G.WK] || [], deal: 0 };
+    $('#curtain').classList.add('off');
+    newHand();
+  });
+}
+
+function pickW(list) { let t = 0; for (const [, w] of list) t += w; let x = Math.random() * t; for (const [k, w] of list) if ((x -= w) <= 0) return k; return list[list.length - 1][0]; }
+function deal() {
+  let si, hi;
+  if (false) {
+    const k = G.st.wrong[Math.floor(Math.random() * G.st.wrong.length)].split('#');
+    si = G.byKey[k[0]]; hi = HANDS.indexOf(k[1]);
+  }
+  if (si === undefined || hi < 0) {
+    si = pickW(G.spots.map((s, i) => [i, s.bp])); const w = G.spots[si].w, l = [];
+    for (let k = 0; k < w.length; k += 2) l.push([w[k], w[k + 1]]);
+    hi = pickW(l);
+  }
+  const h = HANDS[hi], SU = ['♠', '♥', '♦', '♣'];
+  const a = Math.floor(Math.random() * 4); let b = a;
+  if (h.length === 2 || h[2] === 'o') while (b === a) b = Math.floor(Math.random() * 4);
+  const sp = G.spots[si], n = sp.acts.length, f = [], e = [];
+  for (let k = 0; k < n; k++) { f.push(sp.f.charCodeAt(hi * n + k) - 48); e.push(sp.e[hi * n + k] / 100); }
+  return { sp, h, s: [SU[a], SU[b]], f, e };
+}
+const seatOf = pos => (POS.indexOf(pos) - POS.indexOf(G.q.sp.hero) + 6) % 6;
+
+function newHand() {
+  G.timers.forEach(clearTimeout); G.timers = [];
+  const st = G.st;
+  G.q = deal(); st.pick = -1; st.cut = -1; st.step = 0; st.peek = false; st.inv = {}; st.acts = {}; st.deal++;
+  const { sp } = G.q;
+  $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden');
+  $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN; paintReview();
+  $('#stackTag').innerHTML = `<b>${sp.st}</b>BB` + (G.T.dead ? ' <small>ante</small>' : '');
+  $('#spotTag').textContent = sp.hero + ' · ' + typeName(sp);
+  seatChars(castFor(sp));
+  GEO.slice(1).forEach(g => { fire(g.rive, 'reset'); if (g.canvas) g.canvas.style.opacity = 1; });
+  cam(null);
+  // cards
+  const cc = $('#cards'); cc.className = 'shut'; void cc.offsetWidth; cc.classList.add('deal');
+  [['#c1', G.q.h[0], G.q.s[0]], ['#c2', G.q.h[1], G.q.s[1]]].forEach(([id, r, s]) => {
+    const el = $(id); el.querySelector('b').textContent = r === 'T' ? '10' : r; el.querySelector('i').textContent = s; el.style.color = '♥♦'.includes(s) ? '#D3122F' : '#1B1A17';
+  });
+  drawActs(); drawTable(); prompt('Dealing…'); sfx(st.runN === 0 ? 'bell' : 'deal');
+  // replay the action before the hero, one seat at a time
+  let t = 500;
+  sp.line.forEach(x => {
+    const pos = x.slice(0, x.indexOf(':')), lab = x.slice(x.indexOf(':') + 1), kind = kindOf(lab), fold = kind === 'fold';
+    const g = GEO[seatOf(pos)];
+    later(t, () => { if (!fold) { fire(g.rive, 'think'); cam(g); sfx('think'); } prompt(g.name + ' is thinking…'); st.thinking = pos; drawTable(); });
+    t += fold ? 260 : 700;
+    later(t, () => {
+      st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise'); if (!fold && g.name === 'Theo') later(200, () => sfx('theo'));
+      fire(g.rive, fold ? 'fold' : 'raise');
+      if (!fold && Math.random() < (g.name === 'Theo' ? 0.5 : 0.25)) chat(g, sayLine(g.name, kind === 'call' ? 'call' : 'raise'));
+      else if (fold && g.name === 'Mika' && Math.random() < 0.3) { chat(g, sayLine('Mika', 'fold')); voice('Mika', 'sigh'); }
+      if (fold) later(450, () => { if (g.canvas) g.canvas.style.opacity = 0.45; });
+      const amt = fold ? '' : lab.split(' ').pop();
+      if (!fold) st.inv[pos] = +amt;
+      st.acts[pos] = { kind, say: kind === 'jam' ? 'ALL IN!' : lab, amt }; st.last = pos; drawTable();
+    });
+    t += fold ? 160 : 650;
+  });
+  later(t, () => { sfx('turn'); st.step = 1; cam(null); drawActs(); drawTable(); prompt('🎩 ' + dealerLine(sp)); });
+  const rv = rival(), rg = rv && GEO.find(g => g.name === rv);
+  if (rg && st.runN === 0) later(t + 300, () => { chat(rg, ['You again?', 'Back for more?', 'I remember you.'][Math.floor(Math.random() * 3)] + ' 😤'); voice(rv, 'grunt'); });
+}
+// the dealer reads the situation in one line
+function dealerLine(sp) {
+  const ag = sp.line.filter(x => !/:Fold$/.test(x)).map(x => { const [p, l] = x.split(':'); return `${p} ${/Call/.test(l) ? 'calls' : /All-in/.test(l) ? 'shoves' : /3-bet/.test(l) ? '3-bets' : /4-bet/.test(l) ? '4-bets' : 'opens ' + l.split(' ').pop()}`; });
+  return `${sp.note ? sp.note + '. ' : ''}${sp.st}bb${G.T.dead ? ' + ante' : ''}. ${ag.length ? ag.join(', ') : 'Folded to you'}. Tap your cards.`;
+}
+// speech bubble over a seat
+function chat(g, txt) {
+  if (!txt || !g || g.hero) return; const c = $('#chat'); c.textContent = txt;
+  c.style.left = Math.max(70, Math.min(320, g.x)) + 'px'; c.style.top = Math.max(60, g.head - 70) + 'px';
+  c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); clearTimeout(chat.t); chat.t = setTimeout(() => c.classList.remove('show'), 1900);
+}
+const rival = () => { const r = store.get().rival || {}, top = Object.entries(r).sort((x, y) => y[1] - x[1])[0]; return top && top[1] >= 4 ? top[0] : null; };
+// a seated character reacts to the hero's answer; mistakes against an aggressor feed the rivalry
+function react(v, loss, f) {
+  const st = G.st, seated = GEO.slice(1).filter(g => g.name), ag = st.last && st.last !== G.q.sp.hero ? GEO[seatOf(st.last)] : null;
+  if (v === 'bad' && ag && ag.name) { const r = Object.assign({}, store.get().rival || {}); r[ag.name] = (r[ag.name] || 0) + 1; store.set({ rival: r }); }
+  const who = ag && ag.name ? ag : seated[Math.floor(Math.random() * seated.length)]; if (!who) return;
+  if (v === 'bad' && Math.random() < 0.6) later(500, () => { chat(who, sayLine(who.name, 'laugh')); voice(who.name, 'laugh'); fire(who.rive, 'raise'); });
+  else if (v === 'good' && Math.max(...f) < 90 && Math.random() < 0.5) later(500, () => { chat(who, sayLine(who.name, 'wow')); voice(who.name, 'gasp'); });
+}
+function prompt(t) { $('#prompt').textContent = t; }
+function cam(g) {
+  const c = $('#cam');
+  if (!g || g.hero) { c.style.transform = 'none'; return; }
+  c.style.transformOrigin = g.x + 'px ' + g.head + 'px';
+  c.style.transform = `translate(${Math.round((195 - g.x) * 0.25)}px,${Math.round((240 - g.head) * 0.25)}px) scale(1.18)`;
+}
+$('#cards').onclick = () => {
+  const st = G.st; if (!st || st.pick >= 0) return;
+  st.peek = !st.peek; sfx('flip'); buzz(8);
+  $('#cards').className = st.peek ? 'lift' : 'shut';
+  if (st.step === 1) prompt(st.peek ? 'Your move, ' + G.q.h + '?' : '🎩 ' + dealerLine(G.q.sp));
+};
+
+function chipStack(n, big) {
+  const C = ['#FF5A36', '#FFFDF8', '#3D7BFF', '#FFE08A'];
+  return Array.from({ length: n }, (_, i) => `<div class="chip" style="left:2px;top:${12 - i * 4}px;background:${C[i % 4]}"></div>`).join('');
+}
+// Push/fold data (4-8bb): the BB pays its ante out of the stack. GTOpen tourney solves (10bb+):
+// the ante is posted on top, so the BB keeps the full stack.
+const anteFromStack = sp => !!G.T.dead && /push/.test(sp.type);
+function drawTable() {
+  const st = G.st, { sp } = G.q;
+  const inv = Object.assign({ SB: 0.5, BB: 1 }, st.inv);
+  const pot = Object.values(inv).reduce((a, b) => a + b, 0) + (G.T.dead || 0);
+  $('#potTxt').textContent = +pot.toFixed(1) + 'bb';
+  $('#potChips').innerHTML = `<div style="position:relative;width:22px;margin:0 auto">${chipStack(Math.min(6, 2 + Object.keys(st.inv).length), 1)}</div>`;
+  let bets = '', tags = '';
+  GEO.forEach((g, k) => {
+    const pos = POS[(POS.indexOf(sp.hero) + k) % 6], a = st.acts[pos];
+    const amt = a && a.amt ? a.amt : !a && pos === 'SB' ? '0.5' : !a && pos === 'BB' ? '1' : '';
+    if (amt) bets += `<div class="bet${a && st.last === pos ? ' in' : ''}" style="left:${g.bx}px;top:${g.by - 14}px"><div class="stk">${chipStack(a && a.kind === 'jam' ? 4 : +amt >= 2 ? 3 : 2)}</div><span class="amt">${amt}</span></div>`;
+    if (pos === 'BTN') bets += `<div class="dbtn" style="left:${g.bx + (g.bx < 195 ? 30 : g.bx > 195 ? -30 : 36)}px;top:${g.by + (g.hero ? -4 : 12)}px">D</div>`;
+    const stk = sp.stk ? sp.stk[pos] || 0 : sp.st;                      // ICM spots carry every seat's stack (missing seat = 0)
+    const left = +(stk - (st.inv[pos] || (pos === 'SB' ? 0.5 : pos === 'BB' ? 1 : 0)) - (anteFromStack(sp) && pos === 'BB' ? 1 : 0)).toFixed(1);
+    if (g.hero) {
+      const wear = store.get().wear || {}, icons = SHOP[0].items.filter(([id]) => wear[id]).map(x => x[1]).join('');
+      tags += `<div class="ntag me" style="left:195px;top:492px">You ${icons}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
+      return;
+    }
+    const ty = g.head - 46 * g.S / 400 - 40;
+    tags += `<div class="ntag${a && a.kind === 'fold' ? ' fold' : ''}" style="left:${g.x}px;top:${ty}px">${g.name}${G.T.exploit && G.T.exploit.name === g.name ? ' ' + G.T.exploit.badge : ''}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
+    const show = st.thinking === pos || (a && st.last === pos && a.kind !== 'fold');
+    if (show) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
+  });
+  $('#bets').innerHTML = bets; $('#tagsLayer').innerHTML = tags;
+}
+function drawActs() {
+  const st = G.st, { sp } = G.q;
+  const PAL = { fold: '#E6E1D6', call: '#BFD7FF', raise: '#FFC9B8', jam: '#FF9B9B' };
+  const box = $('#acts'); box.style.gridTemplateColumns = `repeat(${sp.acts.length === 3 ? 3 : 2},minmax(0,1fr))`;
+  box.innerHTML = '';
+  sp.acts.forEach((l, k) => {
+    const b = document.createElement('button'); b.className = 'act';
+    let [lab, size] = [l.split(' ')[0], l.split(' ')[1] || ''];
+    if (lab === 'Call' && size) {
+      const add = +(+size - (st.inv[sp.hero] || 0)).toFixed(1);
+      const cap = sp.st - (anteFromStack(sp) && sp.hero === 'BB' ? 1 : 0);
+      size = +size >= cap - 0.05 ? `${add} · all-in` : `${add}`;
+    }
+    b.innerHTML = `${lab}${size ? ` <small>${size}</small>` : ''}`; b.style.background = PAL[kindOf(l)];
+    b.disabled = st.step !== 1 || st.pick >= 0 || st.cut === k;
+    if (st.cut === k) b.style.textDecoration = 'line-through';
+    b.onclick = () => choose(k);
+    box.appendChild(b);
+  });
+}
+
+function choose(k) {
+  const st = G.st; if (st.step !== 1 || st.pick >= 0 || st.cut === k) return;
+  const { sp, f, e, h } = G.q, T = G.T;
+  const best = Math.max(...e), loss = best - e[k];
+  const v = loss < 0.03 || (f[k] >= 50 && loss < 0.1) ? 'good' : loss < 0.15 ? 'mix' : 'bad';
+  sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15);
+  const lab = sp.acts[k], kind = kindOf(lab);
+  sfx(kind === 'fold' ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise');
+  if (kind !== 'fold') { const amt = /^Check/.test(lab) ? String(st.inv[sp.hero] || 1) : lab.split(' ').pop(); st.inv[sp.hero] = +amt; st.acts[sp.hero] = { kind, amt }; st.last = sp.hero; }
+  const id = sp.st + '|' + sp.line.join('/') + '#' + h;
+  st.wrong = st.wrong.filter(x => x !== id); if (v === 'bad') st.wrong.push(id);
+  if (st.review && !st.wrong.some(x => G.byKey[x.split('#')[0]] !== undefined)) st.review = false;
+  later(10, paintReview);
+  // the EV you gave up costs triple; a run starts with a buy-in
+  const sv = store.get();
+  const fee = st.runN === 0 ? Math.min(T.buyin, sv.cash) : 0;
+  const gain = r2((e[k] - 2 * loss) * T.rate), coins = Math.max(0, r2(sv.cash - fee + gain));
+  st.pick = k; st.runN++; st.runCash = r2(st.runCash - fee + gain); st.runPts += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
+  st.streak = v === 'bad' ? 0 : st.streak + 1;
+  const S = Object.assign({}, sv.stats || {}); S.hands = (S.hands || 0) + 1; if (v !== 'bad') S.good = (S.good || 0) + 1; S.best = Math.max(S.best || 0, st.streak);
+  store.set({ cash: coins, [G.WK]: st.wrong.slice(-400), done: (sv.done || 0) + 1, stats: S });
+  react(v, loss, f);
+  if (st.streak >= 5 && st.streak % 5 === 0) { buzz([90, 50, 90, 50, 200]); later(350, () => sfx('fire')); }
+  heat(st.streak >= 5);
+  $('#fire').classList.toggle('hidden', st.streak < 5); $('#fire').textContent = 'ON FIRE ×' + st.streak;
+  if (v === 'bad') { $('#scene').classList.remove('wob'); void $('#scene').offsetWidth; $('#scene').classList.add('wob'); }
+  $('#cards').className = 'lift'; prompt('');
+  $('#table').classList.toggle('hot', st.streak >= 5);
+  if (gain || fee) later(450, () => {
+    const d = document.createElement('div'); d.className = 'floatG'; const net = r2(gain - fee);
+    d.textContent = (net < 0 ? '−$' : '+$') + Math.abs(net).toFixed(2); if (net > 0) sfx('coin'); d.style.color = net >= 0 ? '#1E8C4E' : '#D3122F';
+    $('#table').appendChild(d); setTimeout(() => d.remove(), 1200);
+    const w = $('#table .wallet'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump');
+  });
+  drawActs(); drawTable(); paintCash();
+  // result sheet
+  const COL = { fold: '#A8A397', call: '#3D7BFF', raise: '#FF5A36', jam: '#B3123B' };
+  $('#verdict').textContent = v === 'good' ? 'Nice!' : v === 'mix' ? 'Close enough' : 'Oops';
+  $('#verdict').style.color = v === 'good' ? '#1E8C4E' : v === 'mix' ? '#B57A00' : '#D3122F';
+  const gEl = $('#gain'); gEl.textContent = (gain < 0 ? '−$' : '+$') + Math.abs(gain).toFixed(2);
+  gEl.style.background = gain > 0 ? '#C9E8C9' : gain < 0 ? '#FFC9B8' : '#F4EFE4';
+  const lEl = $('#loss'); lEl.textContent = loss < 0.005 ? 'best EV' : '−' + loss.toFixed(2) + ' bb';
+  lEl.style.background = loss < 0.005 ? '#C9E8C9' : v === 'bad' ? '#FFC9B8' : '#FFE08A';
+  const sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
+  $('#rows').innerHTML = sp.acts.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l.split(' ')[0]}</span><span class="bar"><div style="width:${f[j]}%;background:${COL[kindOf(l)]}"></div></span><span class="pc">${f[j]}%</span><span class="ev" style="color:${e[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${e[j] === best ? 800 : 500}">${sg(e[j])}</span></div>`).join('');
+  $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
+  later(500, () => $('#result').classList.remove('hidden'));
+}
+$('#next').onclick = () => {
+  sfx('tap'); const st = G.st;
+  if (st.runN >= RUN) {
+    sfx(st.runCash > 0 ? 'bell' : 'wah'); jingle(st.runCash > 0);
+    { const S = Object.assign({}, store.get().stats || {}); S.runs = (S.runs || 0) + 1; S.bestRun = Math.max(S.bestRun || 0, st.runCash); store.set({ stats: S }); }
+    $('#score').textContent = Math.round(st.runPts / RUN * 100) + '%';
+    const e = $('#earned'); e.textContent = (st.runCash < 0 ? '−$' : '+$') + Math.abs(st.runCash).toFixed(2);
+    e.style.background = st.runCash > 0 ? '#C9E8C9' : '#FFC9B8'; e.style.color = st.runCash > 0 ? '#1E8C4E' : '#D3122F';
+    paintCash(); $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); return;
+  }
+  newHand();
+};
+$('#again').onclick = () => { sfx('tap'); Object.assign(G.st, { runN: 0, runPts: 0, runCash: 0 }); newHand(); };
+$('#toLobby').onclick = () => { leave(); };
+$('#leave').onclick = () => leave();
+function leave() { G.timers.forEach(clearTimeout); heat(false); $('#table').classList.remove('hot'); go('lobby'); }
+$('#mute').onclick = () => { const on = !(opt('sfx') || opt('music')); store.set({ sfx: on, music: on }); $('#mute').textContent = on ? '🔊' : '🔇'; bgm(); };
+function paintReview() {}
+const showRange = (hideMe) => {
+  sfx('tap'); const { sp, h } = G.q, n = sp.acts.length, K = sp.acts.map(kindOf);
+  const COL = { fold: '#A8A397', call: '#3D7BFF', raise: '#FF5A36', jam: '#B3123B' };
+  $('#rangeTitle').textContent = sp.hero + ' · ' + typeName(sp);
+  $('#grid').innerHTML = HANDS.map((hh, idx) => {
+    const fs = []; for (let k = 0; k < n; k++) fs.push(sp.f.charCodeAt(idx * n + k) - 48);
+    const tot = fs.reduce((a, b) => a + b, 0); let x = 0; const stops = [];
+    if (tot) for (let k = n - 1; k >= 0; k--) { if (!fs[k] || K[k] === 'fold') continue; const w = fs[k] / tot * 100; stops.push(`${COL[K[k]]} ${x}% ${x + w}%`); x += w; }
+    stops.push(`${tot ? '#E6E1D6' : '#F4EFE4'} ${x}% 100%`);
+    return `<div class="${hh === h && !hideMe ? 'me' : ''}" style="background:linear-gradient(to right,${stops.join(',')})">${hh}</div>`;
+  }).join('');
+  $('#legend').innerHTML = sp.acts.map((l, k) => `<span style="--c:${COL[K[k]]}">${l.split(' ')[0]} ${sp.tot[k]}%</span>`).join('');
+  $('#range').classList.remove('hidden');
+};
+$('#rangeBtn').onclick = () => showRange(false);
+$('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
+
+if (!store.get().seen) { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro'; }
+$('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
+// prototype cheat: tap any wallet for +100
+$$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
+paintCash(); $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

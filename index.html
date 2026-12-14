@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#F3EEE4">
+<meta name="color-scheme" content="light">
+<style>html,body{background:#F3EEE4}</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Bluff City</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- INTRO (first launch) -->
+  <section id="story" class="screen hidden">
+    <canvas id="stCv" width="390" height="844"></canvas>
+    <div class="stBar top"></div><div class="stBar bot"></div>
+    <div id="stCap"></div>
+    <button id="stSkip">SKIP ›</button>
+  </section>
+  <section id="academy" class="screen hidden paper">
+    <div class="topbar"><button class="icon" id="acBack">‹</button><div class="wallet" data-cash></div></div>
+    <div class="acTitle">Academy</div>
+    <div id="acTabs"></div>
+    <div id="acList"></div>
+  </section>
+  <section id="tut" class="screen hidden paper">
+    <div class="tTop"><div id="tutDots"></div><button id="tutSkip">Skip</button></div>
+    <div class="tMaster"><canvas id="tutFig"></canvas><div class="tBubble" id="tutSay"></div></div>
+    <div id="tutBody"></div>
+    <button class="big" id="tutNext">NEXT</button>
+  </section>
+  <section id="intro" class="screen hidden">
+<div class="paper" style="width:390px;height:844px;box-sizing:border-box;padding:28px 18px 40px;color:#1B1A17;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <div style="font-family:'Caveat',cursive;font-size:30px;font-weight:700;line-height:1.1;text-align:center;margin-top:30px">One night. Ten bucks.<br>Let's see what you've got.</div>
+
+  <div style="position:relative;height:420px;margin-top:auto">
+    <svg width="354" height="420" viewBox="0 0 354 420" fill="none" stroke="#1B1A17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;inset:0">
+      <path d="M170 380V120h170v260" fill="#FFFDF8"/>
+      <path d="M160 122h190l-12-34H172z" fill="#FF5A36"/>
+      <rect x="196" y="140" width="118" height="44" rx="8" fill="#1B1A17"/>
+      <path d="M186 220h34v34h-34zM290 220h34v34h-34z" fill="#CFE6CF"/>
+      <rect x="226" y="290" width="58" height="90" rx="4" fill="#FFE08A"/>
+      <path d="M0 380h354" stroke-width="3.5"/>
+      <path d="M20 392h40M90 400h30M200 394h60M290 402h40" stroke-width="2" opacity=".4"/>
+      <path d="M30 380v-90M30 290q14 0 18 10" stroke-width="3"/><circle cx="50" cy="304" r="6" fill="#FFE08A"/>
+    </svg>
+    <div class="door" style="position:absolute;left:226px;top:290px;width:29px;height:90px;border:3px solid #1B1A17;border-right:none;background:#FF5A36;box-sizing:border-box;border-radius:4px 0 0 4px"></div>
+    <div class="neon" style="position:absolute;left:196px;top:140px;width:118px;height:44px;display:flex;align-items:center;justify-content:center;font-family:'Caveat',cursive;font-size:32px;font-weight:700;color:#FFE08A;text-shadow:0 0 8px #FF5A36,0 0 16px #FF5A36">CASINO</div>
+    <div class="walker" style="position:absolute;left:20px;top:300px;width:54px;height:80px">
+      <svg class="bob" width="54" height="80" viewBox="0 0 54 66" fill="none" stroke="#1B1A17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="overflow:visible">
+        <circle cx="27" cy="11" r="8.5" fill="#FFE08A"/>
+        <path d="M30 9.5h.1M34 9.5h.1M29 14q3 2 5 0"/>
+        <path d="M27 20v20M27 26l-10 10M27 26l14 4"/>
+        <path class="legA" d="M27 40l0 21"/>
+        <path class="legB" d="M27 40l0 21"/>
+        <g class="bill"><rect x="40" y="25" width="16" height="10" rx="2" fill="#C9E8C9" stroke-width="2"/><path d="M48 27.5v5" stroke-width="1.6"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="rise" style="display:flex;flex-direction:column;gap:14px;margin-top:26px">
+    <div style="align-self:center;padding:6px 16px;border-radius:16px;border:3px solid #1B1A17;background:#C9E8C9;box-shadow:4px 4px 0 #1B1A17;font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700">$10</div>
+    <button id="enter" class="btn" style="height:72px;border-radius:20px;border:3px solid #1B1A17;background:#FF5A36;box-shadow:6px 6px 0 #1B1A17;color:#FFFDF8;font-size:24px;font-weight:800;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-decoration:none">WALK IN</button>
+  </div>
+</div>
+  </section>
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="topbar"><div class="wallet" data-cash></div><button class="icon" id="gear">⚙︎</button></div>
+    <canvas id="street"></canvas>
+    <canvas id="streetRive" aria-hidden="true"></canvas>
+    <canvas id="streetFg" aria-hidden="true"></canvas>
+    <div id="streetNav"></div>
+    <button class="hidden" id="play"></button><button class="hidden" id="acad"></button>
+    <div id="settings" class="sheet hidden">
+      <div class="sheetBox">
+        <div class="row"><span>Sound</span><button class="tog" data-k="sfx"></button></div>
+        <div class="row"><span>Music</span><button class="tog" data-k="music"></button></div>
+        <div class="row"><span>Vibration</span><button class="tog" data-k="vibe"></button></div>
+        <div class="row"><span>Locks</span><button class="tog" data-k="locks"></button></div>
+        <div class="row"><button class="pill" id="replayTut">Lessons</button></div>
+        <button class="pill" id="closeSet">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen hidden">
+    <div class="topbar"><button class="icon" data-go="home">‹</button><div class="wallet" data-cash></div><span></span></div>
+    <div class="title" id="lobbyT">Casino</div>
+    <div id="tables"></div>
+  </section>
+
+  <!-- STREET PLACES -->
+  <section id="place" class="screen hidden paper">
+    <div class="topbar"><button class="icon" data-go="home">‹</button><div class="wallet" data-cash></div><span></span></div>
+    <div class="acTitle" id="plTitle"></div>
+    <div id="plBody"></div>
+  </section>
+
+  <!-- TABLE -->
+  <section id="table" class="screen hidden">
+    <div class="topbar">
+      <button class="icon" id="leave">‹</button>
+      <div class="chipL" id="runTxt">1/20</div>
+      <div class="wallet" data-cash></div>
+      <button class="icon" id="mute">🔊</button>
+    </div>
+    <div class="tags"><span class="tag" id="stackTag"></span><span class="tag" id="spotTag"></span><span id="fire" class="fire hidden"></span></div>
+    <div id="scene">
+      <div id="cam"><div id="chat"></div>
+        <div id="seats"></div>
+        <svg id="felt" viewBox="0 0 390 600" width="390" height="600">
+          <path d="M195,234 C292,234 300,258 305,292 L340,512 C346,560 300,578 195,578 C90,578 44,560 50,512 L85,292 C90,258 98,234 195,234Z" fill="#7A5232" stroke="#1B1A17" stroke-width="3"/>
+          <path d="M195,222 C292,222 300,246 305,280 L340,500 C346,548 300,566 195,566 C90,566 44,548 50,500 L85,280 C90,246 98,222 195,222Z" fill="#B98A5A" stroke="#1B1A17" stroke-width="3"/>
+          <path d="M195,236 C282,236 288,256 292,286 L324,496 C328,536 290,552 195,552 C100,552 62,536 66,496 L98,286 C102,256 108,236 195,236Z" fill="#CFE6CF" stroke="#1B1A17" stroke-width="2"/>
+          <path d="M195,262 C262,262 268,278 271,300 L296,480 C299,510 270,522 195,522 C120,522 91,510 94,480 L119,300 C122,278 128,262 195,262Z" fill="none" stroke="#9FC49F" stroke-width="2" stroke-dasharray="6 6"/>
+        </svg>
+        <div id="pot"><div id="potChips"></div><div id="potTxt">1.5bb</div></div>
+        <div id="bets"></div>
+        <div id="tagsLayer"></div>
+      </div>
+    </div>
+    <div id="hand">
+      <svg id="arms" viewBox="0 0 390 200" width="390" height="200"><path d="M40,200 L120,112" stroke="#1B1A17" stroke-width="6" stroke-linecap="round"/><path d="M350,200 L270,112" stroke="#1B1A17" stroke-width="6" stroke-linecap="round"/></svg>
+      <div id="cards"><div class="card" id="c1"><b></b><i></i></div><div class="card" id="c2"><b></b><i></i></div></div>
+      <svg id="thumbs" viewBox="0 0 390 200" width="390" height="200"><circle cx="128" cy="108" r="13" fill="#FFFDF8" stroke="#1B1A17" stroke-width="4"/><circle cx="262" cy="108" r="13" fill="#FFFDF8" stroke="#1B1A17" stroke-width="4"/></svg>
+    </div>
+    <div id="prompt"></div>
+    <div id="acts"></div>
+    <div id="result" class="hidden">
+      <div class="resHead"><span id="verdict"></span><span id="gain" class="pillS"></span><span id="loss" class="pillS"></span></div>
+      <div id="rows"></div>
+      <div class="resBtns"><button class="pill" id="rangeBtn">Range</button><button class="pill hot" id="next">Next hand</button></div>
+    </div>
+    <div id="range" class="sheet hidden"><div class="sheetBox"><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
+    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>Wallet</span><b data-cash></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
+    <div id="curtain"><div>Dealing…</div></div>
+    <div id="cut" class="hidden"><canvas id="cutCv"></canvas><div id="cutTx"></div><div class="cutSkip">Tap to skip</div></div>
+  </section>
+</div>
+<script defer src="cast.js"></script>
+<script defer src="app.js"></script>
+<script defer src="story.js"></script>
+</body>
+</html>
