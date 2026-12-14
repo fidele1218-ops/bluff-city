@@ -145,7 +145,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ntag{text-align:center;line-height:1.15}
 .ntag .stk{display:block;font-family:'Space Grotesk',system-ui;font-size:11px;color:#1E8C4E}
 .ntag.me{background:#FFE08A}
-#bagBtn{cursor:pointer}
+
 .topbar{gap:6px}
 .chipL{white-space:nowrap;padding:4px 8px;font-size:13px}
 /* story cutscene */

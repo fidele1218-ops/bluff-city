@@ -30,11 +30,6 @@ const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later)
   { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', price: 600, rate: 1.5, buyin: 30, data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
   { id: 'tflop', kind: 'tourney', row: 'Flop', name: 'Flop tables', sub: '25-40bb · flop', mark: '♠', felt: '#BFD7FF', soon: true }
 ];
-const SHOP = [
-  { name: 'Wear', items: [['cap', '🧢', 'Cap', 15], ['tie', '🎀', 'Bow tie', 25], ['shades', '🕶️', 'Shades', 40], ['chips', '🪙', 'Chip stack', 60], ['cape', '🦸', 'Cape', 120], ['crown', '👑', 'Crown', 300]] },
-  { name: 'Tables', slot: 'table', items: [['t_night', '🌃', 'Night', 80], ['t_beach', '🏖️', 'Beach', 80], ['t_space', '🚀', 'Space', 200]] }
-];
-const FELTS = { t_night: ['#2E3A5C', '#4A5A86', '#B9C6F0'], t_beach: ['#F4DDA6', '#E9C67A', '#FFFDF8'], t_space: ['#1B1A2E', '#3C3A66', '#FFE08A'] };
 // seats clockwise from hero; x/head = scene coords of the head centre, S = canvas size, bx/by = bet spot on the felt
 const GEO = [
   { name: 'You', hero: true, bx: 195, by: 452 },
@@ -370,11 +365,9 @@ function startTable(T) {
   G.T = T; sfx('tap');
   $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'table')); current = 'table'; paintCash();
   $('#curtain').classList.remove('off');
-  const wear = store.get().wear || {}, theme = Object.keys(FELTS).find(k => wear[k]);
   const fp = $('#felt').querySelectorAll('path');
-  fp[2].setAttribute('fill', theme ? FELTS[theme][0] : T.felt === '#FFE08A' ? '#F4E2A8' : '#CFE6CF');
-  fp[3].setAttribute('stroke', theme ? FELTS[theme][1] : '#9FC49F');
-  $('#potTxt').style.color = theme ? FELTS[theme][2] : '#1B1A17';
+  fp[2].setAttribute('fill', T.felt === '#FFE08A' ? '#F4E2A8' : '#CFE6CF');
+  fp[3].setAttribute('stroke', '#9FC49F');
   Promise.all([loadData(T.data), buildSeats(), playCut(T), new Promise(r => setTimeout(r, 300))]).then(([d]) => {
     G.spots = d.filter(s => s.acts.length > 1 && (!T.filter || T.filter(s)));
     G.byKey = {}; G.spots.forEach((s, i) => G.byKey[s.st + '|' + s.line.join('/')] = i);
@@ -520,8 +513,7 @@ function drawTable() {
     const stk = sp.stk ? sp.stk[pos] || 0 : sp.st;                      // ICM spots carry every seat's stack (missing seat = 0)
     const left = +(stk - (st.inv[pos] || (pos === 'SB' ? 0.5 : pos === 'BB' ? 1 : 0)) - (anteFromStack(sp) && pos === 'BB' ? 1 : 0)).toFixed(1);
     if (g.hero) {
-      const wear = store.get().wear || {}, icons = SHOP[0].items.filter(([id]) => wear[id]).map(x => x[1]).join('');
-      tags += `<div class="ntag me" style="left:195px;top:492px">You ${icons}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
+      tags += `<div class="ntag me" style="left:195px;top:492px">You<em>${pos}</em><b class="stk">${left}bb</b></div>`;
       return;
     }
     if (g.out) { tags += `<div class="chair" style="left:${g.x}px;top:${g.head}px;width:${g.S * 0.42}px"></div>`; return; }

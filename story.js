@@ -30,7 +30,7 @@
     const k = s / 66, ph = o.walk || 0, slump = o.slump || 0;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     const hx = 27 + slump * 6, hy = 11 + slump * 6;
-    const sw = Math.sin(ph) * 9, wr = o.me ? (store.get().wear || {}) : {};
+    const sw = Math.sin(ph) * 9, wr = {};
     if (wr.cape) poly([[22, 22], [32, 22], [42, 52 + Math.sin(T * 4) * 2], [12, 52 + Math.sin(T * 4 + 1) * 2]], RED, 2);
     line([[27, 40], [27 + sw, 61]], 3); line([[27, 40], [27 - sw, 61]], 3);           // legs
     line([[27, 20 + slump * 4], [27, 40]], 3);                                             // body
