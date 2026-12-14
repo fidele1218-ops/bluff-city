@@ -19,7 +19,8 @@ const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later)
   { id: 'c40', name: 'Cash 40', sub: '40bb · open, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#E2E8B8', price: 120, rate: 0.45, buyin: 9.0, data: 'cash', filter: s => s.st === 40 },
   { id: 'c20', name: 'Cash 20', sub: '20bb · open, call, 3-bet, all-in', mark: '20', felt: '#EBDDA8', price: 180, rate: 0.6, buyin: 12.0, data: 'cash', filter: s => s.st === 20 },
   { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', price: 400, rate: 1, buyin: 20, data: 'cash' },
-  ...['Flop', 'Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
+  ...[[100, 150, 6], [60, 200, 8], [40, 250, 10], [20, 300, 12]].map(([st, price, buyin], i) => ({ id: 'f' + st, row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up flop: check, bet, call, raise', mark: st, felt: '#BFD7FF', price, buyin, rate: buyin / 20, flop: 1, st: [st] })),
+  ...['Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
   { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#FFF0B8', price: 40, rate: 0.25, buyin: 5, data: 't100', dead: 1 },
   { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', price: 60, rate: 0.3, buyin: 6.0, data: 'tourney', dead: 1, filter: s => s.st === 40 },
   { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, call, 3-bet, all-in', mark: '25', felt: '#FFD3A0', price: 120, rate: 0.4, buyin: 8.0, data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
@@ -362,6 +363,7 @@ function playCut(T) {
 }
 
 function startTable(T) {
+  if (T.flop) return window.BC_FLOP.start(T);
   G.T = T; sfx('tap');
   $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'table')); current = 'table'; paintCash();
   $('#curtain').classList.remove('off');
