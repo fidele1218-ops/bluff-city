@@ -417,16 +417,9 @@ function hard(sp, h) {
   return fmax >= 99 && gap > 2 ? 0.12 : 0.35;      // clear-cut: still shows up now and then
 }
 function deal() {
-  let si, hi;
-  if (false) {
-    const k = G.st.wrong[Math.floor(Math.random() * G.st.wrong.length)].split('#');
-    si = G.byKey[k[0]]; hi = HANDS.indexOf(k[1]);
-  }
-  if (si === undefined || hi < 0) {
-    si = pickW(G.spots.map((s, i) => [i, s.bp])); const S = G.spots[si], w = S.w, l = [];
-    for (let k = 0; k < w.length; k += 2) if (!(S.x && S.x.includes(w[k]))) l.push([w[k], w[k + 1] * hard(S, w[k])]);   // x: unconverged hands, never dealt
-    hi = pickW(l);
-  }
+  const si = pickW(G.spots.map((s, i) => [i, s.bp])), S = G.spots[si], w = S.w, l = [];
+  for (let k = 0; k < w.length; k += 2) if (!(S.x && S.x.includes(w[k]))) l.push([w[k], w[k + 1] * hard(S, w[k])]);   // x: unconverged hands, never dealt
+  const hi = pickW(l);
   const h = HANDS[hi], SU = ['♠', '♥', '♦', '♣'];
   const a = Math.floor(Math.random() * 4); let b = a;
   if (h.length === 2 || h[2] === 'o') while (b === a) b = Math.floor(Math.random() * 4);
