@@ -483,7 +483,7 @@ function newHand() {
 // the dealer reads the situation in one line
 function dealerLine(sp) {
   const ag = sp.line.filter(x => !/:Fold$/.test(x)).map(x => { const [p, l] = x.split(':'); return `${p} ${/Call/.test(l) ? 'calls' : /All-in/.test(l) ? 'shoves' : /3-bet/.test(l) ? '3-bets' : /4-bet/.test(l) ? '4-bets' : 'opens ' + l.split(' ').pop()}`; });
-  return `${sp.note ? sp.note + '. ' : ''}${sp.st}bb${G.T.dead ? ' + ante' : ''}. ${ag.length ? ag.join(', ') : 'Folded to you'}. Tap your cards.`;
+  return `${sp.note ? sp.note.split(' · ')[0] + '. ' : ''}${sp.st}bb${G.T.dead ? ' + ante' : ''}. ${ag.length ? ag.join(', ') : 'Folded to you'}. Tap your cards.`;
 }
 // speech bubble over a seat
 function chat(g, txt) {
@@ -500,7 +500,7 @@ function react(v, loss, f) {
   if (v === 'bad' && Math.random() < 0.6) later(500, () => { chat(who, sayLine(who.name, 'laugh')); voice(who.name, 'laugh'); fire(who.rive, 'raise'); });
   else if (v === 'good' && Math.max(...f) < 90 && Math.random() < 0.5) later(500, () => { chat(who, sayLine(who.name, 'wow')); voice(who.name, 'gasp'); });
 }
-function prompt(t) { $('#prompt').textContent = t; }
+function prompt(t) { const e = $('#prompt'); e.textContent = t; e.classList.toggle('long', t.length > 52); }   // long lines shrink to stay on one line
 // excitement: camera punch (0 = soft zoom on your turn, 1 = 3/4-bet, 2 = all-in shake) and premium-hand rumble
 function punch(lv) {
   const s = $('#scene'), c = ['focus', 'punch', 'punch2'];
