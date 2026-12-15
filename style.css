@@ -280,15 +280,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 #barNext{width:100%;height:44px}
 .tGrids.wrap{width:100%;flex-direction:row}
 /* The Bar stage */
-#barStage{position:relative;width:100%;aspect-ratio:390/380;flex:none;border-radius:16px;overflow:hidden;border:3px solid #1B1A17;box-sizing:border-box}
-#barCv{position:absolute;inset:0;width:100%;height:100%}
+#barStage{position:relative;width:100%;aspect-ratio:390/560;flex:none;border-radius:16px;overflow:hidden;border:3px solid #1B1A17;box-sizing:border-box}
+#barCv,#barRv{position:absolute;inset:0;width:100%;height:100%}#barStage{background:#3B2418}
 #barStage .plBar{position:absolute;inset:0;display:block;pointer-events:none}
-#barStage .plBar div{position:absolute;top:29%;width:20%;display:flex;flex-direction:column;align-items:center}
-#barStage .plBar div canvas{width:100%;aspect-ratio:1}#barStage .plBar div b{font-size:11px;color:#FFE08A;margin-top:-6px}
+#barStage .plBar div{position:absolute;top:27%;width:26%;display:flex;flex-direction:column;align-items:center}
+#barStage .plBar div canvas{width:100%;aspect-ratio:1}#barStage .plBar div b{font-size:13px;color:#FFE08A;margin-top:-6px}
 #barCard{display:flex;flex-direction:column;gap:8px;padding-top:4px}
 .bHead small{display:block;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#FF5A36}.bHead b{font-size:18px}.bHead b em{font-style:normal;color:#6E695E;font-size:13px}
 .k-trivia small{color:#7B5CD6}.k-guess small{color:#3D7BFF}.k-event small{color:#B98A2E}.k-spot small{color:#1E8C4E}
-.bAsk{font-weight:800;font-size:16px}.bAsk.sm{font-weight:600;font-size:14px;line-height:1.35;color:#3A372F}
+.bAsk{font-weight:800;font-size:16px}.bAsk.sm{font-weight:600;font-size:16px;line-height:1.35;color:#3A372F}
 #barCard .take{margin:0;font-family:'Caveat',cursive;font-size:21px;font-weight:700;color:#1E8C4E;line-height:1.1}
 #barCard .tActs.ch{display:flex;flex-wrap:wrap;gap:6px}#barCard .tActs.ch .act{flex:1 0 28%;height:44px;font-size:15px}
 #place:has(#barStage) .acTitle{display:none}
@@ -364,3 +364,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 #fqRes .rrow .bar{height:14px;background:#EDE7DA;border-radius:7px;overflow:hidden;display:block}#fqRes .rrow .bar div{height:100%}
 #fqRes .rrow.me{font-weight:800}
 #fqNext{display:block;margin:6px auto 0}
+/* bottom nav: Rive icons */
+#streetNav{left:8px;right:8px;bottom:12px;gap:2px!important;background:#24222A;border:2.5px solid #1B1A17;border-radius:18px;padding:4px 4px 2px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#streetNav button{flex:1;height:auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;display:flex;flex-direction:column;align-items:center;color:#C9C2B4;font-size:10px!important}
+#streetNav button canvas{width:44px;height:44px;display:none}#streetNav button.rv canvas{display:block}#streetNav button.on{color:#FFE08A}
+#streetNav button:not(.rv) span{padding:8px 0;font-size:12px}
+/* museum: dark gallery wall behind the frames */
+#place{z-index:0}.mBg{top:56px;height:calc(100% - 56px)}
+#place:has(#mWall){background:#33221A}#place:has(#mWall) #plTitle{visibility:hidden}#place:has(#mWall) #mTabs{margin-top:44px}
+#mWall .mFr{border-color:#B8862F;outline-color:#0E0C10;box-shadow:0 0 0 2px #8A6420 inset,0 14px 30px rgba(0,0,0,.6)}
+.mBig{border-color:#B8862F;outline-color:#0E0C10}
+
+/* hero / dealer reaction peeking over the sheet edge */
+.reactRv{position:absolute;width:132px;height:132px;top:-116px;left:-18px;pointer-events:none}#runEnd .sheetBox{position:relative}#runEnd .title{position:static}#dealerRv{left:auto;right:-6px}
+/* museum zoom: piece on the mat of the Rive gold frame */
+.mStage{position:relative;width:min(370px,calc(100vw - 20px));aspect-ratio:370/480}.mStage canvas{position:absolute;inset:0;width:100%;height:100%}.mStage .mBig{position:absolute;left:5.4%;right:5.4%;top:9.6%;bottom:2.9%;max-width:none;width:auto;overflow:auto}.mStage.rv .mBig{background:none;border:0;outline:0;animation:mIn .5s .75s both}@keyframes mIn{from{opacity:0;transform:translateY(-8px)}}
+.fxRv{position:absolute;left:75px;top:500px;width:240px;height:240px;pointer-events:none;z-index:25}
+/* lobby / academy sit on dark Rive rooms (table-place style): light headings */
+#lobby .title,#lobby .secT,.acTitle,#academy .secT{color:#FFF4D6;text-shadow:0 2px 0 rgba(0,0,0,.35)}#lobby,#academy.paper{background:#1B1A17}#lobby .topbar,#academy .topbar{border-color:transparent}
+.acCh.lock{opacity:1;background:#CFC7B8;color:#5A544A}

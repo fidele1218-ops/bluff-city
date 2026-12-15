@@ -132,13 +132,13 @@
     </div>
     <div id="prompt"></div>
     <div id="acts"></div>
-    <div id="result" class="hidden">
+    <div id="result" class="hidden"><canvas id="heroRv" class="reactRv"></canvas>
       <div class="resHead"><span id="verdict"></span><span id="gain" class="pillS"></span><span id="loss" class="pillS"></span></div>
       <div id="rows"></div>
       <div class="resBtns"><button class="pill" id="rangeBtn">Range</button><button class="pill hot" id="next">Next hand</button></div>
     </div>
     <div id="range" class="sheet hidden"><div class="sheetBox"><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
-    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>Wallet</span><b data-cash></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
+    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>Wallet</span><b data-cash></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
     <div id="curtain"><div>Dealing…</div></div>
     <div id="cut" class="hidden"><canvas id="cutCv"></canvas><div id="cutTx"></div><div class="cutSkip">Tap to skip</div></div>
   </section>

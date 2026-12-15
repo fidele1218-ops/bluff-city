@@ -758,7 +758,8 @@
   const KIND = { hand: 'Famous hand', tip: 'Pro tip', event: 'Big moment', spot: 'Key spot', trivia: 'Fun fact' };
   const cardHTML = c => `<div class="barCard k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b><p>${c.text}</p>${c.take ? `<p class="take">${c.take}</p>` : ''}</div>`;
   // ---------- The Bar: every story is staged (replayed hands, dialogue, timelines, bartender bits) ----------
-  // stage = canvas 390x380: back wall, shelves, neon, bartender, a small felt table in front; regulars sit on DOM Rive canvases at the counter
+  // stage = canvas 390x560 over the Rive room N_Bar (wall, shelves, neon, bartender, counter, felt table); fallback draws the room itself.
+  // old 390x380: back wall, shelves, neon, bartender, a small felt table in front; regulars sit on DOM Rive canvases at the counter
   const BS = { cv: null, mode: 'idle', ps: [], board: [], pot: 0, bub: [], tl: [], tlN: 0, say: null, glow: 0, dim: 0, timers: [] };
   const bsLater = (ms, fn) => BS.timers.push(setTimeout(fn, ms));
   const bsClear = () => { BS.timers.forEach(clearTimeout); BS.timers = []; };
@@ -800,49 +801,50 @@
     circ(0, -6, 10, o.col || '#E6E1D6'); circ(-3.5, -8, 1.4, INK, 0); circ(3.5, -8, 1.4, INK, 0);
     line([[-3, -1], [3, -1 + (o.smile ? -1 : 0)]], 1.6);
     ctx.restore();
-    if (nm) { ctx.font = "800 11px 'Space Grotesk',sans-serif"; const w = ctx.measureText(nm).width + 12; poly([[x - w / 2, y + s * .62], [x + w / 2, y + s * .62], [x + w / 2, y + s * .62 + 17], [x - w / 2, y + s * .62 + 17]], GOLD, 2); ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText(nm, x, y + s * .62 + 13); }
+    if (nm) { const L = [].concat(nm), ty = y + s * .55; ctx.font = "800 12px 'Space Grotesk',sans-serif"; const w = Math.min(92, Math.max(...L.map(t => ctx.measureText(t).width)) + 12), h = 4 + L.length * 14;
+      poly([[x - w / 2, ty], [x + w / 2, ty], [x + w / 2, ty + h], [x - w / 2, ty + h]], GOLD, 2); ctx.fillStyle = INK; ctx.textAlign = 'center';
+      L.forEach((t, i) => { ctx.font = i ? "700 11px 'Space Grotesk',sans-serif" : "800 12px 'Space Grotesk',sans-serif"; let u = t; while (ctx.measureText(u).width > w - 8 && u.length > 3) u = u.slice(0, -2) + '…'; ctx.fillText(u, x, ty + 13 + i * 14); }); }
   }
   function drawBar() {
-    // room
-    ctx.fillStyle = '#3B2418'; ctx.fillRect(0, 0, W, 380);
+    if (BS.rv) ctx.clearRect(0, 0, W, 560); else {
+    ctx.fillStyle = '#3B2418'; ctx.fillRect(0, 0, W, 560);
     for (let i = 0; i < 7; i++) line([[0, 30 + i * 36], [W, 30 + i * 36]], 1.5, '#2C1A10');
     for (let r = 0; r < 1; r++) { line([[18, 62 + r * 56], [372, 62 + r * 56]], 4, '#7A4A2A');
       for (let i = 0; i < 11; i++) { const bx = 28 + i * 32, col = ['#4E8F5A', '#B9533A', '#E8C25A', '#7CB9D6', '#8A5A9C'][(i + r * 2) % 5]; poly([[bx, 60 + r * 56], [bx + 14, 60 + r * 56], [bx + 14, 38 + r * 56], [bx + 10, 30 + r * 56], [bx + 4, 30 + r * 56], [bx, 38 + r * 56]], col, 1.5); } }
     ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 12 + Math.sin(T * 4) * 4; label('THE BAR', 195, 102, 30, '#BFF6FF', 'Space Grotesk'); ctx.restore();
     bartender(150, 112, 84);
     poly([[0, 200], [W, 200], [W, 222], [0, 222]], '#7A4A2A', 3);                 // counter top
-    ctx.fillStyle = '#5E3820'; ctx.fillRect(0, 222, W, 158);
+    ctx.fillStyle = '#5E3820'; ctx.fillRect(0, 222, W, 338);
+    ctx.beginPath(); ctx.ellipse(195, 442, 180, 92, 0, 0, 7); ctx.fillStyle = '#2E7D4F'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
     // the story table
-    const dim = BS.dim; if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim * .45})`; ctx.fillRect(0, 0, W, 380); }
+    const dim = BS.dim; if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim * .45})`; ctx.fillRect(0, 0, W, 560); }
     if (BS.mode === 'table') {
-      ctx.beginPath(); ctx.ellipse(195, 312, 168, 56, 0, 0, 7); ctx.fillStyle = '#2E7D4F'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(195, 312, 150, 44, 0, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = '#4FA36F'; ctx.stroke();
-      BS.board.forEach((c, i) => pcard(135 + i * 30, 308, c, true, 0.82));
-      if (BS.pot) { label('Pot ' + fmtC(BS.pot), 195, 352, 16, GOLD, 'Space Grotesk'); }
+      BS.board.forEach((c, i) => pcard(123 + i * 36, 492, c, true, 0.95));
+      if (BS.pot) { label('Pot ' + fmtC(BS.pot), 195, 534, 18, GOLD, 'Space Grotesk'); }
       BS.ps.forEach(p => {
         if (p.out) ctx.globalAlpha = 0.45;
-        stick(p.x, p.y, 54, [p.seat, p.name].filter(Boolean).join(' ') + ' · ' + fmtC(p.stack), { lean: p.lean || 0, col: p.col });
-        (p.cards || [null, null]).forEach((c, i) => pcard(p.x - 13 + i * 26 + (p.x < 195 ? 34 : -34), p.y + 14, c, p.show && c, 0.72));
-        if (p.bet) { const bx = p.x + (p.x < 160 ? 56 : p.x > 230 ? -56 : 0), by = p.y + (p.x < 160 || p.x > 230 ? 48 : 58); circ(bx, by, 7, RED, 2); poly([[bx - 24, by + 9], [bx + 24, by + 9], [bx + 24, by + 25], [bx - 24, by + 25]], INK, 0); label(fmtC(p.bet), bx, by + 22, 13, GOLD, 'Space Grotesk'); }
+        stick(p.x, p.y, 60, [[p.seat, p.name].filter(Boolean).join(' '), fmtC(p.stack)], { lean: p.lean || 0, col: p.col });
+        (p.cards || [null, null]).forEach((c, i) => pcard(p.x - 14 + i * 28, p.y + 86, c, p.show && c, 0.8));
+        if (p.bet) { const bx = p.x + (p.x < 195 ? 6 : -6), by = p.y + 108; circ(bx, by, 7, RED, 2); poly([[bx - 24, by + 9], [bx + 24, by + 9], [bx + 24, by + 25], [bx - 24, by + 25]], INK, 0); label(fmtC(p.bet), bx, by + 22, 13, GOLD, 'Space Grotesk'); }
         ctx.globalAlpha = 1;
       });
-      if (BS.note) label(BS.note, 195, 376, 11, '#BFE3C9', 'Space Grotesk');
+      if (BS.note) label(BS.note, 195, 553, 12, '#BFE3C9', 'Space Grotesk');
     }
     if (BS.mode === 'timeline') {
-      line([[30, 300], [360, 300]], 4, GOLD);
-      BS.tl.forEach((e, i) => { if (i >= BS.tlN) return; const x = 40 + i * (310 / Math.max(1, BS.tl.length - 1)); circ(x, 300, 8, i === BS.tlN - 1 ? RED : GOLD, 2.5); label(String(e.when || e.year || e.stage || ''), x, 330, 15, PAPER, 'Space Grotesk'); });
-      const cur = BS.tl[BS.tlN - 1]; if (cur) bubble(Math.max(80, Math.min(310, 40 + (BS.tlN - 1) * (310 / Math.max(1, BS.tl.length - 1)))), 290, cur.line || cur.text || '', { w: 300, size: 16, t0: BS.tlT });
+      line([[30, 430], [360, 430]], 4, GOLD);
+      BS.tl.forEach((e, i) => { if (i >= BS.tlN) return; const x = 40 + i * (310 / Math.max(1, BS.tl.length - 1)); circ(x, 430, 8, i === BS.tlN - 1 ? RED : GOLD, 2.5); label(String(e.when || e.year || e.stage || ''), x, 462, 16, PAPER, 'Space Grotesk'); });
+      const cur = BS.tl[BS.tlN - 1]; if (cur) bubble(Math.max(80, Math.min(310, 40 + (BS.tlN - 1) * (310 / Math.max(1, BS.tl.length - 1)))), 418, cur.line || cur.text || '', { w: 300, size: 16, t0: BS.tlT });
     }
     if (BS.mode === 'trivia') {                                                   // the bartender slides a drink with the fact
       const t = Math.min(1, (T - BS.t0) / .8), x = lerp(150, 230, t);
-      poly([[x, 184], [x + 18, 184], [x + 15, 200], [x + 3, 200]], '#E8C25A', 2); line([[x + 2, 188], [x + 16, 188]], 1.5, PAPER);
-      if (t >= 1 && Math.sin(T * 6) > 0) star(x + 26, 176, 6, GOLD, 1.5);
+      poly([[x, 228], [x + 18, 228], [x + 15, 246], [x + 3, 246]], '#E8C25A', 2); line([[x + 2, 232], [x + 16, 232]], 1.5, PAPER);
+      if (t >= 1 && Math.sin(T * 6) > 0) star(x + 26, 220, 6, GOLD, 1.5);
     }
     BS.bub.forEach(b => bubble(b.x, b.y, b.txt, b));
     if (BS.say) bubble(BS.say.x, BS.say.y, BS.say.txt, BS.say.sm ? { w: 340, size: 18, up: 1, t0: BS.say.t0 } : { w: 230, size: 14, t0: BS.say.t0 });
   }
   function startStage() {
-    const cv = $('#barCv'); if (!cv) return; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = 380 * dpr;
+    const cv = $('#barCv'); if (!cv) return; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = 560 * dpr;
     const c = cv.getContext('2d'); BS.cv = cv;
     const loop = now => { if (current !== 'place' || !document.body.contains(cv)) { if (BS.cv === cv) bsClear(); return; } ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); drawBar(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -855,7 +857,7 @@
     const key = p => p.pos + '|' + p.name;
     const busy = R.players.filter(p => p.cards || (R.posts || []).some(q => q.p === p.name && q.kind !== 'ante') || acts.some(a => a.p === p.name && a.a !== 'fold' && a.a !== 'uncalled_returned') || (R.ask && R.ask.p === p.name));
     const P = (busy.length ? busy : R.players).slice(0, 4), n = P.length;
-    const pos = n === 1 ? [[195, 230]] : n === 2 ? [[92, 236], [298, 236]] : n === 3 ? [[78, 242], [195, 226], [312, 242]] : [[60, 244], [150, 226], [240, 226], [330, 244]];
+    const pos = n === 1 ? [[195, 336]] : n === 2 ? [[92, 346], [298, 346]] : n === 3 ? [[70, 352], [195, 334], [320, 352]] : [[52, 356], [148, 336], [242, 336], [338, 356]];
     const ps = P.map((p, i) => ({ name: p.name === p.pos ? '' : p.name.split(' ').slice(-1)[0], full: p.name, seat: p.pos || '', stack: p.stack, cards: p.cards, x: pos[i][0], y: pos[i][1], bet: 0, lean: 0, out: false }));
     const byName = nm => ps.find(p => p.full === nm) || null;
     const asker = R.ask && byName(R.ask.p);
@@ -865,10 +867,10 @@
     const head = (bl.length ? 'Blinds ' + bl.map(fmt).join('/') : '') + (R.ante ? ' · ante ' + fmt(R.ante) : '') + ((R.straddles || []).length ? ' · straddle' : '');
     snap({ note: head });
     (R.posts || []).forEach(q => { const p = byName(q.p); if (p) { p.stack = q.stack; if (q.kind !== 'ante') p.bet = (p.bet || 0) + q.amt; } pot = q.pot; });
-    if ((R.posts || []).length) snap({ note: head, bub: [{ x: 195, y: 286, txt: 'Blinds in', size: 12, w: 90, fill: GOLD }], sfx: 'call' });
+    if ((R.posts || []).length) snap({ note: 'Blinds in · ' + head, sfx: 'call' });
     (R.streets || []).forEach(st => {
       if (st.street !== 'preflop') ps.forEach(p => { p.bet = 0; });
-      if (st.board && st.board.length) { board = board.concat(st.board); snap({ note: head, bub: [{ x: 195, y: 286, txt: st.street[0].toUpperCase() + st.street.slice(1), size: 12, w: 80, fill: GOLD }], sfx: 'deal' }); }
+      if (st.board && st.board.length) { board = board.concat(st.board); snap({ note: st.street[0].toUpperCase() + st.street.slice(1) + ' · ' + head, sfx: 'deal' }); }
       (st.actions || []).forEach((a, i) => {
         if (R.ask && st.street === R.ask.street && i === R.ask.before_action_index) snap({ ask: 1, note: 'Pot ' + fmt(R.ask.pot) + ' · to call ' + fmt(R.ask.to_call) + ' · stack ' + fmt(R.ask.stack) });
         const p = byName(a.p);
@@ -881,7 +883,7 @@
         const word = { raise: 'Raise to ', bet: 'Bet ', call: 'Call ', check: 'Check', allin: 'All-in ', fold: 'Fold', uncalled_returned: 'Back ' }[a.a] || a.a + ' ';
         const amt = a.a === 'raise' || a.a === 'bet' ? a.to : a.a === 'call' || a.a === 'allin' ? a.add : a.a === 'uncalled_returned' ? -a.add : null;
         const txt = (p ? '' : a.pos + ' ') + word + (amt ? fmt(amt) : '');
-        snap({ note: head, bub: [{ x: p ? p.x : 195, y: p ? p.y - 20 : 272, txt: txt.trim(), size: 13, w: 140, fill: a.a === 'allin' ? '#FF9B9B' : a.a === 'fold' ? '#E6E1D6' : PAPER }],
+        snap({ note: head, bub: [{ x: p ? p.x : 195, y: p ? p.y - 22 : 402, txt: txt.trim(), size: 15, w: 160, fill: a.a === 'allin' ? '#FF9B9B' : a.a === 'fold' ? '#E6E1D6' : PAPER }],
           sfx: a.a === 'fold' ? 'fold' : a.a === 'allin' ? 'allin' : a.a === 'call' ? 'call' : a.a === 'check' ? 'check' : a.a === 'uncalled_returned' ? 'call' : 'raise' });
       });
       if (R.ask && st.street === R.ask.street && R.ask.before_action_index >= (st.actions || []).length) snap({ ask: 1, note: 'Pot ' + fmt(R.ask.pot) + ' · to call ' + fmt(R.ask.to_call) + ' · stack ' + fmt(R.ask.stack) });
@@ -955,7 +957,7 @@
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
     const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
-    if (left <= 0) { BS.say = { x: 195, y: 210, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
+    if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
     const seen = sv.barSeen || [], pool = B.cards.filter(c => !seen.includes(c.id)), all = pool.length ? pool : B.cards;
     let c;
     { const w = all.map(x => x.kind === 'trivia' ? 0.15 : x.replay ? 2 : 1), tot = w.reduce((p, q) => p + q, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; c = all[Math.min(i, all.length - 1)]; }
@@ -971,7 +973,7 @@
       if ($('#barAgain')) $('#barAgain').onclick = () => $('#rpAgain') && $('#rpAgain').click();
     };
     const bx = seat ? (seat.offsetLeft + seat.offsetWidth / 2) * W / $('#barStage').clientWidth : 195;
-    const hy = 210;                                                        // counter edge under the regulars: bubbles hang below it, tail up
+    const hy = 262;                                                        // counter edge under the regulars: bubbles hang below it, tail up
     if (c.replay && c.replay.players && c.replay.streets) {
       voice(who, 'hmm'); nod(who); BS.say = { x: bx, y: hy, txt: `${who}: "Let me show you one."`, sm: 1 }; bsLater(1600, () => (BS.say = null));
       playReplay(c, panel, close);
@@ -980,8 +982,8 @@
       panel(talkBar(BS.tl.length));
       talk(BS.tl.length, i => { BS.tlN = i + 1; BS.tlT = T; sfx('pop'); }, i => beat(BS.tl[i].line || BS.tl[i].text || ''), close);
     } else if (c.kind === 'trivia') {
-      BS.mode = 'trivia'; BS.t0 = T; sfx('pop');
-      bsLater(900, () => { BS.say = { x: 195, y: 210, txt: c.text, sm: 1 }; sfx('bell'); panel(''); close(); });
+      BS.mode = 'trivia'; BS.t0 = T; sfx('pop'); if (BS.rv) fire(BS.rv, 'bartender');
+      bsLater(900, () => { BS.say = { x: 195, y: 262, txt: c.text, sm: 1 }; sfx('bell'); panel(''); close(); });
       panel('');
     } else {                                                                     // tips and hands without replay data: a regular tells it, line by line
       const lines = c.dialog && c.dialog.length ? c.dialog : sentences(c.text);
@@ -996,13 +998,16 @@
   }
   function openPlace(kind) {
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
-    (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = [];
+    (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = []; $$('#place > .bgCv').forEach(c => c.remove());
     const body = $('#plBody'), title = $('#plTitle');
     if (kind === 'book') {
       title.textContent = 'Range book';
       loadAll().then(() => body.innerHTML = `<div class="tGrids wrap">${['UTG', 'HJ', 'CO', 'BTN', 'SB'].map(p => { const sp = findSpot(p, POS.slice(0, POS.indexOf(p)).map(x => x + ':Fold')); return sp ? gridHTML(sp, `${p} opens ${sp.tot[1]}%`) : ''; }).join('')}</div>`);
     } else if (kind === 'museum') {
       title.textContent = 'The Museum';
+      const mb = document.createElement('canvas'); mb.className = 'bgCv mBg'; $('#place').prepend(mb);   // dark gallery wall (Rive N_MuseumWall), spotlight + sign
+      riveReady.then(() => { if (!window.rive || !riveBuf || !document.body.contains(mb)) return; const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: 'N_MuseumWall', stateMachines: 'State Machine 1', autoplay: true, canvas: mb,
+        layout: new rive.Layout({ fit: rive.Fit.FitWidth, alignment: rive.Alignment.TopCenter }), onLoad: () => r.resizeDrawingSurfaceToCanvas() }); openPlace.rv.push(r); });
       const mc = c => c ? `<i class="mc${/[hd]/.test(c[1]) ? ' r' : ''}">${c[0].replace('T', '10')}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}</i>` : '';
       const hand = f => `<div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}${f.board.length ? '<em>on</em>' + f.board.map(mc).join('') : ''}</div>`;
       loadData('museum').then(M => {
@@ -1016,8 +1021,10 @@
         };
         const zoom = f => {
           sfx('pop');
-          $('#mZoom').innerHTML = `<div class="mBig"><b>${f.q}</b>${hand(f)}<strong>${f.big}%</strong>${f.rows.map(r => `<div class="mRow"><span>${r[0]}</span><i><u style="width:${Math.min(100, r[1])}%"></u></i><b>${r[1]}%</b></div>`).join('')}<p>${f.tip}</p></div>`;
-          $('#mZoom').classList.remove('hidden'); $('#mZoom').onclick = () => { sfx('back'); $('#mZoom').classList.add('hidden'); };
+          $('#mZoom').innerHTML = `<div class="mStage"><canvas></canvas><div class="mBig"><b>${f.q}</b>${hand(f)}<strong>${f.big}%</strong>${f.rows.map(r => `<div class="mRow"><span>${r[0]}</span><i><u style="width:${Math.min(100, r[1])}%"></u></i><b>${r[1]}%</b></div>`).join('')}<p>${f.tip}</p></div></div>`;
+          $('#mZoom').classList.remove('hidden');                       // gold frame (Rive N_Frame_L) drops in, swings and settles; the piece fades in on its mat
+          let fr = null; makeRive($('#mZoom canvas'), 'N_Frame_L', 'State Machine 1', true).then(r => { if (r && $('#mZoom canvas')) { fr = r; $('#mZoom .mStage').classList.add('rv'); } else if (r) r.cleanup(); });
+          $('#mZoom').onclick = () => { sfx('back'); if (fr) fr.cleanup(); $('#mZoom').innerHTML = ''; $('#mZoom').classList.add('hidden'); };
         };
         body.innerHTML = '<div id="mTabs"></div><div id="mWall"></div><div id="mZoom" class="hidden"></div>';
         wall();
@@ -1034,9 +1041,10 @@
       if (!barFree()) store.set({ barLeft: 1 });
       const names = Object.keys(LINES).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));   // who's in tonight
       title.textContent = '';
-      body.innerHTML = `<div id="barStage"><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
-      $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [6, 236, 306][i] / 3.9 + '%'; });
-      startStage();
+      body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
+      $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [-2, 76, 17][i] + '%'; });
+      BS.rv = null; startStage();
+      makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
       $('#barStage').onclick = e => { const r = e.currentTarget.getBoundingClientRect(), b = $(e.clientX - r.left > r.width / 2 ? '#rpFwd' : '#rpBack'); if (b) b.click(); };
       $$('.plBar div').forEach(d => makeRive(d.querySelector('canvas'), d.dataset.n).then(r => { d.rv = r; openPlace.rv.push(r); }));
       loadData('bar').then(B => nextBarCard(B, names));
@@ -1143,7 +1151,7 @@
     if (SV.walk) return; sfx('tap'); buzz(10);
     SV.walk = { t0: T, cb: () => { SV.walk = null; PLACES[i].go(); } };
   }
-  function paintDots() { $$('#streetNav button').forEach((b, k) => b.classList.toggle('on', k === SV.idx)); }
+  function paintDots() { $$('#streetNav button').forEach((b, k) => { b.classList.toggle('on', k === SV.idx); if (b.sel) b.sel.value = k === SV.idx; }); }
   (function initStreet() {
     const cv = $('#street'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
     const c = cv.getContext('2d'); let last = 0;
@@ -1151,7 +1159,9 @@
     if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
       makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
         if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
-    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}">${p.name.replace(/^The /, '').split(' ')[0]}</button>`).join('');
+    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}"><canvas></canvas><span>${p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
+    if (window.makeRive) $$('#streetNav button').forEach((b, k) => makeRive(b.querySelector('canvas'), 'N_Icon_' + ['academy', 'casino', 'tourney', 'bar', 'museum'][k], 'State Machine 1', true).then(r => {
+      const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
     $$('#streetNav button').forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === SV.idx) enterPlace(k); else { SV.idx = k; sfx('tap'); paintDots(); } });
     const sx = e => e.clientX * W / cv.getBoundingClientRect().width;
     cv.onpointerdown = e => { SV.drag = { x: sx(e), cam: SV.cam, moved: 0, t: performance.now() }; cv.setPointerCapture(e.pointerId); };

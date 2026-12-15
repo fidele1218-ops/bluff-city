@@ -237,6 +237,19 @@ function voice(name, kind) {
   } catch (e) {}
 }
 
+// hero / dealer reactions (Rive N_Hero, N_Dealer: Reaction VM think|correct|wrong|reset), built on first use
+const REACT = {};
+function reactRv(id, ab, trig) {
+  const cv = $('#' + id); if (!cv) return;
+  const go = r => { r.resizeDrawingSurfaceToCanvas(); fire(r, 'reset'); setTimeout(() => fire(r, trig), 60); };
+  if (REACT[id]) return REACT[id].then(r => r && go(r));
+  REACT[id] = makeRive(cv, ab, 'State Machine 1', true).then(r => (r && go(r), r));
+}
+// win / lose burst (Rive FX_Win chips + sparkles, FX_Lose chips fall in a puff): a one-shot canvas over your cards
+function fx(win) {
+  const cv = document.createElement('canvas'); cv.className = 'fxRv'; $('#table').appendChild(cv);
+  makeRive(cv, win ? 'FX_Win' : 'FX_Lose', 'State Machine 1', false).then(r => setTimeout(() => { if (r) r.cleanup(); cv.remove(); }, 1200));
+}
 function fire(r, name) { try { r && r.viewModelInstance && r.viewModelInstance.trigger(name).trigger(); } catch (e) {} }
 
 // ---------- navigation ----------
@@ -589,7 +602,7 @@ function choose(k) {
   st.streak = v === 'bad' ? 0 : st.streak + 1;
   const S = Object.assign({}, sv.stats || {}); S.hands = (S.hands || 0) + 1; if (v !== 'bad') S.good = (S.good || 0) + 1; S.best = Math.max(S.best || 0, st.streak);
   store.set({ cash: coins, [G.WK]: st.wrong.slice(-400), done: (sv.done || 0) + 1, stats: S });
-  react(v, loss, f);
+  react(v, loss, f); if (v !== 'mix') later(300, () => fx(v === 'good'));
   if (st.streak >= 5 && st.streak % 5 === 0) { buzz([90, 50, 90, 50, 200]); later(350, () => sfx('fire')); }
   heat(st.streak >= 5);
   $('#fire').classList.toggle('hidden', st.streak < 5); $('#fire').textContent = 'ON FIRE ×' + st.streak;
@@ -614,7 +627,7 @@ function choose(k) {
   const sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
   $('#rows').innerHTML = sp.acts.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l.split(' ')[0]}</span><span class="bar"><div style="width:${f[j]}%;background:${COL[kindOf(l)]}"></div></span><span class="pc">${f[j]}%</span><span class="ev" style="color:${e[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${e[j] === best ? 800 : 500}">${sg(e[j])}</span></div>`).join('');
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
-  later(500, () => $('#result').classList.remove('hidden'));
+  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'N_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
 }
 $('#next').onclick = () => {
   sfx('tap'); const st = G.st;
@@ -624,7 +637,7 @@ $('#next').onclick = () => {
     $('#score').textContent = Math.round(st.runPts / RUN * 100) + '%';
     const e = $('#earned'); e.textContent = (st.runCash < 0 ? '−$' : '+$') + Math.abs(st.runCash).toFixed(2);
     e.style.background = st.runCash > 0 ? '#C9E8C9' : '#FFC9B8'; e.style.color = st.runCash > 0 ? '#1E8C4E' : '#D3122F';
-    paintCash(); $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); return;
+    paintCash(); $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'N_Dealer', st.runCash > 0 ? 'correct' : 'wrong'); return;
   }
   newHand();
 };
