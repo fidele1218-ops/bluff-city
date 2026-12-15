@@ -554,9 +554,9 @@
     $('#tutNext').onclick = () => {
       $('#tutNext').onclick = nextStep; g.classList.add('done');
       let ok = 0, miss = 0, extra = 0;                                   // graded on the borderline cells only
-      ask.forEach(i => { if (pl[i] === on.has(i)) ok++; else { pl[i] ? miss++ : extra++; g.children[i].classList.add(pl[i] ? 'miss' : 'xtra'); } });
+      ask.forEach(i => { const c = g.children[i]; c.classList.remove('ask'); c.classList.toggle('on', pl[i]); if (pl[i] === on.has(i)) { ok++; c.classList.add('ok'); } else { pl[i] ? miss++ : extra++; c.classList.add(pl[i] ? 'miss' : 'xtra'); } });   // reveal the answer on every asked cell
       const acc = ask.size ? ok / ask.size : 1; score[0] += acc; score[1]++;
-      verdict(acc >= 0.8, `${ok}/${ask.size} right. ${miss} missing, ${extra} extra. Solver plays ${100 - sp.tot[0]}%.`);
+      verdict(acc >= 0.8, `${ok}/${ask.size} right. Red = play, empty = fold. Dashed = you missed it, crossed = you added it. Solver plays ${100 - sp.tot[0]}%.`);
     };
   }
   // ---------- chapters ----------
