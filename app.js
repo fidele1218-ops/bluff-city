@@ -695,4 +695,6 @@ $('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
 // prototype cheat: tap any wallet for +100
 $$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
 paintCash(); $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 3000));   // after first paint, so install doesn't compete with it
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}), 3000));
+// a new version took over: reload at once while still on the story or title screen, so one refresh shows the update
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (current === 'story' || current === 'intro') location.reload(); });   // after first paint, so install doesn't compete with it
