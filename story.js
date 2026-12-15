@@ -119,7 +119,7 @@
         circ(lerp(sx, tx, p), lerp(610, 540, p), 9, i % 2 ? RED : GOLD, 2.4);
       }
       ctx.save(); hero(150, 600, 160, { slump: ease(t * 1.4 - .4), face: t > .45 ? 'sad' : 'wow', sweat: t > .5 }); ctx.restore();
-      if (t > .55) { ctx.globalAlpha = ease((t - .55) * 4); ctx.fillStyle = RED; ctx.font = "700 46px 'Caveat',cursive"; ctx.textAlign = 'center'; ctx.save(); ctx.translate(285, 600); ctx.rotate(-.12); ctx.fillText('BUSTED', 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
+      if (t > .55) { ctx.globalAlpha = ease((t - .55) * 4); ctx.fillStyle = RED; ctx.font = "700 46px 'Caveat',cursive"; ctx.textAlign = 'center'; ctx.save(); ctx.translate(285, 600); ctx.rotate(-.12); ctx.fillText(L('BUSTED'), 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
     } },
     { cap: 'Down to nothing.', dur: 4.2, draw: t => {
       const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#141B33'); sky.addColorStop(1, '#2C2A4A'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -952,7 +952,13 @@
     const ctrl = () => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">${playing ? '❚❚' : '▶'}</button><button id="rpFwd">▶</button><button id="rpAgain">↺</button><span>${frames.map(() => '<i class="dot"></i>').join('')}</span></div>`;
     const bindCtrl = () => {
       $('#rpBack').onclick = () => { sfx('tap'); stop(); k = Math.max(0, k - 1); show(k); };
-      $('#rpFwd').onclick = () => { sfx('tap'); stop(); if (frames[k].ask && !quizzed) return; k = Math.min(frames.length - 1, k + 1); show(k); if (k === frames.length - 1) finish(); };
+      $('#rpFwd').onclick = () => {                                       // tap = next frame; auto-play keeps going; a question frame always shows its question
+        sfx('tap'); clearTimeout(timer); if (frames[k].ask && !quizzed) return ask();
+        k = Math.min(frames.length - 1, k + 1); show(k); if (frames[k].sfx) sfx(frames[k].sfx);
+        if (k === frames.length - 1) { stop(); return finish(); }
+        if (frames[k].ask && !quizzed) return ask();
+        playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, 1700);
+      };
       $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
       $('#rpAgain').onclick = () => { sfx('tap'); stop(); k = 0; show(0); playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, 900); };
     };
@@ -994,7 +1000,7 @@
     const tick = () => { if (!playing || !document.body.contains($('#rpBar'))) return; if (k >= n - 1) { stop(); return end(); } k++; paint(); timer = setTimeout(tick, dur(k)); BS.timers.push(timer); };
     const go2 = i => { stop(); k = Math.max(0, Math.min(n - 1, i)); paint(); if (k === n - 1) end(); };
     $('#rpBack').onclick = () => { sfx('tap'); go2(k - 1); };
-    $('#rpFwd').onclick = () => { sfx('tap'); go2(k + 1); };
+    $('#rpFwd').onclick = () => { sfx('tap'); const was = playing; go2(k + 1); if (was && k < n - 1) { playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, dur(k)); BS.timers.push(timer); } };   // skipping ahead keeps auto-play going
     $('#rpAgain').onclick = () => { sfx('tap'); go2(0); playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, dur(0)); };
     $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
     paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
@@ -1093,7 +1099,7 @@
       $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [-2, 76, 17][i] + '%'; });
       BS.rv = null; startStage();
       makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
-      $('#barStage').onclick = e => { const r = e.currentTarget.getBoundingClientRect(), b = $(e.clientX - r.left > r.width / 2 ? '#rpFwd' : '#rpBack'); if (b) b.click(); };
+      $('#barStage').onclick = () => { const b = $('#rpFwd'); if (b) b.click(); };   // tap anywhere = next line (left-half 'back' read as stuck)
       $$('.plBar div').forEach(d => makeRive(d.querySelector('canvas'), d.dataset.n).then(r => { d.rv = r; openPlace.rv.push(r); }));
       loadData('bar').then(B => nextBarCard(B, names));
     }
