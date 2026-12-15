@@ -1076,12 +1076,14 @@
     paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
   }
   // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first; trivia is rare
+  const BAR_KF = { review: x => !!x.replay, hand: x => x.kind === 'hand' && !x.replay, spot: x => x.kind === 'spot' && !x.replay, tip: x => x.kind === 'tip', event: x => x.kind === 'event', trivia: x => x.kind === 'trivia' };
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
     const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
     if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
-    const HR = B.cards.filter(x => x.replay || x.kind === 'hand');           // user 12-16: the Bar is hand reviews only (no kind menu): replayed hands first, then famous hands
-    const seen = sv.barSeen || [], pool = HR.filter(c => !seen.includes(c.id)), fresh = pool.filter(x => x.replay), all = fresh.length ? fresh : pool.length ? pool : HR;
+    // no kind menu (user 12-16): one shelf after another, hand replays first, then famous hands, spots, tips, history, trivia
+    const seen = sv.barSeen || [], tiers = Object.values(BAR_KF).map(f => B.cards.filter(f)), HR = tiers.find(t => t.some(c => !seen.includes(c.id))) || tiers[0];
+    const pool = HR.filter(c => !seen.includes(c.id)), all = pool.length ? pool : HR;
     let c;
     { const w = all.map(() => 1), tot = w.reduce((p, q) => p + q, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; c = all[Math.min(i, all.length - 1)]; }
     const who = names[Math.floor(Math.random() * names.length)], seat = $(`.plBar div[data-n="${who}"]`);
