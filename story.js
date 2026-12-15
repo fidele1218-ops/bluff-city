@@ -549,6 +549,7 @@
   const shoved = s => s.line.some(x => /All-in/.test(x)), limped = s => s.line.some(x => /Limp/.test(x));
   const BL = ['SB', 'BB'], ALL_ST = [20, 40, 60, 100];
   const seatOpen = (p, price, name, sub, say) => ({ id: 'o_' + p, price, name, sub, steps: () => [{ say }, R(p, FT(p), 100, 0, p + ' opens')], pick: { type: 'RFI', hero: p, n: 8 } });
+  const ACAD_ALL = true;   // for now every Academy chapter is open for everyone (user 12-15); false = buy in order
   const CHAPTERS = [
     // Basics: cash 100bb
     { id: 'table', name: 'Table & seats', sub: 'Positions, blinds, moves', steps: () => [...B.slice(0, 19), B[35]] },
@@ -722,14 +723,14 @@
     $$('#acTabs button').forEach(b => b.onclick = () => { sfx('tap'); drawAcademy.tab = +b.dataset.t; drawAcademy(); });
     $('#acList').innerHTML = CHAPTERS.map((c, i) => {
       if ((c.tab || 0) !== tab) return ''; num++;
-      const r = p[c.id], owned = !c.price || own[c.id] || unlocked(), lock = c.soon || (first && i > 0 && !unlocked()) || (!owned && !prev); prev = owned;
+      const r = p[c.id], owned = !c.price || own[c.id] || unlocked() || ACAD_ALL, lock = c.soon || (first && i > 0 && !unlocked() && !ACAD_ALL) || (!owned && !prev); prev = owned;
       const tag = c.soon ? '🔒' : lock ? '🔒' : !owned ? `<s class="${cash >= c.price ? '' : 'poor'}">$${c.price}</s>` : r ? '★ ' + r + '%' : '›';
       return `<button class="acCh${lock ? ' lock' : ''}${r ? ' done' : ''}${!owned && !lock ? ' buy' : ''}" data-i="${i}" ${lock ? 'disabled' : ''}><b>${num}</b><span><em>${c.name}</em><small>${c.sub}</small></span><i>${tag}</i></button>`;
     }).join('');
     $$('#acList .acCh').forEach(b => b.onclick = () => {
       const i = +b.dataset.i, c = CHAPTERS[i], own = store.get().acadOwn || {};
       if (c.open) { sfx('tap'); return c.open(); }
-      if (!c.price || own[c.id] || unlocked()) return startChapter(i);
+      if (!c.price || own[c.id] || unlocked() || ACAD_ALL) return startChapter(i);
       const cash = store.get().cash;
       if (cash < c.price) { sfx('bad'); buzz(60); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       store.set({ cash: r2(cash - c.price), acadOwn: Object.assign({}, own, { [c.id]: 1 }) }); sfx('unlock'); buzz(30); paintCash(); drawAcademy();
