@@ -262,6 +262,16 @@ function go(id) {
   if (id === 'lobby') drawLobby();
 }
 $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+// system back (Android gesture, browser back): do what the screen's own ‹ does instead of closing the app (user 12-15)
+const BACK = { place: '#place .topbar .icon', academy: '#acBack', tut: '#tutSkip', lobby: '#lobby [data-go]', table: '#leave' };
+let backArmed = false;
+const armBack = () => { if (!backArmed && BACK[current]) { history.pushState({ bc: 1 }, ''); backArmed = true; } };
+addEventListener('popstate', () => {
+  backArmed = false;
+  if (!$('#settings').classList.contains('hidden')) $('#closeSet').click(); else if (BACK[current]) $(BACK[current]).click();
+  armBack();
+});
+{ const mo = new MutationObserver(() => setTimeout(armBack)); $$('.screen').forEach(s => mo.observe(s, { attributes: true, attributeFilter: ['class'] })); }   // screens only
 
 // ---------- home ----------
 $('#play').onclick = () => go('lobby');

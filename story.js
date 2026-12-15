@@ -664,7 +664,7 @@
     { id: 't_cold', tab: 2, price: 12, name: 'Cold 4-bet, tourney', sub: 'Open and 3-bet before you', pick: { src: 'tourney', type: 'cold_4bet', n: 8 },
       steps: () => [{ say: 'Two players already raised. Only the top hands go on, usually all-in.' }] },
     // Drills
-    { id: 'book', tab: 3, name: 'Range book', sub: 'Every seat\'s opening range', open: () => openPlace('book') },
+    { id: 'book', tab: 3, name: 'Range book', sub: 'Every seat\'s opening range', open: () => openPlace('book', 'academy') },
     { id: 'draw', tab: 3, price: 8, name: 'Draw the range', sub: 'Paint each seat\'s opens', steps: () => drawSteps('Paint every hand you would open.', ['UTG', 'HJ', 'CO', 'BTN', 'SB'].map(p => ({ draw: p, say: `${p}. Folded to you.` }))) },
     { id: 'draw_bb', tab: 3, price: 10, name: 'Draw BB defense', sub: 'Paint what the BB plays', steps: () => drawSteps('Paint every hand the BB plays (call or 3-bet).', ['BTN', 'CO', 'UTG', 'SB'].map(o => ({ draw: 'BB', line: OP(o, 'BB'), say: `${o} opens. You are BB.` }))) },
     { id: 'draw_20', tab: 3, price: 10, name: 'Draw 20bb opens', sub: 'Cash, short stack', steps: () => drawSteps('20bb cash. Paint every hand you play (raise or shove).', ['UTG', 'CO', 'BTN', 'SB'].map(p => ({ draw: p, st: 20, say: `${p}, 20bb. Folded to you.` }))) },
@@ -1041,10 +1041,10 @@
     }
   }
   function clearPlace() { (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = []; $$('#place > .bgCv').forEach(c => c.remove()); }   // Rive rooms of the last place
-  function openPlace(kind) {
+  function openPlace(kind, from = 'home') {
+    $('#place .topbar .icon').dataset.go = from;   // ‹ goes back where you came from (Range book -> Academy)
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
     clearPlace();
-    $('#place .topbar .icon').onclick = () => { sfx('tap'); clearPlace(); kind === 'book' ? openAcademy() : go('home'); };   // Range book returns to the Academy
     const body = $('#plBody'), title = $('#plTitle');
     if (kind === 'book') {
       title.textContent = 'Range book';
