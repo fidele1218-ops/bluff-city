@@ -424,7 +424,7 @@ function deal() {
   }
   if (si === undefined || hi < 0) {
     si = pickW(G.spots.map((s, i) => [i, s.bp])); const S = G.spots[si], w = S.w, l = [];
-    for (let k = 0; k < w.length; k += 2) l.push([w[k], w[k + 1] * hard(S, w[k])]);
+    for (let k = 0; k < w.length; k += 2) if (!(S.x && S.x.includes(w[k]))) l.push([w[k], w[k + 1] * hard(S, w[k])]);   // x: unconverged hands, never dealt
     hi = pickW(l);
   }
   const h = HANDS[hi], SU = ['♠', '♥', '♦', '♣'];

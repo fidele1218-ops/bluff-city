@@ -705,7 +705,7 @@
     const out = [], used = new Set();
     for (let tries = 0; pool.length && out.length < P.n && tries < 600; tries++) {
       const s = pool[Math.floor(Math.random() * pool.length)], n = s.acts.length;
-      let live = s.w.filter((_, i) => i % 2 === 0); if (P.h) live = live.filter(i => P.h.test(HANDS[i]));
+      let live = s.w.filter((v, i) => i % 2 === 0 && !(s.x && s.x.includes(v))); if (P.h) live = live.filter(i => P.h.test(HANDS[i]));
       if (!live.length) continue;
       const hi = live[Math.floor(Math.random() * live.length)];
       const h = HANDS[hi], f = s.acts.map((_, k) => s.f.charCodeAt(hi * n + k) - 48), top = Math.max(...f);
