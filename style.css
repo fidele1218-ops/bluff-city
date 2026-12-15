@@ -388,3 +388,4 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tActs.ch.col{grid-auto-flow:row}.tActs.ch.col .act{height:auto;min-height:44px;padding:6px 10px;font-size:14px;line-height:1.2}
 .tTags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tTags .tStk{font-size:12px}.tTags .tStk b{font-size:18px}
 .tBars.fl span{grid-template-columns:72px 1fr 36px 0}
+.tActs:has(.act:nth-child(4)){gap:6px}.tActs:has(.act:nth-child(4)) .act{font-size:16px;padding:0 2px}

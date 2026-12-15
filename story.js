@@ -436,7 +436,7 @@
       return;
     }
     const sp = st.sp || findSpot(st.hero, st.line, st.st, st.src);
-    body.innerHTML = `${st.st ? `<div class="tStk${st.st <= 15 ? ' short' : ''}"><b>${st.st}</b>BB${st.src ? ' · ' + (st.src === 'icm' ? 'ICM' : 'tourney') : ''}</div>` : ''}${ring(st.hero, sp.stk ? st.line.concat(POS.filter(p => !(p in sp.stk)).map(p => p + ':Fold')) : st.line, { me: st.hero, dealer: 1 })}<div class="tCards">${st.cards.map(card).join('')}</div><div class="tActs">${sp.acts.map((a, k) => sp.tot[k] < 1 && k ? '' : `<button class="act" data-k="${k}" style="background:${COLK[a.split(' ')[0]] || '#FFC9B8'}">${a.split(' ')[0]}</button>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
+    body.innerHTML = `${st.st ? `<div class="tStk${st.st <= 15 ? ' short' : ''}"><b>${st.st}</b>BB${st.src ? ' · ' + (st.src === 'icm' ? 'ICM' : 'tourney') : ''}</div>` : ''}${ring(st.hero, sp.stk ? st.line.concat(POS.filter(p => !(p in sp.stk)).map(p => p + ':Fold')) : st.line, { me: st.hero, dealer: 1 })}<div class="tCards">${st.cards.map(card).join('')}</div><div class="tActs">${sp.acts.map((a, k) => `<button class="act" data-k="${k}" style="background:${COLK[a.split(' ')[0]] || '#FFC9B8'}">${a.split(' ')[0]}</button>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
     $$('#tutBody .act').forEach(b => b.onclick = () => pick(sp, st, +b.dataset.k));
     clearTimeout(tmr);
     if (st.timer) { body.insertAdjacentHTML('afterbegin', `<div class="tTimer"><s style="animation-duration:${st.timer}s"></s></div>`); tmr = setTimeout(() => pick(sp, st, -1), st.timer * 1000); }
@@ -466,7 +466,7 @@
     $$('#tutBody .act').forEach(b => { const i = +b.dataset.k; b.disabled = true; if (i === best) b.classList.add('ans'); else if (i === k) b.classList.add('miss'); });
     score[1]++; if (ok) score[0]++;
     let od = ''; if (st.odds) { const r = villainRange(sp, st.src); if (r) od = oddsHTML(potOdds(sp, st.src), st.hand, eqVs(st.hand, r)); }
-    verdict(ok, (k < 0 ? 'Too slow! ' : '') + (st.why || autoWhy(sp, st, f)), od + `<div class="tBars">${sp.acts.map((a, i) => { const v = sp.e[HANDS.indexOf(st.hand) * sp.acts.length + i] / 100; return sp.tot[i] < 1 ? '' : `<span><em>${a.split(' ')[0]}</em><s style="width:${f[i]}%"></s>${f[i]}%<b>${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b></span>`; }).join('')}<small>EV vs fold/check, bb</small></div>`);
+    verdict(ok, (k < 0 ? 'Too slow! ' : '') + (st.why || autoWhy(sp, st, f)), od + `<div class="tBars">${sp.acts.map((a, i) => { const v = sp.e[HANDS.indexOf(st.hand) * sp.acts.length + i] / 100; return `<span><em>${a.split(' ')[0]}</em><s style="width:${f[i]}%"></s>${f[i]}%<b>${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b></span>`; }).join('')}<small>EV vs fold/check, bb</small></div>`);
   }
   function startTut() {
     TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut';
