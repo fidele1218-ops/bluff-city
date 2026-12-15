@@ -1014,9 +1014,9 @@
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
     const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
     if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
-    const seen = sv.barSeen || [], pool = B.cards.filter(c => !seen.includes(c.id)), all = pool.length ? pool : B.cards;
+    const deck = B.cards.filter(c => c.kind !== 'event' && c.kind !== 'trivia'), seen = sv.barSeen || [], pool = deck.filter(c => !seen.includes(c.id)), all = pool.length ? pool : deck;   // user 12-16: hand reviews first; history timelines and trivia are out
     let c;
-    { const w = all.map(x => x.kind === 'trivia' ? 0.15 : x.replay ? 2 : 1), tot = w.reduce((p, q) => p + q, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; c = all[Math.min(i, all.length - 1)]; }
+    { const w = all.map(x => x.replay ? 6 : x.kind === 'tip' ? 0.5 : 1), tot = w.reduce((p, q) => p + q, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; c = all[Math.min(i, all.length - 1)]; }
     const who = names[Math.floor(Math.random() * names.length)], seat = $(`.plBar div[data-n="${who}"]`);
     const nod = n => { const d = $(`.plBar div[data-n="${n}"]`); if (d && d.rv) { fire(d.rv, 'raise'); setTimeout(() => fire(d.rv, 'reset'), 1200); } };
     const head = `<div class="bHead k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b></div>`;
@@ -1024,7 +1024,7 @@
     const close = () => {
       store.set(Object.assign({ barSeen: seen.includes(c.id) ? seen : seen.concat(c.id) }, free ? {} : { barLeft: 0, barNext: Date.now() + 864e5 }));
       if (!c.replay && c.kind !== 'trivia') box.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${c.text}</div>`);
-      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(B.cards.length, seen.length + 1)}/${B.cards.length}` : 'Last call'}</button>`);
+      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(deck.length, deck.filter(x => seen.includes(x.id)).length + 1)}/${deck.length}` : 'Last call'}</button>`);
       $('#barNext').onclick = () => { sfx('tap'); nextBarCard(B, names); };
       if ($('#barAgain')) $('#barAgain').onclick = () => $('#rpAgain') && $('#rpAgain').click();
     };
