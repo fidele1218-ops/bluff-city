@@ -250,18 +250,24 @@
       poly([[95, 150], [295, 150], [295, 380], [95, 380]], PAPER, 4); ctx.fillStyle = RED; ctx.fillRect(97, 152, 196, 50);
       label(days[d], 195, 192, 34, PAPER, 'Space Grotesk'); label(String(d + 12), 195, 320, 110, INK, 'Space Grotesk');
       for (let i = 0; i <= d; i++) { ctx.save(); ctx.globalAlpha = .85; ctx.translate(70 + (i * 53) % 250, 470 + (i % 3) * 70); ctx.rotate(-.2 + (i % 4) * .12); ctx.strokeStyle = '#D7261E'; ctx.lineWidth = 4; ctx.strokeRect(-70, -26, 140, 44); label('BUSTED', 0, 8, 34, '#D7261E'); ctx.restore(); }
-      const cash = Math.max(0, Math.round(500 * (1 - t * 1.05))); label('$' + cash, 195, 740, 54, cash ? INK : '#D7261E', 'Space Grotesk');
+      const cash = Math.max(10, Math.round(500 * (1 - t * 1.05))); label('$' + cash, 195, 740, 54, cash > 10 ? INK : '#D7261E', 'Space Grotesk');
     } },
-    bench: { cap: 'Alone, out of chips, out of ideas.', dur: 4.2, draw: t => {
+    bench: { cap: 'Alone, out of chips, out of ideas.', dur: 4.2, draw: (t, o = {}) => {
       ctx.fillStyle = '#12142A'; ctx.fillRect(0, 0, W, H);
       const cone = ctx.createLinearGradient(0, 220, 0, 700); cone.addColorStop(0, 'rgba(255,224,138,.5)'); cone.addColorStop(1, 'rgba(255,224,138,.05)');
       ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(250, 230); ctx.lineTo(370, 690); ctx.lineTo(90, 690); ctx.fill();
       line([[250, 690], [250, 210], [270, 190]], 5); poly([[230, 222], [272, 222], [264, 200], [238, 200]], GOLD, 3);
       ctx.fillStyle = '#1B1C30'; ctx.fillRect(0, 690, W, H); line([[0, 690], [W, 690]], 3, '#000');
       poly([[60, 600], [220, 600], [220, 614], [60, 614]], '#6B4A2E', 2.5); line([[72, 614], [72, 690]], 4); line([[208, 614], [208, 690]], 4); line([[60, 600], [60, 560], [220, 560], [220, 600]], 3, '#8A5A3C');
-      hero(100, 520, 120, { slump: 1, face: 'sad' });
+      hero(100, 520, 120, { slump: o.slump != null ? o.slump : 1, face: o.face || 'sad' });
       for (let i = 0; i < 70; i++) { const x = (i * 97) % W, y = ((i * 131) + T * 650) % H; ctx.strokeStyle = 'rgba(180,200,255,.3)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke(); }
-      if (t > .5) { ctx.globalAlpha = ease((t - .5) * 3); label('...', 175, 500, 40); ctx.globalAlpha = 1; }
+      if (t > .5 && !o.face) { ctx.globalAlpha = ease((t - .5) * 3); label('...', 175, 500, 40); ctx.globalAlpha = 1; }
+    } },
+    clue: { cap: 'He was gone. Just a deck of cards... and a bow tie.', dur: 4.8, draw: t => {
+      NEW.bench.draw(0, { face: t > .4 ? 'wow' : 'sad', slump: lerp(1, .2, ease(t * 2)) });
+      poly([[150, 584], [184, 584], [184, 600], [150, 600]], PAPER, 2.5); line([[154, 588], [180, 588]], 1.5, RED);   // the deck
+      const a = ease(t * 2 - .5); ctx.globalAlpha = a; poly([[192, 586], [204, 592], [192, 598]], RED, 2); poly([[216, 586], [204, 592], [216, 598]], RED, 2); circ(204, 592, 3, RED, 2); ctx.globalAlpha = 1;   // the bow tie
+      if (t > .55) sparkles(204, 592, 40, 6, ease((t - .55) * 3));
     } },
     study: { cap: 'Night after night, again. This time, studying.', dur: 5.4, draw: t => {
       ctx.fillStyle = '#1A1410'; ctx.fillRect(0, 0, W, H);
@@ -289,21 +295,25 @@
     } }
   };
   const PFL = ['UTG:Fold', 'HJ:Fold', 'CO:Fold'], STUDY = [new Set(), new Set()];
-  const master2 = Object.assign({}, OLD[2], { cap: '"You play with hope. They play with ranges."', dur: 4.8 });
-  const grid2 = Object.assign({}, OLD[4], { draw: t => OLD[4].draw(Math.min(t, .8)) });
-  const cap = (sc, c, dur) => Object.assign({}, sc, { cap: c }, dur ? { dur } : {});
-  const SCENES = [                                                       // user 12-16: new script; hint at the end that the dealer is the old man
-    cap(NEW.arrive, 'Bluff City. $500 and a dream.'), cap(NEW.calls, 'Every hand looked like a winner.'),
-    cap(NEW.rivals, 'The regulars smiled. They had seen your kind before.'), cap(NEW.montage, 'One week. Five hundred, gone.'),
-    cap(OLD[1], 'Thrown out into the rain.'), cap(OLD[2], 'Under the old lamp, someone was waiting.'), OLD[3],
-    cap(NEW.study, 'Every night, the book. Every hand, a reason.'), cap(NEW.dawn, 'Back at the table. The dealer gave a little nod.', 6)];
+  const SCENES = [                                                       // rewritten: one week, $500 -> $10, the lamp, the clue, the study, back for one night
+    Object.assign({}, NEW.arrive, { cap: 'Bluff City. $500 and a lot of nerve.' }),
+    Object.assign({}, NEW.rivals, { cap: 'Every regular here had a plan.', dur: 4.8 }),
+    Object.assign({}, OLD[0], { cap: 'I called everything. Then I went broke.' }),
+    Object.assign({}, NEW.montage, { cap: 'Night after night. $500 became $10.' }),
+    Object.assign({}, NEW.bench, { cap: 'Ten bucks. Not even cab fare.' }),
+    Object.assign({}, OLD[2], { cap: 'Then someone spoke, under the old lamp.' }),
+    Object.assign({}, OLD[3], { cap: '"Stop guessing, kid. Learn the ranges."' }),
+    NEW.clue,
+    Object.assign({}, NEW.study, { cap: 'So I studied. Every single night.', dur: 4.8 }),
+    Object.assign({}, NEW.dawn, { cap: 'One night. Ten bucks. This time, I know.' })
+  ];
 
   // ---------- player ----------
   let raf = 0, sc = 0, t0 = 0, done = null;
   function frame(now) {
     const s = SCENES[sc], t = Math.min(1, (now - t0) / 1000 / s.dur); T = now / 1000; boil();
     ctx.save(); const z = 1 + t * .05; ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
-    ink = [NEW.montage, grid2, NEW.dawn].includes(SCENES[sc]) ? INK : '#EDE6D6'; s.draw(t); ctx.restore();
+    ink = [NEW.montage, NEW.dawn].some(x => x.draw === s.draw) ? INK : '#EDE6D6'; s.draw(t); ctx.restore();
     // scene fade-in from black
     const fi = Math.min(1, (now - t0) / 350); if (fi < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fi})`; ctx.fillRect(0, 0, W, H); }
     if (t >= 1) return next();
