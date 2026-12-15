@@ -1000,9 +1000,10 @@
       }, i => beat(txtOf(lines[i])), close);
     }
   }
+  function clearPlace() { (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = []; $$('#place > .bgCv').forEach(c => c.remove()); }   // Rive rooms of the last place
   function openPlace(kind) {
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
-    (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = []; $$('#place > .bgCv').forEach(c => c.remove());
+    clearPlace();
     const body = $('#plBody'), title = $('#plTitle');
     if (kind === 'book') {
       title.textContent = 'Range book';
@@ -1189,7 +1190,7 @@
     };
     requestAnimationFrame(loop);
   })();
-  window.BC_STORY = { playStory, startTut, openPlace, setMood: m => { SV.M = m; } };
+  window.BC_STORY = { playStory, startTut, openPlace, clearPlace, setMood: m => { SV.M = m; } };
   if (!store.get().story) playStory(() => { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro'; });
   const play = $('#play'), old = play.onclick;
   play.onclick = () => store.get().tut ? old() : startChapter(0);

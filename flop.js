@@ -80,7 +80,7 @@
 
   window.BC_FLOP = {
     start(T) {
-      sfx('tap'); F = { T, i: 0, net: 0, good: 0 };
+      sfx('tap'); F = { T, i: 0, net: 0, good: 0 }; window.BC_STORY && BC_STORY.clearPlace();   // no Museum/Bar room behind the flop table
       $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
       $('#plTitle').textContent = T.name; $('#plBody').innerHTML = '<p class="fqSub">Dealing…</p>';
       next().catch(e => { $('#plBody').innerHTML = '<p class="fqSub">Could not load the flop data.</p>'; console.error(e); });
