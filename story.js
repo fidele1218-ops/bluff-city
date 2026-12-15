@@ -352,10 +352,11 @@
     { hero: 'BB', line: [...PF, 'BTN:All-in 10', 'SB:Fold'], hand: '87s', cards: ['8♥', '7♥'], st: 10, src: 'tourney', say: 'Now YOU are in the BB and the Button shoves 10bb. Same 8-7 suited.', why: 'Calling needs a stronger hand than shoving. You cannot make them fold. Fold.' },
     { grid: true, say: 'Red = raise. Early seat: tight. Button: wide. That is the secret. Now go earn it.' }
   ];
-  let tmr = 0, STEPS = BASICS, TS = 0, spots = null, tspots = null, CH = null, score = [0, 0];
+  let tmr = 0, STEPS = BASICS, TS = 0, spots = null, tspots = null, ispots = null, CH = null, score = [0, 0];
+  const FLD = {};                                                       // flop spot files used by the open chapter
   const COLK = { Fold: '#E6E1D6', Call: '#BFD7FF', Limp: '#BFD7FF', Check: '#BFD7FF', 'All-in': '#FF9B9B' };
   const openKey = l => l.map(x => x.replace(/:Raise [\d.]+$/, ':Raise')).join('/');   // tourney opens are 2-2.3bb, cash 2.5bb: lessons name 'Raise 2.5'
-  const findSpot = (hero, line, st = 100, src) => { const S = (src === 'tourney' ? tspots : spots).filter(s => s.st === st && s.hero === hero), k = line.join('/');
+  const findSpot = (hero, line, st = 100, src, sc) => { const S = (src === 'tourney' ? tspots : src === 'icm' ? ispots : spots).filter(s => s.st === st && s.hero === hero && (!sc || s.sc === sc)), k = line.join('/');
     return S.find(s => s.line.join('/') === k) || S.find(s => openKey(s.line) === openKey(line)); };
   const freqs = (s, h) => { const n = s.acts.length, i = HANDS.indexOf(h); return s.acts.map((_, k) => s.f.charCodeAt(i * n + k) - 48); };
   const ZONE = { UTG: 'early', HJ: 'early', CO: 'late', BTN: 'late', SB: 'blind', BB: 'blind' };
@@ -377,6 +378,24 @@
   }
   const rgHTML = st => { if (!Array.isArray(st.rg)) return gridHTML(st.rg, st.label); const s = findSpot(...st.rg); return s ? gridHTML(s, `${st.label} ${100 - s.tot[0]}%`) : ''; };
   const card = c => `<div class="tCard${/[♥♦]/.test(c) ? ' red' : ''}"><b>${c.slice(0, -1)}</b><i>${c.slice(-1)}</i></div>`;
+  const SYM = { s: '♠', h: '♥', d: '♦', c: '♣' }, cc = c => card(c[0] + SYM[c[1]]);   // 'Ah' -> a card
+  const rowsHTML = rows => `<div class="tRows">${rows.map(([l, cs]) => `<div>${l ? `<b>${l}</b>` : ''}<div class="tCards sm">${cs.map(cc).join('')}</div></div>`).join('')}</div>`;
+  // flop decision from our postflop solves: st.fl = [spot, board, node]; graded like the Flop tables (often = good, rare = close)
+  function paintFlop(st) {
+    const [sn, b, nk] = st.fl, sp = FLD[sn], n = sp.boards[b][nk], s = BC_FLOP.story(sp, nk);
+    const pot = +(sp.pot + (/Bet/.test(nk) ? +nk.split(' ').pop() : 0)).toFixed(1);
+    $('#tutBody').innerHTML = `<div class="tTags"><span class="tStk"><b>${sp.stack}</b>bb left</span><span class="tStk"><b>${pot}</b>pot</span><span class="tStk">${s.hero === sp.oop ? 'Out of position' : 'In position'}</span></div>${rowsHTML([['', b.match(/../g)]])}<div class="tCards">${st.cards.map(cc).join('')}</div><div class="tActs">${n.a.map((a, k) => `<button class="act" data-k="${k}" style="background:${COLK[a.split(' ')[0]] || '#FFC9B8'}">${a}</button>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
+    $$('#tutBody .act').forEach(x => x.onclick = () => flopPick(st, n, +x.dataset.k));
+  }
+  function flopPick(st, n, k) {
+    if (!$('#tutRes').classList.contains('hidden')) return;
+    const fr = n.h[st.hand], best = Math.max(...fr), bi = fr.indexOf(best), v = fr[k] >= Math.max(25, best * 0.5) ? 1 : fr[k] >= 10 ? 0.5 : 0;
+    $$('#tutBody .act').forEach(x => { const i = +x.dataset.k; x.disabled = true; if (i === bi) x.classList.add('ans'); else if (i === k) x.classList.add('miss'); });
+    score[1]++; score[0] += v;
+    const a = n.a[bi].split(' '), mix = n.a.map((x, i) => fr[i] >= 10 ? `${x} ${fr[i]}%` : '').filter(Boolean).join(', ');
+    verdict(v > 0, (v === 0.5 ? 'Close: a small part of the mix. ' : '') + (best >= 75 ? `With ${st.hand} the solver will ${a[0].toLowerCase()}${a[1] ? ' ' + a[1] + 'bb' : ''} ${best}% of the time.` : `${st.hand} is a mix: ${mix}.`),
+      `<div class="tBars fl">${n.a.map((x, i) => `<span><em>${x}</em><s style="width:${fr[i]}%"></s>${fr[i]}%<b></b></span>`).join('')}<small>Whole range: ${n.a.map((x, i) => `${x} ${n.f[i]}%`).join(' · ')}</small></div>`);
+  }
   function paintTut() {
     const st = STEPS[TS], body = $('#tutBody');
     $('#tutSay').textContent = st.say || st.q || st.choice; $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = '';
@@ -389,9 +408,10 @@
     if (st.moves) {
       body.innerHTML = `<div class="tMoves">${[['Fold', '#E6E1D6', 'Throw the cards away. Lose nothing more.'], ['Call', '#BFD7FF', 'Pay the same as the last bet.'], ['Raise', '#FFC9B8', 'Bet more. Others must pay more to stay.']].map(([n, c, t]) => `<div><span class="act" style="background:${c}">${n}</span><p>${t}</p></div>`).join('')}</div>`; return;
     }
-    if (st.pot || st.vs || st.rg) {
-      const v = st.pot ? potHTML(st.pot[0], st.pot[1], st.show && !st.choice) : st.vs ? eqvHTML(...st.vs) : rgHTML(st);
-      body.innerHTML = v + (st.choice ? `<div class="tActs ch">${st.opts.map((o, k) => `<button class="act" data-k="${k}">${o}</button>`).join('')}</div>` : '') + '<div id="tutRes" class="hidden"></div>';
+    if (st.fl) return paintFlop(st);
+    if (st.pot || st.vs || st.rg || st.choice) {
+      const v = st.pot ? potHTML(st.pot[0], st.pot[1], st.show && !st.choice) : st.vs ? eqvHTML(...st.vs) : st.rg ? rgHTML(st) : st.rows ? rowsHTML(st.rows) : '';
+      body.innerHTML = v + (st.choice ? `<div class="tActs ch${st.opts.some(o => o.length > 12) ? ' col' : ''}">${st.opts.map((o, k) => `<button class="act" data-k="${k}">${o}</button>`).join('')}</div>` : '') + '<div id="tutRes" class="hidden"></div>';
       if (st.choice) $$('#tutBody .act').forEach(b => b.onclick = () => choose(st, +b.dataset.k));
       return;
     }
@@ -415,8 +435,8 @@
       if (st.q) $$('#tutBody .tSeat').forEach(s => s.onclick = () => askPick(st, s));
       return;
     }
-    const sp = findSpot(st.hero, st.line, st.st, st.src);
-    body.innerHTML = `${st.st ? `<div class="tStk${st.st <= 15 ? ' short' : ''}"><b>${st.st}</b>BB${st.src ? ' · tourney' : ''}</div>` : ''}${ring(st.hero, st.line, { me: st.hero, dealer: 1 })}<div class="tCards">${st.cards.map(card).join('')}</div><div class="tActs">${sp.acts.map((a, k) => sp.tot[k] < 1 && k ? '' : `<button class="act" data-k="${k}" style="background:${COLK[a.split(' ')[0]] || '#FFC9B8'}">${a.split(' ')[0]}</button>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
+    const sp = st.sp || findSpot(st.hero, st.line, st.st, st.src);
+    body.innerHTML = `${st.st ? `<div class="tStk${st.st <= 15 ? ' short' : ''}"><b>${st.st}</b>BB${st.src ? ' · ' + (st.src === 'icm' ? 'ICM' : 'tourney') : ''}</div>` : ''}${ring(st.hero, sp.stk ? st.line.concat(POS.filter(p => !(p in sp.stk)).map(p => p + ':Fold')) : st.line, { me: st.hero, dealer: 1 })}<div class="tCards">${st.cards.map(card).join('')}</div><div class="tActs">${sp.acts.map((a, k) => sp.tot[k] < 1 && k ? '' : `<button class="act" data-k="${k}" style="background:${COLK[a.split(' ')[0]] || '#FFC9B8'}">${a.split(' ')[0]}</button>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
     $$('#tutBody .act').forEach(b => b.onclick = () => pick(sp, st, +b.dataset.k));
     clearTimeout(tmr);
     if (st.timer) { body.insertAdjacentHTML('afterbegin', `<div class="tTimer"><s style="animation-duration:${st.timer}s"></s></div>`); tmr = setTimeout(() => pick(sp, st, -1), st.timer * 1000); }
@@ -680,8 +700,8 @@
   }
   // pick clear (or, for the grid chapter, mixed) decisions from the solver data
   function pickHands(c) {
-    const P = c.pick, src = P.src === 'tourney' ? tspots : spots, has = (v, x) => v === undefined || [].concat(v).includes(x), min = P.min || 90;
-    const pool = src.filter(s => has(P.st === undefined && !P.src ? 100 : P.st, s.st) && has(P.type, s.type) && has(P.hero, s.hero) && (!P.f || P.f(s)) && (P.calls || !s.line.some(x => /:Call/.test(x))));
+    const P = c.pick, src = P.src === 'tourney' ? tspots : P.src === 'icm' ? ispots : spots, has = (v, x) => v === undefined || [].concat(v).includes(x), min = P.min || 90;
+    const pool = src.filter(s => has(P.st === undefined && !P.src ? 100 : P.st, s.st) && has(P.type, s.type) && has(P.hero, s.hero) && has(P.op, opener(s)) && has(P.la, last(s)) && has(P.sc, s.sc) && (!P.f || P.f(s)) && (P.calls || !s.line.some(x => /:Call/.test(x))));
     const out = [], used = new Set();
     for (let tries = 0; pool.length && out.length < P.n && tries < 600; tries++) {
       const s = pool[Math.floor(Math.random() * pool.length)], n = s.acts.length;
@@ -699,7 +719,21 @@
         why = `Pay ${o.add} to win ${o.pot}: you need ${pc(o.need)}. ${h} has ${pc(q)} against their range. ${fold ? 'Fold.' : 'Call.'}`;
       }
       used.add(key);
-      out.push({ hero: s.hero, line: s.line, hand: h, cards: cardsFor(h), st: s.st, src: P.src, say: tell(s), auto: 1, odds: P.odds, why, timer: P.timer });
+      out.push({ hero: s.hero, line: s.line, hand: h, cards: cardsFor(h), st: s.st, src: P.src, sp: s, say: (s.note ? s.note.replace(' · ', '. ') + '. ' : '') + tell(s), auto: 1, odds: P.odds, why, timer: P.timer });
+    }
+    return out;
+  }
+  // flop chapters: P.fl = [[spot, board, node, 'hand classes'?], ...]; clear hands first, and the right action varies
+  function pickFlop(P) {
+    const out = [], used = new Set(); let prev = -1;
+    for (let t = 0; out.length < P.n && t < 600; t++) {
+      const [sn, b, nk, hs] = P.fl[Math.floor(Math.random() * P.fl.length)], sp = FLD[sn], n = sp && sp.boards[b] && sp.boards[b][nk]; if (!n) continue;
+      const hl = hs ? hs.split(' ') : Object.keys(n.h), h = hl[Math.floor(Math.random() * hl.length)], fr = n.h[h]; if (!fr) continue;
+      const top = Math.max(...fr), bi = fr.indexOf(top), key = sn + b + nk + h;
+      if (used.has(key) || (t < 450 && top < 70) || (t < 250 && bi === prev)) continue;
+      const cards = BC_FLOP.deal(h, b), s = BC_FLOP.story(sp, nk); if (!cards || !s) continue;
+      used.add(key); prev = bi;
+      out.push({ fl: [sn, b, nk], hand: h, cards, say: `${s.pre} ${s.now} You're ${s.hero}.` });
     }
     return out;
   }
@@ -713,13 +747,13 @@
   function chapterSteps(c) {
     const base = c.steps();
     if (!c.pick) return base;
-    const hands = pickHands(c), recap = hands.splice(Math.max(0, hands.length - 3));
+    const hands = c.pick.fl ? pickFlop(c.pick) : pickHands(c), recap = hands.splice(Math.max(0, hands.length - 3));
     return [...base, ...hands, { say: 'Recap time. Three more, no hints.', recap: 1 }, ...recap.map(x => Object.assign(x, { say: 'Recap: ' + x.say })), { done: 1, say: '' }];
   }
   function drawAcademy() {
     const p = prog(), own = store.get().acadOwn || {}, first = !p.table, cash = store.get().cash;
     const tab = drawAcademy.tab || 0; let num = 0, prev = 1;            // buy in order: each tab's previous chapter first
-    $('#acTabs').innerHTML = ['Basics', 'Advanced', 'Tourney', 'Drills'].map((t, k) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
+    $('#acTabs').innerHTML = TABS.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
     $$('#acTabs button').forEach(b => b.onclick = () => { sfx('tap'); drawAcademy.tab = +b.dataset.t; drawAcademy(); });
     $('#acList').innerHTML = CHAPTERS.map((c, i) => {
       if ((c.tab || 0) !== tab) return ''; num++;
@@ -737,10 +771,14 @@
     });
   }
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadAll().then(drawAcademy); }
-  const loadAll = () => Promise.all([loadData('cash'), loadData('tourney'), loadData('eq')]).then(([d, e, q]) => { spots = d; tspots = e; EQ = q; });
+  const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
+  // generated chapters (tools/app/build_academy.py -> data/academy.json): steps are plain data, picks are declarative
+  const addGen = list => { if (CHAPTERS.gen) return; CHAPTERS.gen = 1; list.forEach(c => { const st = c.steps; c.steps = () => st.map(x => Object.assign({}, x)); if (c.pick && c.pick.h) c.pick.h = new RegExp(c.pick.h); CHAPTERS.push(c); }); };
+  const loadAll = () => Promise.all([loadData('cash'), loadData('tourney'), loadData('eq'), loadData('icm'), loadData('academy')]).then(([d, e, q, i, a]) => { spots = d; tspots = e; EQ = q; ispots = i; addGen(a); });
+  const loadFlop = c => Promise.all([...new Set(((c.pick || {}).fl || []).map(x => x[0]))].map(k => loadData('flop/' + k).then(d => { FLD[k] = d; })));
   function startChapter(i) {
     sfx('tap'); CH = CHAPTERS[i]; score = [0, 0];
-    loadAll().then(() => { STEPS = chapterSteps(CH); TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut'; paintTut(); });
+    loadAll().then(() => loadFlop(CH)).then(() => { STEPS = chapterSteps(CH); TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut'; paintTut(); });
   }
   function finishChapter() {
     const pct = score[1] ? Math.round(score[0] / score[1] * 100) : 100, p = prog(), firstTime = !p[CH.id];

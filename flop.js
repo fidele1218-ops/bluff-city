@@ -79,6 +79,7 @@
   function openLobby() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'lobby')); current = 'lobby'; drawLobby(); paintCash(); }
 
   window.BC_FLOP = {
+    deal, story,                                                       // Academy flop chapters reuse these
     start(T) {
       sfx('tap'); F = { T, i: 0, net: 0, good: 0 }; window.BC_STORY && BC_STORY.clearPlace();   // no Museum/Bar room behind the flop table
       $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
