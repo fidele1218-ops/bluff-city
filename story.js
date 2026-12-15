@@ -360,18 +360,18 @@
     const b = document.createElement('div'); b.className = 'stSay'; b.textContent = L(txt); b.style.left = Math.max(8, Math.min(250, x - 60)) + 'px'; b.style.top = (y - 54) + 'px';
     $('#story').append(b); sfx('pop'); setTimeout(() => b.parentNode && b.parentNode.removeChild(b), 1500);
   }
-  function rvAsk(r, resume) {                                           // the story stops: Mika shoves, you hold 7-2 offsuit. Call?
+  function rvAsk(r, resume) {                                           // the story stops: Mika (who only plays aces) shoves. You hold A-Q. Call or fold?
     try { r.pause(); } catch (e) {}
     rvClear();
     const o = document.createElement('div'); o.id = 'stAsk';
-    o.innerHTML = `<p>${L('Mika goes all-in.')}</p><div class="stCards"><i>7<b>♦</b></i><i>2<b>♣</b></i></div><button>${L('Call?')}</button>`;
+    o.innerHTML = `<p>${L('Mika goes all-in.')}</p><div class="tCards">${card('A♠')}${card('Q♦')}</div><div class="stBtns"><button class="act f">${L('Fold')}</button><button class="act c">${L('Call')}</button></div>`;
     $('#story').append(o); RV.ask = 1; sfx('bell'); buzz(20);
     o.onclick = e => e.stopPropagation();
-    o.querySelector('button').onclick = () => {
-      sfx('flip'); buzz(60);
-      o.innerHTML = `<p>${L('Mika shows')}</p><div class="stCards red"><i>A<b>♠</b></i><i>A<b>♥</b></i></div>`;
-      setTimeout(() => { rvClear(); if (!RV || RV.r !== r) return; RV.ask = 0; try { r.play(); } catch (e) {} resume(); }, 1500);
-    };
+    o.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      const call = btn.classList.contains('c'); sfx(call ? 'flip' : 'tap'); buzz(call ? 60 : 15);
+      o.innerHTML = `<p>${L('Mika shows')}</p><div class="tCards">${card('A♥')}${card('A♣')}</div><p class="sm">${L(call ? 'Of course she had it.' : 'Good fold. That night, I never folded.')}</p>`;
+      setTimeout(() => { rvClear(); if (!RV || RV.r !== r) return; RV.ask = 0; try { r.play(); } catch (e) {} resume(); }, 2200);
+    });
   }
   function rvStart() {
     const cv = document.createElement('canvas'); cv.id = 'stRv'; $('#stCv').after(cv);
