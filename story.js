@@ -501,6 +501,7 @@
       return;
     }
     if (st.draw) return paintDraw(st);
+    if (st.nr) return paintNR(st);
     if (st.recap) { body.innerHTML = '<div class="tBook">📝</div>'; return; }
     if (!st.ring && !st.hand && !st.grid && !st.moves && !st.names && st.depth === undefined && st.ladder === undefined) { body.innerHTML = '<div class="tBook">📖</div>'; return; }
     if (st.ladder !== undefined) {
@@ -627,6 +628,24 @@
   const FT = p => POS.slice(0, POS.indexOf(p)).map(x => x + ':Fold');        // folded to p
   const OP = (o, h, x = []) => [...FT(o), o + ':Raise 2.5', ...POS.slice(POS.indexOf(o) + 1, POS.indexOf(h)).map(p => p + ':Fold'), ...x];
   const drawSteps = (intro, list) => [{ say: intro + ' Paint the glowing cells, then CHECK.' }, ...list];
+  // ---------- range narrowing: { nr: [line, upto, seats], st?, src?, say } ----------
+  // each seat's range = product of its own action frequencies along the line (exact solver data, nothing estimated);
+  // hands its latest action dropped are crossed out
+  function seatRange(line, seat, st, src) {
+    let w = HANDS.map(() => 1), prev = null;
+    line.forEach((x, i) => {
+      const [p, a] = x.split(':'); if (p !== seat) return;
+      const sp = findSpot(p, line.slice(0, i), st, src), k = sp ? sp.acts.indexOf(a) : -1; if (k < 0) return;
+      prev = w; w = w.map((v, h) => v * freqs(sp, HANDS[h])[k] / 100);
+    });
+    return [w, prev];
+  }
+  function paintNR(st) {
+    const [line, upto, seats] = st.nr, L = line.slice(0, upto), cb = w => w.reduce((a, v, i) => a + v * combos(HANDS[i]), 0) / 13.26;
+    $('#tutBody').innerHTML = `${ring(seats[seats.length - 1], L, { dealer: 1 })}<div class="tGrids">${seats.map(p => {
+      const [w, prev] = seatRange(L, p, st.st || 100, st.src), was = prev && prev.some(v => v < 1) ? prev : null;
+      return `<div class="tGrid nr"><b>${p} ${was ? Math.round(cb(was) * 10) / 10 + '% → ' : ''}${Math.round(cb(w) * 10) / 10}%</b><div>${w.map((v, i) => `<i class="${was && was[i] > 0.05 && v < was[i] * 0.5 ? 'cut' : ''}" style="background:linear-gradient(90deg,#FF5A36 ${Math.round(v * 100)}%,#EFE8D6 0)"></i>`).join('')}</div></div>`; }).join('')}</div>`;
+  }
   function paintDraw(st) {
     const sp = findSpot(st.draw, st.line || FT(st.draw), st.st || 100, st.src), on = new Set();
     const pl = HANDS.map(h => freqs(sp, h)[0] < 50), nb = i => [i - 13, i + 13, i % 13 ? i - 1 : -1, i % 13 < 12 ? i + 1 : -1].filter(j => j >= 0 && j < 169);
@@ -699,6 +718,11 @@
       steps: () => [{ say: 'A blind 3-bets your open. You have position, so you can call more: pairs, suited broadways.' }, { say: 'Dominated offsuit hands like KJo and QJo still fold.' }] },
     { id: 'v3oop', tab: 1, price: 10, name: '3-bet from behind', sub: 'You opened, a later seat 3-bets', pick: { type: 'vs_3bet', f: s => !BL.includes(last(s)), n: 8 },
       steps: () => [{ say: 'The 3-bettor sits behind you: you play the flop out of position. Call less, 4-bet or fold more.' }] },
+    { id: 'narrow', tab: 1, price: 8, name: 'Watch ranges shrink', sub: 'Every action removes hands', steps: () => { const l = ['UTG:Fold', 'HJ:Fold', 'CO:Raise 2.5', 'BTN:3-bet 7.5', 'SB:Fold', 'BB:Fold', 'CO:Call 7.5']; return [
+      { say: 'Every action tells you something. Watch two ranges shrink, hand by hand.' },
+      { nr: [l, 3, ['CO']], say: 'CO opens to 2.5. Red: every hand CO opens.' },
+      { nr: [l, 4, ['CO', 'BTN']], say: 'You 3-bet from the Button. Your range is small and strong.' },
+      { nr: [l, 7, ['CO', 'BTN']], say: 'CO calls. Crossed out: hands CO folds or 4-bets. The best hands 4-bet, so what calls is narrow and has no AA or KK.' }]; } },
     { id: 'squeeze', tab: 1, price: 10, name: 'Squeeze', sub: 'An open and a caller in front', pick: { type: 'vs_open_callers', calls: 1, st: ALL_ST, n: 8 },
       steps: () => [{ say: 'Someone opens, someone just calls. The caller is capped: with a monster they would have 3-bet.' }, { say: 'Squeeze: 3-bet big. Two players to beat, so calls get thin and raises get bigger.' }] },
     { id: 'cold4', tab: 1, price: 12, name: 'Cold 4-bet', sub: 'Open plus 3-bet before you', pick: { type: 'cold_4bet', n: 8 },
