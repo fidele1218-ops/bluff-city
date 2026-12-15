@@ -354,7 +354,9 @@
   ];
   let tmr = 0, STEPS = BASICS, TS = 0, spots = null, tspots = null, CH = null, score = [0, 0];
   const COLK = { Fold: '#E6E1D6', Call: '#BFD7FF', Limp: '#BFD7FF', Check: '#BFD7FF', 'All-in': '#FF9B9B' };
-  const findSpot = (hero, line, st = 100, src) => (src === 'tourney' ? tspots : spots).find(s => s.st === st && s.hero === hero && s.line.join('/') === line.join('/'));
+  const openKey = l => l.map(x => x.replace(/:Raise [\d.]+$/, ':Raise')).join('/');   // tourney opens are 2-2.3bb, cash 2.5bb: lessons name 'Raise 2.5'
+  const findSpot = (hero, line, st = 100, src) => { const S = (src === 'tourney' ? tspots : spots).filter(s => s.st === st && s.hero === hero), k = line.join('/');
+    return S.find(s => s.line.join('/') === k) || S.find(s => openKey(s.line) === openKey(line)); };
   const freqs = (s, h) => { const n = s.acts.length, i = HANDS.indexOf(h); return s.acts.map((_, k) => s.f.charCodeAt(i * n + k) - 48); };
   const ZONE = { UTG: 'early', HJ: 'early', CO: 'late', BTN: 'late', SB: 'blind', BB: 'blind' };
   // the mini table; orient = seat drawn at the bottom
@@ -626,7 +628,7 @@
     { id: 't_limpr', tab: 2, price: 10, name: 'Limp, then raised', sub: 'SB facing the BB', pick: { src: 'tourney', f: s => limped(s) && s.hero === 'SB', n: 8 },
       steps: () => [{ say: 'You limped. The BB raised or shoved. Your limp range was wide: most weak hands fold now.' }] },
     { id: 't_bb', tab: 2, price: 10, name: 'BB defense, ante', sub: 'Great price, defend wide', pick: { src: 'tourney', st: [15, 20, 25, 40], type: 'vs_open', hero: 'BB', f: s => !shoved(s) && !limped(s), n: 8 },
-      steps: () => [{ say: 'Blind plus ante already in. A 2.5 open gives you a huge price. Defend much wider than in cash.' }, R('BB', OP('BTN', 'BB'), 25, 'tourney', 'BB vs BTN, 25bb')] },
+      steps: () => [{ say: 'Blind plus ante already in. A small open gives you a huge price. Defend much wider than in cash.' }, R('BB', OP('BTN', 'BB'), 25, 'tourney', 'BB vs BTN, 25bb')] },
     { id: 't_reshove', tab: 2, price: 10, name: 'Re-shove', sub: '15 to 25bb over an open', pick: { src: 'tourney', st: [15, 20, 25], type: 'vs_open', f: s => !shoved(s) && !limped(s) && s.hero !== 'BB', n: 8 },
       steps: () => [{ say: '15-25bb and someone opens. A shove wins their open plus the blinds and ante, no flop needed.' }, { say: 'Too good to fold, too weak to call? Shove.' }] },
     { id: 't_shove', tab: 2, price: 10, name: 'Open-shove', sub: 'Folded to you at 15-25bb', pick: { src: 'tourney', st: [15, 20, 25], type: 'RFI', f: s => s.hero !== 'BB', n: 8 },
