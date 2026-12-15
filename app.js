@@ -50,7 +50,10 @@ const store = {
 const S0 = store.get();
 if (S0.cash === undefined) store.set({ cash: 10 });
 const opt = k => store.get()[k] !== false;
-const unlocked = () => !opt('locks');                                    // settings: Locks off = every table, chapter and talk open
+const DEV_CASH = 10000;   // developer mode: everything open and a $10,000 wallet; the real balance comes back when it is turned off
+if (store.get().locks === false && store.get().dev === undefined) store.set({ dev: true, realCash: store.get().cash, cash: DEV_CASH });   // old 'Locks off' = developer mode
+const unlocked = () => store.get().dev === true;
+const togOn = k => k === 'dev' ? store.get().dev === true : opt(k);                                    // settings: Locks off = every table, chapter and talk open
 const money = x => '$' + (+x).toFixed(2);
 const r2 = x => Math.round(x * 100) / 100;
 function paintCash() { const c = store.get().cash; $$('[data-cash]').forEach(e => e.textContent = money(c)); }
@@ -279,15 +282,13 @@ $('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classLis
 $('#closeSet').onclick = () => { sfx('tap'); $('#settings').classList.add('hidden'); };
 $('#langBtn').textContent = LANG === 'ko' ? '한국어' : 'English';
 $('#langBtn').onclick = () => { sfx('tap'); store.set({ lang: LANG === 'ko' ? 'en' : 'ko' }); location.reload(); };
-function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', opt(t.dataset.k))); }
+function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', togOn(t.dataset.k))); }
 $$('.tog').forEach(t => t.onclick = () => {
-  const k = t.dataset.k, v = !opt(k); store.set({ [k]: v }); paintToggles(); sfx('tap');
+  const k = t.dataset.k, v = !togOn(k); store.set({ [k]: v }); sfx('tap');
+  if (k === 'dev') { const s = store.get(); store.set(v ? { realCash: s.cash, cash: DEV_CASH } : { cash: s.realCash != null ? s.realCash : s.cash }); paintCash(); }
+  paintToggles();
   if (k === 'music') bgm(); if (k === 'vibe' && v) buzz(20);
-  if (k === 'locks' && !v) devCash();
 });
-// developer mode (Locks off): $10,000 to test with, set again every launch (user 12-16)
-function devCash() { store.set({ cash: 10000 }); paintCash(); }
-if (!opt('locks')) devCash();
 
 // ---------- lobby ----------
 function drawLobby() {
@@ -689,7 +690,7 @@ const showRange = (hideMe) => {
 $('#rangeBtn').onclick = () => showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
-$$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro';   // every launch starts at the title screen (user 12-16)
+$$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro';   // every launch starts at the WALK IN screen
 $('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
 // prototype cheat: tap any wallet for +100
 $$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });

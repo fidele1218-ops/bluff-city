@@ -1,7 +1,7 @@
 'use strict';
-// Language: English is written in the code; other languages are a dictionary (lang/<code>.js) applied to text as it appears.
+// Language: Korean by default (Settings switches to English). English is written in the code; other languages are a dictionary (lang/<code>.js) applied to text as it appears.
 // Exact text -> I18N.d, templated text -> I18N.p ([regex, replacement]). Data files get a <name>.<code>.json overlay (see loadData).
-const LANG = (() => { try { return JSON.parse(localStorage.getItem('ppals') || '{}').lang || 'ko'; } catch (e) { return 'ko'; } })();   // Korean by default for now (user 12-16)
+const LANG = (() => { try { return JSON.parse(localStorage.getItem('ppals') || '{}').lang || 'ko'; } catch (e) { return 'ko'; } })();
 const I18N = { d: {}, p: [] };
 if (LANG !== 'en') { document.documentElement.lang = LANG; document.write('<script src="lang/' + LANG + '.js"><\/script>'); }
 function L(s) {
