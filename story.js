@@ -444,7 +444,8 @@
   }
   function verdict(ok, why, extra = '') {
     sfx(ok ? 'good' : 'bad'); buzz(ok ? 15 : 60);
-    $('#tutRes').innerHTML = `<div class="tVerdict ${ok ? 'g' : 'b'}">${ok ? 'Correct!' : 'Not quite.'}</div><div class="tWhy">${why}</div>${extra}`;
+    $('#tutRes').innerHTML = `<div class="tVerdict ${ok ? 'g' : 'b'}">${ok ? 'Correct!' : 'Not quite.'}</div>${extra}`;
+    if (why) { $('#tutSay').textContent = why; $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = ''; }   // the dealer explains in his bubble
     $('#tutRes').classList.remove('hidden'); $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = 'NEXT';
   }
   function choose(st, k) {
@@ -480,7 +481,8 @@
   function portrait() {
     const cv = $('#tutFig'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 92 * dpr; cv.height = 110 * dpr;
     const c = cv.getContext('2d'); const loop = now => {
-      if (current === 'tut') { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); master(4, 6 + Math.sin(T * 2) * 1.5, 100, {}); }
+      if (current === 'tut') { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); const bob = Math.sin(T * 2) * 1.5, glint = (T % 11) > 10.75;   // the dealer teaches; every ~11s he flickers into the old master for a blink
+      if (store.get().reveal || glint) master(4, 6 + bob, 100, {}); else bartender(-4, 6 + bob, 100); }
       requestAnimationFrame(loop);
     }; requestAnimationFrame(loop);
   }
@@ -785,7 +787,9 @@
     const reward = firstTime && pct >= 60 ? (CH.price ? Math.round(CH.price * 0.4 * 100) / 100 : 1) : 0;
     p[CH.id] = Math.max(p[CH.id] || 0, pct); store.set({ acad: p, tut: 1 });
     if (reward) { store.set({ cash: r2(store.get().cash + reward) }); paintCash(); }
-    $('#tutSay').textContent = pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`;
+    const done = Object.values(p).filter(v => v >= 60).length, reveal = done >= 30 && !store.get().reveal;
+    if (reveal) store.set({ reveal: 1 });   // hidden story: the dealer was the old master all along
+    $('#tutSay').textContent = reveal ? 'Recognize me now, kid? The old man under the lamp. That was me.' : pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`;
     $('#tutBody').innerHTML = `<div class="acDone"><b>${pct}%</b><span>${Math.round(score[0] * 10) / 10} / ${score[1]} correct</span>${reward ? `<em>+$${reward}</em>` : ''}</div>`;
     $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = CH.id === 'table' && firstTime ? "LET'S PLAY" : 'ACADEMY';
     $('#tutNext').onclick = () => { sfx('tap'); $('#tutNext').onclick = nextStep; CH.id === 'table' && firstTime ? go('lobby') : openAcademy(); };
@@ -1101,7 +1105,7 @@
       makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
       $('#barStage').onclick = () => { const b = $('#rpFwd'); if (b) b.click(); };   // tap anywhere = next line (left-half 'back' read as stuck)
       $$('.plBar div').forEach(d => makeRive(d.querySelector('canvas'), d.dataset.n).then(r => { d.rv = r; openPlace.rv.push(r); }));
-      loadData('bar').then(B => nextBarCard(B, names));
+      loadData('bar').then(B => { if (store.get().reveal || Math.random() >= 0.15) return nextBarCard(B, names); BS.say = { x: 195, y: 262, txt: 'Stop guessing. Learn the ranges.', sm: 1, t0: T }; bsLater(2600, () => nextBarCard(B, names)); });   // hidden clue: the bartender talks like the old master
     }
   }
 
