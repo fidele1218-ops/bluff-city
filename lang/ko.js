@@ -45,5 +45,6 @@ I18N.p.push(
 [/^(.*)Folded to you\. Tap your cards\.$/, "$1모두 폴드하고 내 차례. 카드를 탭해."],
 [/^(.*)\. Tap your cards\.$/, "$1. 카드를 탭해."],
 [/^Pay ([\d.]+) to win ([\d.]+): you need ([\d.]+%)\. (\S+) has ([\d.]+%) against their range\. (Fold|Call)\.$/, "$1을 내서 $2를 노려: $3 필요. $4은(는) 상대 레인지에 $5. $6."],
-[/^(UTG|HJ|CO|BTN|SB|BB) opens$/, "$1 오픈"]
+[/^(UTG|HJ|CO|BTN|SB|BB) opens$/, "$1 오픈"],
+[/^Next story · (\d+)\/(\d+)$/, "다음 이야기 · $1/$2"]
 );
