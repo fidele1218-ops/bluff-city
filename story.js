@@ -1010,7 +1010,7 @@
     } else if (kind === 'museum') {
       title.textContent = 'The Museum';
       const mb = document.createElement('canvas'); mb.className = 'bgCv mBg'; $('#place').prepend(mb);   // dark gallery wall (Rive N_MuseumWall), spotlight + sign
-      riveReady.then(() => { if (!window.rive || !riveBuf || !document.body.contains(mb)) return; const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: 'N_MuseumWall', stateMachines: 'State Machine 1', autoplay: true, canvas: mb,
+      riveReady.then(() => { if (!window.rive || !riveBuf || !document.body.contains(mb)) return; const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: 'N_MuseumWall', stateMachine: 'State Machine 1', autoplay: true, canvas: mb,
         layout: new rive.Layout({ fit: rive.Fit.FitWidth, alignment: rive.Alignment.TopCenter }), onLoad: () => r.resizeDrawingSurfaceToCanvas() }); openPlace.rv.push(r); });
       const mc = c => c ? `<i class="mc${/[hd]/.test(c[1]) ? ' r' : ''}">${c[0].replace('T', '10')}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}</i>` : '';
       const hand = f => `<div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}${f.board.length ? '<em>on</em>' + f.board.map(mc).join('') : ''}</div>`;

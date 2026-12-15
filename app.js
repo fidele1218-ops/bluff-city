@@ -137,9 +137,10 @@ function trackEl(k) {
   if (!music.el[k]) { const a = new Audio('audio/' + TRACK[k] + '.mp3'); a.loop = k !== 'story'; a.volume = 0; music.el[k] = a; }
   return music.el[k];
 }
+addEventListener('pointerdown', () => { music.ok = true; bgm(); }, { once: true, capture: true });   // no audio download before the first tap
 function bgm() {
   try {
-    const on = opt('music'), k = on ? wantTrack() : null;
+    const on = opt('music') && music.ok, k = on ? wantTrack() : null;
     if (k && k !== music.want) { const a = trackEl(k); if (k === 'story') a.currentTime = 0; a.play().catch(() => {}); }
     music.want = k;
   } catch (e) {}
@@ -165,7 +166,7 @@ function makeRive(canvas, artboard, sm, bind) {
   return riveReady.then(() => new Promise(res => {
     if (!riveBuf || !window.rive) return res(null);
     rive.RuntimeLoader.setWasmUrl('lib/rive.wasm');
-    const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard, stateMachines: sm || 'Seat', autoplay: true, autoBind: bind != null ? bind : !sm, canvas,
+    const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard, stateMachine: sm || 'Seat', autoplay: true, autoBind: bind != null ? bind : !sm, canvas,
       onLoad: () => { r.resizeDrawingSurfaceToCanvas(); res(r); }, onLoadError: () => res(null) });
   }));
 }
@@ -184,7 +185,7 @@ function bgSync() {
       b = BG[id] = { ab, r: null };
       riveReady.then(() => {
         if (!riveBuf || !window.rive || BG[id] !== b) return;
-        const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: ab, stateMachines: 'State Machine 1', autoplay: true, canvas: cv,
+        const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: ab, stateMachine: 'State Machine 1', autoplay: true, canvas: cv,
           layout: new rive.Layout({ fit: rive.Fit.Cover, alignment: rive.Alignment.BottomCenter }),
           onLoad: () => { r.resizeDrawingSurfaceToCanvas(); b.r = r; if ($('#' + id).classList.contains('hidden')) r.pause(); } });
       });
@@ -379,7 +380,7 @@ function playCut(T) {
       tx.innerHTML = cutText(T, kind, short); clearTimeout(tm); tm = setTimeout(end, short ? 1250 : 3100);
       if (!short) [0.8, 1.4, 2.5].forEach(s => setTimeout(() => !box.classList.contains('hidden') && sfx('tap'), s * 1e3));
     };
-    r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: kind === 'tourney' ? 'TourneyIn' : 'CasinoIn', stateMachines: short ? 'ShortSM' : 'State Machine 1', autoplay: true, canvas: $('#cutCv'),
+    r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: kind === 'tourney' ? 'TourneyIn' : 'CasinoIn', stateMachine: short ? 'ShortSM' : 'State Machine 1', autoplay: true, canvas: $('#cutCv'),
       onLoad: () => { r.resizeDrawingSurfaceToCanvas(); go(); }, onLoadError: end });
   }));
 }

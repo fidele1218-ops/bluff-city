@@ -254,7 +254,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* street home */
 #street{position:absolute;inset:0;width:390px;height:844px;touch-action:none}
 #streetRive,#streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
-#home .topbar{position:relative;z-index:2}
+#home .topbar{position:relative;z-index:2;left:0;right:0;top:0;margin:12px 12px 0}
 #streetNav{position:absolute;left:10px;right:10px;bottom:18px;display:flex;gap:4px;justify-content:center;z-index:2}
 #streetNav{gap:6px!important}#streetNav button{width:auto;height:34px;padding:0 10px;border-radius:8px;border:2.5px solid #1B1A17;background:#FFFDF8;font-family:'Space Grotesk',system-ui;font-size:12px;font-weight:800;letter-spacing:.02em;box-shadow:2px 2px 0 #1B1A17;opacity:.75;color:#1B1A17}
 #streetNav button.on{opacity:1;background:#FFE08A;transform:translateY(-3px);box-shadow:3px 3px 0 #1B1A17}
