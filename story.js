@@ -1044,6 +1044,7 @@
   function openPlace(kind) {
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash();
     clearPlace();
+    $('#place .topbar .icon').onclick = () => { sfx('tap'); clearPlace(); kind === 'book' ? openAcademy() : go('home'); };   // Range book returns to the Academy
     const body = $('#plBody'), title = $('#plTitle');
     if (kind === 'book') {
       title.textContent = 'Range book';
