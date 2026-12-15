@@ -326,7 +326,35 @@
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function next() { if (sc + 1 < SCENES.length) show(sc + 1); else finish(); }
-  function finish() { cancelAnimationFrame(raf); store.set({ story: 1 }); const d = done; done = null; d && d(); }
+  function finish() { cancelAnimationFrame(raf); rvStop(); store.set({ story: 1 }); const d = done; done = null; d && d(); }
+  // ---------- Rive story (cast.riv N_St_* artboards, user 12-16); the canvas SCENES above stay as the fallback ----------
+  const RS = [
+    { ab: 'N_St_Arrive', d: 5, c: [[.2, 'Bluff City. $500 and a lot of nerve.']] },
+    { ab: 'N_St_Table', d: 7.6, c: [[.2, 'Every regular here had a plan.'], [2.6, 'I called everything. Then I went broke.'], [5, 'Night after night. $500 became $10.']] },
+    { ab: 'N_St_Lamp', d: 12.5, c: [[.3, 'Ten bucks. Not even cab fare.'], [5.2, 'Then someone spoke, under the old lamp.'], [8.4, '"Stop guessing, kid. Learn the ranges."']], fx: 'good' },
+    { ab: 'N_St_Clue', d: 6.2, c: [[.2, "He walked off. His shadow wore a dealer's cap."], [3.4, 'On the ground: a red bow tie.']] },
+    { ab: 'N_St_Dawn', d: 6, c: [[.2, 'So I studied. Every single night.'], [2.8, 'One night. Ten bucks. This time, I know.']] }
+  ];
+  let RV = null;                                                        // { r, cv, i, tm }
+  const capSay = t => { const cap = $('#stCap'); cap.textContent = t; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); };
+  function rvStop() { if (!RV) return; RV.tm.forEach(clearTimeout); if (RV.r) RV.r.cleanup(); RV.cv.remove(); RV = null; }
+  function rvShow(i) {
+    if (!RV) return; if (i >= RS.length) return finish();
+    RV.tm.forEach(clearTimeout); RV.tm = []; RV.i = i; if (RV.r) RV.r.cleanup();
+    const s = RS[i], cv = RV.cv; cv.style.opacity = 0; $('#stCap').classList.remove('in');
+    const r = RV.r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: s.ab, stateMachines: 'Story', autoplay: true, canvas: cv,
+      layout: new rive.Layout({ fit: rive.Fit.Cover, alignment: rive.Alignment.Center }),
+      onLoad: () => { if (RV && RV.r === r) { r.resizeDrawingSurfaceToCanvas(); cv.style.opacity = 1; } },
+      onLoadError: () => { if (RV && RV.r === r) { rvStop(); show(0); } } });
+    s.c.forEach(([t, x]) => RV.tm.push(setTimeout(() => capSay(x), t * 1000)));
+    RV.tm.push(setTimeout(() => rvShow(i + 1), s.d * 1000));
+    sfx(s.fx || 'tap'); if (s.fx) buzz(30);
+  }
+  function rvStart() {
+    const cv = document.createElement('canvas'); cv.id = 'stRv'; $('#stCv').after(cv);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    RV = { r: null, cv, i: 0, tm: [] }; rvShow(0);
+  }
   // story ranges (UTG open, CO open, book grid) come from the solver data, loaded only when the story plays
   const fillStory = () => RANGE.size || loadData('cash').then(d => {
     const rfi = l => d.find(x => x.st === 100 && x.type === 'RFI' && x.line.join() === l.join());
@@ -338,9 +366,11 @@
     done = cb; const cv = $('#stCv'), dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'story')); current = 'story';
-    show(0);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // Rive story when the runtime arrives in time (it loads after first paint); otherwise the canvas story
+    Promise.race([riveReady, new Promise(r => setTimeout(r, 2500))]).then(() => { if (done !== cb) return; window.rive && riveBuf ? rvStart() : show(0); });
   }
-  $('#stCv').onclick = () => next();
+  $('#stCv').onclick = () => RV ? rvShow(RV.i + 1) : next();
   $('#stSkip').onclick = e => { e.stopPropagation(); finish(); };
 
   // ---------- tutorial ----------
