@@ -277,6 +277,8 @@ addEventListener('popstate', () => {
 $('#play').onclick = () => go('lobby');
 $('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classList.remove('hidden'); };
 $('#closeSet').onclick = () => { sfx('tap'); $('#settings').classList.add('hidden'); };
+$('#langBtn').textContent = LANG === 'ko' ? '한국어' : 'English';
+$('#langBtn').onclick = () => { sfx('tap'); store.set({ lang: LANG === 'ko' ? 'en' : 'ko' }); location.reload(); };
 function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', opt(t.dataset.k))); }
 $$('.tog').forEach(t => t.onclick = () => {
   const k = t.dataset.k, v = !opt(k); store.set({ [k]: v }); paintToggles(); sfx('tap');
@@ -315,7 +317,22 @@ function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clear
 
 // ---------- table ----------
 const DATA = {};
-const loadData = k => DATA[k] || (DATA[k] = fetch('data/' + k + '.json').then(r => r.json()).catch(e => { delete DATA[k]; throw e; }));   // one request per file, shared by every caller
+const getJSON = f => fetch('data/' + f + '.json').then(r => r.json());
+const OVER = { bar: 1, museum: 1, academy: 1 };   // files with a translated overlay <name>.<lang>.json (text only, merged in place)
+const loadData = k => DATA[k] || (DATA[k] = (LANG !== 'en' && OVER[k] ? Promise.all([getJSON(k), getJSON(k + '.' + LANG).catch(() => null)]).then(([d, o]) => o ? overlay(k, d, o) : d) : getJSON(k)).catch(e => { delete DATA[k]; throw e; }));
+function overlay(k, d, o) {
+  if (k === 'bar') d.cards.forEach(c => { const t = o[c.id]; if (!t) return; ['title', 'text', 'take', 'dialog', 'timeline'].forEach(f => { if (t[f] != null) c[f] = t[f]; });
+    const r = c.replay; if (r) { if (t.result != null) r.result = t.result; if (t.game != null) r.game = t.game; if (r.ask) { if (t.q != null) r.ask.q = t.q; if (t.opts) r.ask.opts = t.opts; } } });
+  else if (k === 'museum') { if (o.tabs) d.tabs = o.tabs; d.frames.forEach((f, i) => { const t = o.frames && o.frames[i]; if (t) Object.assign(f, t); }); }
+  else if (k === 'academy' && o._t) {   // English templates -> text; numbers are masked as {0}, {1}... (tools/app/i18n/build_academy_ko.py)
+    const SKIP = { id: 1, src: 1, type: 1, hero: 1, h: 1, f: 1, st: 1, tab: 1, fl: 1, rg: 1, ring: 1, ans: 1, pick: 1, pot: 1 }, NUM = /\d+(?:\.\d+)?/g;
+    const tr = s => { const ns = s.match(NUM) || []; let i = 0; const v = o._t[s.replace(NUM, () => '{' + i++ + '}')]; return v ? v.replace(/\{(\d+)\}/g, (m, j) => ns[j]) : s; };
+    const walk = x => { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') x[i] = tr(v); else walk(v); });
+      else if (x && typeof x === 'object') for (const key in x) { if (SKIP[key]) continue; const v = x[key]; if (typeof v === 'string') x[key] = tr(v); else walk(v); } };
+    walk(d);
+  }
+  return d;
+}   // one request per file, shared by every caller
 const G = { T: null, spots: [], byKey: {}, rives: [], timers: [], st: null };
 const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
 const kindOf = l => /^Fold/.test(l) ? 'fold' : /^(Call|Check|Limp)/.test(l) ? 'call' : /^All-in/.test(l) ? 'jam' : 'raise';

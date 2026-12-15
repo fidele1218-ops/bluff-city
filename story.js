@@ -195,6 +195,7 @@
     ctx.restore();
   }
   function label(txt, x, y, size = 22, col = PAPER, font = 'Caveat') {
+    txt = L(txt);
     ctx.fillStyle = col; ctx.font = `700 ${size}px '${font}',cursive`; ctx.textAlign = 'center'; ctx.fillText(txt, x, y);
   }
   function nightSky(top = '#141B33', bot = '#2C2A4A') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -817,6 +818,7 @@
     ctx.restore();
   }
   function bubble(x, y, txt, o = {}) {                                   // speech bubble pointing down at (x, y)
+    txt = L(txt);
     ctx.font = `700 ${o.size || 14}px 'Space Grotesk',sans-serif`;
     const words = txt.split(' '), lines = [], maxW = o.w || 200; let cur = '';
     words.forEach(w => { if (ctx.measureText(cur + ' ' + w).width > maxW && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
