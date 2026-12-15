@@ -797,7 +797,7 @@
   $('#acBack').onclick = () => go('home');
   $('#acad').onclick = () => { sfx('tap'); openAcademy(); };
   // ---------- hooks ----------
-  $('#replayTut').onclick = () => { $('#settings').classList.add('hidden'); openAcademy(); };
+  // Lessons button removed from Settings (Academy is on the street)
 
   // ---------- street places: The Bar, Range book ----------
   const KIND = { hand: 'Famous hand', tip: 'Pro tip', event: 'Big moment', spot: 'Key spot', trivia: 'Fun fact' };
