@@ -1036,12 +1036,16 @@
     paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
   }
   // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first; trivia is rare
+  const BAR_KF = { review: x => !!x.replay, hand: x => x.kind === 'hand' && !x.replay, spot: x => x.kind === 'spot' && !x.replay, tip: x => x.kind === 'tip', event: x => x.kind === 'event', trivia: x => x.kind === 'trivia' };
+  const BAR_KN = { review: 'Hand replays', hand: 'Famous hands', spot: 'Key spots', tip: 'Pro tips', event: 'History', trivia: 'Trivia' };
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
     const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
     if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
-    const HR = B.cards.filter(x => x.replay || x.kind === 'hand');           // the Bar is for hand reviews: replayed hands first, then famous hands (history, trivia and tips stay in the data)
-    const seen = sv.barSeen || [], pool = HR.filter(c => !seen.includes(c.id)), fresh = pool.filter(x => x.replay), all = fresh.length ? fresh : pool.length ? pool : HR;
+    const kind = BAR_KF[sv.barKind] ? sv.barKind : 'review', HR = B.cards.filter(BAR_KF[kind]);   // one shelf at a time, hand reviews first
+    $('#barKinds').innerHTML = Object.keys(BAR_KF).map(k => `<button class="bk${k === kind ? ' on' : ''}" data-k="${k}">${BAR_KN[k]}<small>${B.cards.filter(BAR_KF[k]).length}</small></button>`).join('');
+    $$('#barKinds .bk').forEach(b => b.onclick = () => { if (b.dataset.k === kind) return; sfx('tap'); store.set({ barKind: b.dataset.k }); nextBarCard(B, names); });
+    const seen = sv.barSeen || [], pool = HR.filter(c => !seen.includes(c.id)), all = pool.length ? pool : HR;
     let c;
     { const w = all.map(() => 1), tot = w.reduce((p, q) => p + q, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; c = all[Math.min(i, all.length - 1)]; }
     const who = names[Math.floor(Math.random() * names.length)], seat = $(`.plBar div[data-n="${who}"]`);
@@ -1126,7 +1130,7 @@
       if (!barFree()) store.set({ barLeft: 1 });
       const names = Object.keys(LINES).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));   // who's in tonight
       title.textContent = '';
-      body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
+      body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barKinds"></div><div id="barCard"></div>`;
       $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [-2, 76, 17][i] + '%'; });
       BS.rv = null; startStage();
       makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
