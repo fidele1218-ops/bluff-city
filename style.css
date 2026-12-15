@@ -181,7 +181,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tActs .act:disabled{opacity:.45}.tActs .act.ans{opacity:1;outline:4px solid #1E8C4E;outline-offset:3px}.tActs .act.miss{opacity:1;outline:4px dashed #D7261E;outline-offset:3px}
 #tutRes{width:100%;text-align:center}
 .tVerdict{font-family:'Caveat',cursive;font-size:34px;font-weight:700}.tVerdict.g{color:#1E8C4E}.tVerdict.b{color:#D7261E}
-.tWhy{font-size:15px;font-weight:600;margin:2px 0 8px}
+.tWhy{font-size:15px;font-weight:600;margin:2px 0 8px}.tBubble.long{font-size:19px;line-height:1.18}#tutFig{cursor:pointer}
 .tBars{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
 .tBars span{display:grid;grid-template-columns:52px 1fr 36px 44px;align-items:center;gap:6px}.tBars em{font-style:normal;text-align:left}
 .tBars b{text-align:right;font-variant-numeric:tabular-nums}.tBars small{text-align:right;color:#6E695E;font-size:10px}.tBars s{display:block;height:10px;border-radius:5px;background:#FF5A36;text-decoration:none}

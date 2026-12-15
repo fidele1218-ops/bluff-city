@@ -68,6 +68,22 @@
     line([[36, 46], [28, 66]], 3);
     ctx.restore();
   }
+  // the Academy dealer. Hidden in plain sight: a cane leans behind him, and now and then the hat and beard flicker through
+  function dealer(x, y, s, o = {}) {
+    const k = s / 100; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.globalAlpha = .5; line([[82, 34], [86, 100]], 3); line([[82, 34], [76, 32]], 3); ctx.globalAlpha = 1;   // somebody's cane
+    poly([[30, 40], [70, 40], [74, 100], [26, 100]], '#2B1A1F', 3);                      // vest
+    line([[50, 40], [50, 100]], 2, PAPER); poly([[44, 40], [56, 40], [50, 48]], RED, 1.5);  // shirt + bow tie
+    circ(50, 24, 15, PAPER);
+    if (o.beard) poly([[39, 28], [61, 28], [56, 52], [50, 58], [44, 52]], PAPER, 2.5); else line([[41, 28], [45, 31], [50, 29], [55, 31], [59, 28]], 2.5);
+    circ(45, 21, 1.6, INK, 0); circ(55, 21, 1.6, INK, 0);
+    if (o.hat) { poly([[33, 12], [67, 12], [61, 8], [39, 8]], '#2E2A40', 2.5); poly([[41, 8], [59, 8], [56, -2], [44, -2]], '#2E2A40', 2.5); }
+    line([[30, 50], [40, 70]], 3); line([[70, 50], [60, 70]], 3);
+    poly([[39, 66], [61, 66], [61, 76], [39, 76]], PAPER, 2); line([[42, 69], [58, 69]], 1.2, RED);   // the deck in his hands
+    ctx.restore();
+  }
+  let REVEAL = !!store.get().reveal, figTaps = 0;
+  const HINT = ['Hm? Eyes on the cards, kid.', 'Old man with a cane? Never met him.', 'Plenty of hats in this city.', '...You did not see that. Next hand.'];
   function star(x, y, r, fill, w = 2) {
     const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
     poly(p, fill, w);
@@ -275,7 +291,12 @@
   const PFL = ['UTG:Fold', 'HJ:Fold', 'CO:Fold'], STUDY = [new Set(), new Set()];
   const master2 = Object.assign({}, OLD[2], { cap: '"You play with hope. They play with ranges."', dur: 4.8 });
   const grid2 = Object.assign({}, OLD[4], { draw: t => OLD[4].draw(Math.min(t, .8)) });
-  const SCENES = [NEW.arrive, NEW.calls, NEW.rivals, Object.assign({}, OLD[0], { cap: 'Every night, the same story.' }), NEW.montage, Object.assign({}, OLD[1], { cap: 'Kicked out at closing. Down to nothing.' }), NEW.bench, master2, OLD[3], NEW.study, grid2, NEW.dawn];
+  const cap = (sc, c, dur) => Object.assign({}, sc, { cap: c }, dur ? { dur } : {});
+  const SCENES = [                                                       // user 12-16: new script; hint at the end that the dealer is the old man
+    cap(NEW.arrive, 'Bluff City. $500 and a dream.'), cap(NEW.calls, 'Every hand looked like a winner.'),
+    cap(NEW.rivals, 'The regulars smiled. They had seen your kind before.'), cap(NEW.montage, 'One week. Five hundred, gone.'),
+    cap(OLD[1], 'Thrown out into the rain.'), cap(OLD[2], 'Under the old lamp, someone was waiting.'), OLD[3],
+    cap(NEW.study, 'Every night, the book. Every hand, a reason.'), cap(NEW.dawn, 'Back at the table. The dealer gave a little nod.', 6)];
 
   // ---------- player ----------
   let raf = 0, sc = 0, t0 = 0, done = null;
@@ -399,7 +420,7 @@
   }
   function paintTut() {
     const st = STEPS[TS], body = $('#tutBody');
-    $('#tutSay').textContent = st.say || st.q || st.choice || (st.rg ? `${st.label}. Red squares are the hands played, half-red ones sometimes.` : ''); $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = '';
+    sayTut(st.say || st.q || st.choice || (st.rg ? `${st.label}. Red squares are the hands played, half-red ones sometimes.` : ''));
     $('#tutDots').innerHTML = `<i style="width:${Math.round((TS + 1) / STEPS.length * 100)}%"></i>`;
     $('#tutNext').classList.toggle('hidden', !!(st.hand || st.q || st.choice)); $('#tutNext').textContent = 'NEXT';
     if (st.grid) {
@@ -445,7 +466,7 @@
   function verdict(ok, why, extra = '') {
     sfx(ok ? 'good' : 'bad'); buzz(ok ? 15 : 60);
     $('#tutRes').innerHTML = `<div class="tVerdict ${ok ? 'g' : 'b'}">${ok ? 'Correct!' : 'Not quite.'}</div>${extra}`;
-    if (why) { $('#tutSay').textContent = why; $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = ''; }   // the dealer explains in his bubble
+    if (why) { sayTut(why); $('#tutSay').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }   // the dealer explains, in his bubble
     $('#tutRes').classList.remove('hidden'); $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = 'NEXT';
   }
   function choose(st, k) {
@@ -481,12 +502,14 @@
   function portrait() {
     const cv = $('#tutFig'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 92 * dpr; cv.height = 110 * dpr;
     const c = cv.getContext('2d'); const loop = now => {
-      if (current === 'tut') { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); const bob = Math.sin(T * 2) * 1.5, glint = (T % 11) > 10.75;   // the dealer teaches; every ~11s he flickers into the old master for a blink
-      if (store.get().reveal || glint) master(4, 6 + bob, 100, {}); else bartender(-4, 6 + bob, 100); }
+      if (current === 'tut') { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); const bob = 6 + Math.sin(T * 2) * 1.5;
+        if (REVEAL) master(4, bob, 100, {}); else { const f = T % 11 < .14; dealer(-2, bob, 92, { hat: f, beard: f }); } }
       requestAnimationFrame(loop);
     }; requestAnimationFrame(loop);
   }
   portrait();
+  $('#tutFig').onclick = () => { if (REVEAL) return; sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); };   // poke the dealer
+  function sayTut(t) { const b = $('#tutSay'); b.innerHTML = t; b.classList.toggle('long', b.textContent.length > 70); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
 
 
 
@@ -787,9 +810,11 @@
     const reward = firstTime && pct >= 60 ? (CH.price ? Math.round(CH.price * 0.4 * 100) / 100 : 1) : 0;
     p[CH.id] = Math.max(p[CH.id] || 0, pct); store.set({ acad: p, tut: 1 });
     if (reward) { store.set({ cash: r2(store.get().cash + reward) }); paintCash(); }
-    const done = Object.values(p).filter(v => v >= 60).length, reveal = done >= 30 && !store.get().reveal;
-    if (reveal) store.set({ reveal: 1 });   // hidden story: the dealer was the old master all along
-    $('#tutSay').textContent = reveal ? 'Recognize me now, kid? The old man under the lamp. That was me.' : pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`;
+    sayTut(pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`);
+    if (!REVEAL && Object.keys(p).length >= 8) {                       // the twist: the dealer was the old master all along
+      REVEAL = true; store.set({ reveal: 1 });
+      setTimeout(() => { sfx('good'); sayTut('Eight lessons. Time you knew. The old lamp, that night? That was me, kid.'); }, 1600);
+    }
     $('#tutBody').innerHTML = `<div class="acDone"><b>${pct}%</b><span>${Math.round(score[0] * 10) / 10} / ${score[1]} correct</span>${reward ? `<em>+$${reward}</em>` : ''}</div>`;
     $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = CH.id === 'table' && firstTime ? "LET'S PLAY" : 'ACADEMY';
     $('#tutNext').onclick = () => { sfx('tap'); $('#tutNext').onclick = nextStep; CH.id === 'table' && firstTime ? go('lobby') : openAcademy(); };
@@ -866,6 +891,7 @@
     poly([[0, 200], [W, 200], [W, 222], [0, 222]], '#7A4A2A', 3);                 // counter top
     ctx.fillStyle = '#5E3820'; ctx.fillRect(0, 222, W, 338);
     ctx.beginPath(); ctx.ellipse(195, 442, 180, 92, 0, 0, 7); ctx.fillStyle = '#2E7D4F'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
+    line([[355, 120], [355, 127]], 2.5, '#7A4A2A'); poly([[341, 136], [369, 136], [364, 132], [346, 132]], '#2E2A40', 2); poly([[348, 132], [362, 132], [359, 124], [351, 124]], '#2E2A40', 2);   // an old hat on a hook
     // the story table
     const dim = BS.dim; if (dim) { ctx.fillStyle = `rgba(0,0,0,${dim * .45})`; ctx.fillRect(0, 0, W, 560); }
     if (BS.mode === 'table') {
@@ -1103,9 +1129,16 @@
       $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [-2, 76, 17][i] + '%'; });
       BS.rv = null; startStage();
       makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
-      $('#barStage').onclick = () => { const b = $('#rpFwd'); if (b) b.click(); };   // tap anywhere = next line (left-half 'back' read as stuck)
+      const BT = ['An old man with a cane? Lots of those around here.', 'The Academy dealer? Quiet guy. Tips well.', 'Funny. The dealer and that old man... never in the same room.'];
+      const HAT = 'That hat? A regular left it years ago. Says he will be back for it.';
+      $('#barStage').onclick = e => {                                      // tap = next line; the bartender and the old hat answer back
+        const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * W / r.width;
+        const t = x > 330 && y > 110 && y < 150 ? HAT : x > 160 && x < 232 && y > 120 && y < 235 ? (REVEAL ? 'So you know. Do not tell the regulars.' : BT[(BS.bt = ((BS.bt || 0) + 1) % BT.length)]) : null;
+        if (!t) { const b = $('#rpFwd'); if (b) b.click(); return; }
+        const prev = BS.say, mine = { x: 195, y: 262, txt: t, sm: 1, t0: T }; BS.say = mine; sfx('tap'); bsLater(3200, () => { if (BS.say === mine) BS.say = prev; });
+      };
       $$('.plBar div').forEach(d => makeRive(d.querySelector('canvas'), d.dataset.n).then(r => { d.rv = r; openPlace.rv.push(r); }));
-      loadData('bar').then(B => { if (store.get().reveal || Math.random() >= 0.15) return nextBarCard(B, names); BS.say = { x: 195, y: 262, txt: 'Stop guessing. Learn the ranges.', sm: 1, t0: T }; bsLater(2600, () => nextBarCard(B, names)); });   // hidden clue: the bartender talks like the old master
+      loadData('bar').then(B => nextBarCard(B, names));
     }
   }
 
