@@ -398,7 +398,7 @@
   }
   function paintTut() {
     const st = STEPS[TS], body = $('#tutBody');
-    $('#tutSay').textContent = st.say || st.q || st.choice; $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = '';
+    $('#tutSay').textContent = st.say || st.q || st.choice || (st.rg ? `${st.label}. Red squares are the hands played, half-red ones sometimes.` : ''); $('#tutSay').style.animation = 'none'; void $('#tutSay').offsetWidth; $('#tutSay').style.animation = '';
     $('#tutDots').innerHTML = `<i style="width:${Math.round((TS + 1) / STEPS.length * 100)}%"></i>`;
     $('#tutNext').classList.toggle('hidden', !!(st.hand || st.q || st.choice)); $('#tutNext').textContent = 'NEXT';
     if (st.grid) {
