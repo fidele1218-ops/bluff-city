@@ -323,7 +323,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chair{position:absolute;transform:translateX(-50%);aspect-ratio:1/1.15;border:3px solid #1B1A17;border-bottom:0;border-radius:14px 14px 0 0;background:#8A5A34;box-shadow:inset 0 0 0 5px #A8713F;opacity:.9}
 .chair::after{content:'';position:absolute;left:-14%;right:-14%;bottom:-10px;height:12px;border:3px solid #1B1A17;border-radius:4px;background:#A8713F}
 #barCard .bAsk.sm{font-size:17px;line-height:1.5;min-height:1.5em}#barCard .take{font-size:23px}#barCard .bAsk{font-size:18px}
-#rpBar button{display:none}#rpBar #rpBack,#rpBar #rpFwd{display:block;width:56px;height:40px;font-size:18px;flex:none}#rpBar #rpFwd{order:3}#rpBar span{justify-content:center;order:2}#barStage{cursor:pointer}.pill.ghost{background:transparent;box-shadow:none;margin-bottom:6px}
+#rpBar #rpPlay,#rpBar #rpAgain{display:none}#rpBar{margin:6px 0}#rpBar #rpBack,#rpBar #rpFwd{width:56px;height:44px;font-size:18px}#rpBar #rpFwd{order:3}#rpBar span{justify-content:center}#barStage{cursor:pointer}.pill.ghost{background:transparent;box-shadow:none;margin-bottom:6px}
 
 #mTabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}#mTabs button{padding:6px 12px;border:2.5px solid #1B1A17;border-radius:999px;background:#FFFDF8;font-weight:800;font-size:14px}#mTabs button.on{background:#1B1A17;color:#FFE08A}
 #mWall{display:grid;grid-template-columns:1fr 1fr;gap:22px 12px;padding-top:10px}
