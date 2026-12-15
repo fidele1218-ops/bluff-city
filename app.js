@@ -563,7 +563,7 @@ function drawTable() {
 function drawActs() {
   const st = G.st, { sp } = G.q;
   const PAL = { fold: '#E6E1D6', call: '#BFD7FF', raise: '#FFC9B8', jam: '#FF9B9B' };
-  const box = $('#acts'); box.style.gridTemplateColumns = `repeat(${sp.acts.length === 3 ? 3 : 2},minmax(0,1fr))`;
+  const box = $('#acts'); const na = sp.acts.length; box.style.gridTemplateColumns = `repeat(${na},minmax(0,1fr))`; box.classList.toggle('four', na > 3);   // one row, so the buttons never cover your cards
   box.innerHTML = '';
   sp.acts.forEach((l, k) => {
     const b = document.createElement('button'); b.className = 'act';
