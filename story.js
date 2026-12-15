@@ -949,7 +949,7 @@
       $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= i));
       const cap = $('#rpCap'); if (cap) cap.textContent = sents.slice(0, 1 + Math.floor(i * sents.length / frames.length)).join(' ');
     };
-    const ctrl = () => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">${playing ? '❚❚' : '▶'}</button><button id="rpFwd">▶▶</button><button id="rpAgain">↺</button><span>${frames.map(() => '<i class="dot"></i>').join('')}</span></div>`;
+    const ctrl = () => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">${playing ? '❚❚' : '▶'}</button><button id="rpFwd">▶</button><button id="rpAgain">↺</button><span>${frames.map(() => '<i class="dot"></i>').join('')}</span></div>`;
     const bindCtrl = () => {
       $('#rpBack').onclick = () => { sfx('tap'); stop(); k = Math.max(0, k - 1); show(k); };
       $('#rpFwd').onclick = () => { sfx('tap'); stop(); if (frames[k].ask && !quizzed) return; k = Math.min(frames.length - 1, k + 1); show(k); if (k === frames.length - 1) finish(); };
@@ -985,7 +985,7 @@
   const barFree = () => BAR_ALL || unlocked();
   const sentences = t => (t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t]).map(x => x.trim()).filter(Boolean);
   const beat = txt => 1400 + txt.length * 55;                                    // reading time: typing (~26ms/char) + ~44ms/char to read
-  const talkBar = n => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">❚❚</button><button id="rpFwd">▶▶</button><button id="rpAgain">↺</button><span>${'<i class="dot"></i>'.repeat(n)}</span></div>`;
+  const talkBar = n => `<div id="rpBar"><button id="rpBack">◀</button><button id="rpPlay">❚❚</button><button id="rpFwd">▶</button><button id="rpAgain">↺</button><span>${'<i class="dot"></i>'.repeat(n)}</span></div>`;
   function talk(n, show, dur, done) {                                            // step through n beats: auto-advance, ◀ ▶▶ ↺, pause
     let k = 0, playing = true, timer = 0, ended = false;
     const paint = () => { show(k); $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= k)); };
