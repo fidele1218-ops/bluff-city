@@ -283,7 +283,11 @@ function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', opt(t
 $$('.tog').forEach(t => t.onclick = () => {
   const k = t.dataset.k, v = !opt(k); store.set({ [k]: v }); paintToggles(); sfx('tap');
   if (k === 'music') bgm(); if (k === 'vibe' && v) buzz(20);
+  if (k === 'locks' && !v) devCash();
 });
+// developer mode (Locks off): $10,000 to test with, set again every launch (user 12-16)
+function devCash() { store.set({ cash: 10000 }); paintCash(); }
+if (!opt('locks')) devCash();
 
 // ---------- lobby ----------
 function drawLobby() {
@@ -685,7 +689,7 @@ const showRange = (hideMe) => {
 $('#rangeBtn').onclick = () => showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
-if (!store.get().seen) { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro'; }
+$$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro';   // every launch starts at the title screen (user 12-16)
 $('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
 // prototype cheat: tap any wallet for +100
 $$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
