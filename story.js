@@ -537,27 +537,26 @@
   // a step is { draw: hero, line?, st?, src?, say }; no line = folded to hero
   const FT = p => POS.slice(0, POS.indexOf(p)).map(x => x + ':Fold');        // folded to p
   const OP = (o, h, x = []) => [...FT(o), o + ':Raise 2.5', ...POS.slice(POS.indexOf(o) + 1, POS.indexOf(h)).map(p => p + ':Fold'), ...x];
-  const drawSteps = (intro, list) => [{ say: intro + ' Tap or drag, then CHECK. 80% match passes.' }, ...list];
+  const drawSteps = (intro, list) => [{ say: intro + ' Paint the glowing cells, then CHECK.' }, ...list];
   function paintDraw(st) {
     const sp = findSpot(st.draw, st.line || FT(st.draw), st.st || 100, st.src), on = new Set();
-    $('#tutBody').innerHTML = `<div class="tDraw">${HANDS.map((h, i) => `<i data-i="${i}">${h}</i>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
+    const pl = HANDS.map(h => freqs(sp, h)[0] < 50), nb = i => [i - 13, i + 13, i % 13 ? i - 1 : -1, i % 13 < 12 ? i + 1 : -1].filter(j => j >= 0 && j < 169);
+    // only borderline hands are yours to paint: mixed ones plus the edge of the range (max 18, closest to 50/50 first); the rest is pre-filled and locked
+    const ask = new Set(HANDS.map((h, i) => [i, Math.abs(freqs(sp, h)[0] - 50)]).filter(([i, d]) => d < 40 || nb(i).some(j => pl[j] !== pl[i])).sort((x, y) => x[1] - y[1] || Math.random() - .5).slice(0, 18).map(x => x[0]));
+    $('#tutBody').innerHTML = `<div class="tDraw">${HANDS.map((h, i) => `<i data-i="${i}" class="${ask.has(i) ? 'ask' : pl[i] ? 'on lk' : 'lk'}">${h}</i>`).join('')}</div><div id="tutRes" class="hidden"></div>`;
     const g = $('#tutBody .tDraw'); let mode = null;
     const hit = e => {
       const el = document.elementFromPoint(e.clientX, e.clientY); if (!el || !g.contains(el) || el.dataset.i === undefined || g.classList.contains('done')) return;
-      const i = +el.dataset.i; if (mode === null) mode = !on.has(i); mode ? on.add(i) : on.delete(i); el.classList.toggle('on', mode);
+      const i = +el.dataset.i; if (!ask.has(i)) return; if (mode === null) mode = !on.has(i); mode ? on.add(i) : on.delete(i); el.classList.toggle('on', mode);
     };
     g.onpointerdown = e => { mode = null; hit(e); }; g.onpointermove = e => { if (e.buttons) hit(e); }; g.onpointerup = () => { mode = null; };
     $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = 'CHECK';
     $('#tutNext').onclick = () => {
       $('#tutNext').onclick = nextStep; g.classList.add('done');
-      let ok = 0, all = 0, miss = 0, extra = 0;                         // overlap of painted and solver range, by combos
-      HANDS.forEach((h, i) => {
-        const open = freqs(sp, h)[0] < 50, c = combos(h);
-        if (open || on.has(i)) all += c;
-        if (open && on.has(i)) ok += c; else if (open !== on.has(i)) { open ? miss++ : extra++; g.children[i].classList.add(open ? 'miss' : 'xtra'); }
-      });
-      const acc = all ? ok / all : 0; score[0] += acc; score[1]++;
-      verdict(acc >= 0.8, `${pc(acc)} match. ${miss} missing, ${extra} extra. Solver plays ${100 - sp.tot[0]}%.`);
+      let ok = 0, miss = 0, extra = 0;                                   // graded on the borderline cells only
+      ask.forEach(i => { if (pl[i] === on.has(i)) ok++; else { pl[i] ? miss++ : extra++; g.children[i].classList.add(pl[i] ? 'miss' : 'xtra'); } });
+      const acc = ask.size ? ok / ask.size : 1; score[0] += acc; score[1]++;
+      verdict(acc >= 0.8, `${ok}/${ask.size} right. ${miss} missing, ${extra} extra. Solver plays ${100 - sp.tot[0]}%.`);
     };
   }
   // ---------- chapters ----------

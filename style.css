@@ -389,3 +389,4 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tTags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tTags .tStk{font-size:12px}.tTags .tStk b{font-size:18px}
 .tBars.fl span{grid-template-columns:72px 1fr 36px 0}
 .tActs:has(.act:nth-child(4)){gap:6px}.tActs:has(.act:nth-child(4)) .act{font-size:16px;padding:0 2px}
+.tDraw i.lk{opacity:.55}.tDraw i.ask{box-shadow:inset 0 0 0 2px #1E8C4E;background:#FFFDF8}.tDraw i.ask.on{background:#FF5A36}
