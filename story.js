@@ -331,14 +331,13 @@
   const RS = [
     { ab: 'N_St_Arrive', d: 5, c: [[.2, 'Bluff City. $500 and a lot of nerve.']] },
     { ab: 'N_St_Table', d: 7.6, ask: 2.5,                                  // user 12-16: the regulars say hi, then YOU make the call (7-2 vs Mika's aces)
-      say: [[.3, 40, 362, 'I raise. You fold. Simple.'], [.9, 320, 362, 'I fold 90% of hands. The rest are aces.'], [1.5, 34, 532, 'Uh… which button is call?'], [2.1, 326, 532, 'Ranges, not hands.']], c: [[.2, 'Every regular here had a plan.'], [2.6, 'I called everything. Then I went broke.'], [5, 'Night after night. $500 became $10.']] },
-    { ab: 'N_St_Lamp', d: 12.5, c: [[.3, 'Ten bucks. Not even cab fare.'], [5.2, 'Then someone spoke, under the old lamp.'], [8.4, '"Stop guessing, kid. Learn the ranges."']], fx: 'good' },
-    { ab: 'N_St_Clue', d: 6.2, c: [[.2, "He walked off. His shadow wore a dealer's cap."], [3.4, 'On the ground: a red bow tie.']] },
+      say: [[.3, 40, 362, 'I raise. You fold. Simple.'], [.9, 320, 362, 'I fold 90% of hands. The rest are aces.'], [1.5, 34, 532, 'Uh… which button is call?'], [2.1, 326, 532, 'Ranges, not hands.']], c: [[.2, 'Every regular here had a plan.'], [2.7, 'One hand. Gone.'], [5, 'So I played it again.']] },
+    { ab: 'N_St_Loop', d: 31, loop: 1, c: [[.3, 'Again.'], [6.5, 'Same table. Same hand. A new way to lose.'], [16, 'Even the regulars got bored.'], [24.2, 'Fold. For once, the right play.'], [28.4, 'A small pot. But mine.']] },   // user 12-16 (C): ten tries, the dealer's chart, the first real hand
     { ab: 'N_St_Dawn', d: 6, c: [[.2, 'So I studied. Every single night.'], [2.8, 'One night. Ten bucks. This time, I know.']] }
   ];
   let RV = null;                                                        // { r, cv, i, tm }
   const capSay = t => { const cap = $('#stCap'); cap.textContent = t; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); };
-  function rvStop() { if (!RV) return; rvClear(); RV.tm.forEach(clearTimeout); if (RV.r) RV.r.cleanup(); RV.cv.remove(); RV = null; }
+  function rvStop() { if (!RV) return; rvClear(); RV.tm.forEach(clearTimeout); if (RV.r) RV.r.cleanup(); RV.cv.remove(); $('#story').classList.remove('rv'); RV = null; }
   function rvShow(i) {
     if (!RV) return; if (i >= RS.length) return finish();
     RV.tm.forEach(clearTimeout); RV.tm = []; RV.i = i; RV.ask = 0; rvClear(); if (RV.r) RV.r.cleanup();
@@ -352,10 +351,11 @@
       (s.say || []).forEach(([t, x, y, w]) => t >= from && t < to && RV.tm.push(setTimeout(() => rvSay(x, y, w), (t - from) * 1000)));
       if (to > s.d) RV.tm.push(setTimeout(() => rvShow(i + 1), (s.d - from) * 1000));
     };
+    if (s.loop) rvLoop();
     if (s.ask) { run(0, s.ask); RV.tm.push(setTimeout(() => rvAsk(r, () => run(s.ask, 1e9)), s.ask * 1000)); } else run(0, 1e9);
     sfx(s.fx || 'tap'); if (s.fx) buzz(30);
   }
-  const rvClear = () => $$('#story .stSay, #stAsk').forEach(b => b.parentNode && b.parentNode.removeChild(b));
+  const rvClear = () => $$('#story .stSay, #stAsk, #story .stLp').forEach(b => b.parentNode && b.parentNode.removeChild(b));
   function rvSay(x, y, txt) {                                           // a regular's one-liner, above their head
     const b = document.createElement('div'); b.className = 'stSay'; b.textContent = L(txt); b.style.left = Math.max(8, Math.min(250, x - 60)) + 'px'; b.style.top = (y - 54) + 'px';
     $('#story').append(b); sfx('pop'); setTimeout(() => b.parentNode && b.parentNode.removeChild(b), 1500);
@@ -373,10 +373,36 @@
       setTimeout(() => { rvClear(); if (!RV || RV.r !== r) return; RV.ask = 0; try { r.play(); } catch (e) {} resume(); }, 2200);
     });
   }
+  // C "a two-minute life": hands 2-10 replay the same spot, each lost a new way and faster; then the dealer's chart, then two right plays
+  const LOOP_W = { allin: ['Mika', 316, 330, ['A♥', 'A♣'], 'Aces. Again.'], fold: ['Dex', 318, 500, ['7♣', '2♦'], 'A bluff.'], call: ['Theo', 66, 330, ['9♥', '8♥'], 'River flush.'] };
+  function lpEl(cls, x, y, html) { const e = document.createElement('div'); e.className = 'stLp ' + cls; e.style.left = x + 'px'; e.style.top = y + 'px'; e.innerHTML = html; $('#story').append(e); return e; }
+  const lpCards = cs => `<div class="tCards sm">${cs.map(card).join('')}</div>`;
+  function rvLoop() {
+    const at = (t, f) => RV.tm.push(setTimeout(f, t * 1000)), clr = () => $$('#story .stLp').forEach(e => e.remove());
+    const ACT = ['allin', 'fold', 'call', 'allin', 'call', 'fold', 'allin', 'call', 'fold'], DUR = [3, 2.6, 2.2, 1.8, 1.5, 1.2, 1, .85, .75];
+    let t = .3;
+    ACT.forEach((k, i) => {
+      const d = DUR[i], [who, x, y, cs, tag] = LOOP_W[k];
+      at(t, () => { clr(); lpEl('n', 14, 74, '#' + (i + 2)); lpEl('me', 147, 540, lpCards(['A♠', 'Q♦'])); sfx('flip'); });
+      at(t + d * .3, () => { lpEl('b', 150, 512, L(k === 'allin' ? 'All-in' : k === 'fold' ? 'Fold' : 'Call')); sfx('tap'); });
+      at(t + d * .55, () => { lpEl('v', x - 50, y - 70, lpCards(cs) + `<p>${L(tag)}</p>`); buzz(15); });
+      t += d;
+    });
+    at(t, clr);
+    at(19.3, () => rvSay(240, 300, 'Memorize it already, kid.'));          // the dealer slides the chart (Rive 17.3-19), winks at 19.6
+    at(22, () => { clr(); lpEl('n', 14, 74, '#12'); lpEl('me', 147, 540, lpCards(['A♠', 'Q♦'])); sfx('flip'); });
+    at(22.7, () => lpEl('v', 266, 270, `<p>${L('All-in')}</p>`));
+    at(24, () => { lpEl('b', 150, 512, L('Fold')); sfx('good'); });
+    at(25.6, () => { clr(); lpEl('n', 14, 74, '#13'); lpEl('me', 147, 540, lpCards(['K♠', '9♠'])); sfx('flip'); });
+    at(26.1, () => { lpEl('b', 132, 512, L('Raise 2.5')); sfx('tap'); });
+    [[16, 300], [266, 300], [16, 470], [268, 470]].forEach(([x, y], j) => at(26.7 + j * .18, () => lpEl('v f', x, y, `<p>${L('Fold')}</p>`)));
+    at(27.6, () => { sfx('good'); buzz(30); });
+    at(29.4, clr);
+  }
   function rvStart() {
     const cv = document.createElement('canvas'); cv.id = 'stRv'; $('#stCv').after(cv);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    RV = { r: null, cv, i: 0, tm: [] }; rvShow(0);
+    $('#story').classList.add('rv'); RV = { r: null, cv, i: 0, tm: [] }; rvShow(0);
   }
   // story ranges (UTG open, CO open, book grid) come from the solver data, loaded only when the story plays
   const fillStory = () => RANGE.size || loadData('cash').then(d => {
@@ -900,7 +926,7 @@
     sayTut(pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`);
     if (!REVEAL && Object.keys(p).length >= 8) {                       // the twist: the dealer was the old master all along
       REVEAL = true; store.set({ reveal: 1 });
-      setTimeout(() => { sfx('good'); sayTut('Eight lessons. Time you knew. The old lamp, that night? That was me, kid.'); }, 1600);
+      setTimeout(() => { sfx('good'); sayTut('Eight lessons. Time you knew. That chart I slid you, the first night? I wrote it, forty years ago.'); }, 1600);
     }
     $('#tutBody').innerHTML = `<div class="acDone"><b>${pct}%</b><span>${Math.round(score[0] * 10) / 10} / ${score[1]} correct</span>${reward ? `<em>+$${reward}</em>` : ''}</div>`;
     $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = CH.id === 'table' && firstTime ? "LET'S PLAY" : 'ACADEMY';
