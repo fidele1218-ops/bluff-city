@@ -1234,7 +1234,8 @@
     requestAnimationFrame(loop);
   })();
   window.BC_STORY = { playStory, startTut, openPlace, clearPlace, setMood: m => { SV.M = m; } };
-  if (!store.get().story) playStory(() => { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro'; });
+  playStory(   // every launch starts with the story (user 12-16; tap to skip)
+    () => { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro'; });
   const play = $('#play'), old = play.onclick;
   play.onclick = () => store.get().tut ? old() : startChapter(0);
 })();
