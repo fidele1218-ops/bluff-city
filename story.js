@@ -272,7 +272,6 @@
     } }
   };
   const PFL = ['UTG:Fold', 'HJ:Fold', 'CO:Fold'], STUDY = [new Set(), new Set()];
-  loadData('cash').then(d => { [[[], 0], [PFL, 1]].forEach(([l, j]) => { const s = d.find(x => x.st === 100 && x.type === 'RFI' && x.line.join() === l.join()); if (s) HANDS.forEach((h, i) => { if (s.f.charCodeAt(i * 3) - 48 < 50) STUDY[j].add(h); }); }); }).catch(() => {});
   const master2 = Object.assign({}, OLD[2], { cap: '"You play with hope. They play with ranges."', dur: 4.8 });
   const grid2 = Object.assign({}, OLD[4], { draw: t => OLD[4].draw(Math.min(t, .8)) });
   const SCENES = [NEW.arrive, NEW.calls, NEW.rivals, Object.assign({}, OLD[0], { cap: 'Every night, the same story.' }), NEW.montage, Object.assign({}, OLD[1], { cap: 'Kicked out at closing. Down to nothing.' }), NEW.bench, master2, OLD[3], NEW.study, grid2, NEW.dawn];
@@ -296,7 +295,14 @@
   }
   function next() { if (sc + 1 < SCENES.length) show(sc + 1); else finish(); }
   function finish() { cancelAnimationFrame(raf); store.set({ story: 1 }); const d = done; done = null; d && d(); }
+  // story ranges (UTG open, CO open, book grid) come from the solver data, loaded only when the story plays
+  const fillStory = () => RANGE.size || loadData('cash').then(d => {
+    const rfi = l => d.find(x => x.st === 100 && x.type === 'RFI' && x.line.join() === l.join());
+    [[[], 0], [PFL, 1]].forEach(([l, j]) => { const s = rfi(l); if (s) HANDS.forEach((h, i) => { if (s.f.charCodeAt(i * 3) - 48 < 50) STUDY[j].add(h); }); });
+    STUDY[0].forEach(h => RANGE.add(h));
+  }).catch(() => {});
   function playStory(cb) {
+    fillStory();
     done = cb; const cv = $('#stCv'), dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'story')); current = 'story';
@@ -457,8 +463,6 @@
   }
   portrait();
 
-  // fill the range the book shows from real data (UTG opens at 100bb)
-  loadData('cash').then(d => { const s = d.find(x => x.st === 100 && x.hero === 'UTG' && !x.line.length); if (s) HANDS.forEach(h => { if (freqs(s, h)[0] < 50) RANGE.add(h); }); }).catch(() => {});
 
 
   // ---------- Academy: chapters = teaching cards + curated hands + solver-picked hands + recap ----------
@@ -594,14 +598,14 @@
         { say: 'A few small aces shove too: the ace blocks their aces. That is a bluff with a reason.' }] },
     { id: 'blockers', tab: 1, price: 12, name: 'Blockers', sub: 'A5s, AK and the 4-bet', pick: { type: ['vs_3bet', 'vs_4bet', 'cold_4bet'], st: ALL_ST, h: /^(A[2-5]s|AKo|AKs|AA|KK|AQo|AJo|KQo)$/, min: 70, n: 8 },
       steps: () => [{ say: 'Holding an ace means they hold fewer aces: fewer AA and AK. That is a blocker.' }, { say: 'A5s blocks AA and AK and can still make a straight. The classic 4-bet bluff.' }, { say: 'AQo and KQo look strong, but they are crushed by a 4-bet range. Fold them.' }] },
-    { id: 'd60', tab: 1, price: 10, name: '60bb cash', sub: 'Shorter, 4-bets get heavy', pick: { st: 60, type: ['RFI', 'vs_open', 'vs_3bet', 'vs_4bet'], n: 10 },
+    { id: 'd60', tab: 1, price: 10, name: '60bb cash', sub: 'Shorter stacks, heavier 4-bets', pick: { st: 60, type: ['RFI', 'vs_open', 'vs_3bet', 'vs_4bet'], n: 10 },
       steps: () => [{ say: '60bb. Opens barely change. But a 4-bet now puts a third of your stack in.', depth: 1 }] },
     { id: 'd40', tab: 1, price: 12, name: '40bb: 4-bet = all-in', sub: 'Fewer calls, more shoves', pick: { st: 40, type: ['vs_open', 'vs_3bet', 'vs_4bet'], n: 10 },
       steps: () => [{ say: '40bb. A 4-bet is basically all-in. Flatting 3-bets out of position almost disappears.', depth: 1 }, R('BB', OP('BTN', 'BB'), 40, 0, 'BB vs BTN, 40bb')] },
     { id: 'd20', tab: 1, price: 12, name: '20bb: 3-bet = shove', sub: 'High cards beat suited connectors', pick: { st: 20, type: ['RFI', 'vs_open', 'vs_3bet'], f: s => !shoved(s), n: 10 },
-      steps: () => [{ say: '20bb. A 3-bet would be most of your stack, so the 3-bet is all-in.', depth: 2 }, { say: 'Fold equity and high cards gain. A5s and 76s lose: no stack left to win later.' }, R('SB', FT('SB'), 20, 0, 'SB first in, 20bb')] },
+      steps: () => [{ say: '20bb. A 3-bet would be most of your stack, so the 3-bet is all-in.', depth: 2 }, { say: 'High cards and fold equity gain value. A5s and 76s lose it: there is no stack left to win later.' }, R('SB', FT('SB'), 20, 0, 'SB first in, 20bb')] },
     { id: 'shove20', tab: 1, price: 12, name: 'Facing a shove', sub: '20bb cash, call or fold', pick: { st: 20, f: s => shoved(s) && s.acts.length === 2, n: 8 },
-      steps: () => [{ say: 'They shoved. No more betting: just your equity against their range versus the price.' }, { say: 'Calling needs a better hand than shoving. You cannot make them fold.' }] },
+      steps: () => [{ say: 'They shoved. No more betting: just your equity against their range versus the price.' }, { say: 'Calling needs a better hand than shoving: a call can never make them fold.' }] },
     { id: 'bvb_st', tab: 1, price: 10, name: 'Blind vs blind, every stack', sub: 'SB and BB at 20 to 100bb', pick: { st: ALL_ST, f: s => s.hero === 'SB' && s.type === 'RFI' || s.hero === 'BB' && opener(s) === 'SB' && s.type === 'vs_open', n: 10 },
       steps: () => [{ say: 'Only the blinds left. Ranges are wide on both sides at every stack.' }, { say: 'Shorter stacks: the SB starts to shove, the BB calls less.' }] },
     { id: 'multi', tab: 1, price: 12, name: 'Shove and a caller', sub: 'Two ranges in front', pick: { type: ['vs_3bet_multi', 'vs_4bet_other'], st: ALL_ST, calls: 1, n: 6 },
@@ -612,7 +616,7 @@
     { id: 't_push', tab: 2, price: 6, name: 'Push or fold', sub: '4 to 8bb: shove or fold', pick: { src: 'tourney', type: 'push', n: 10 },
       steps: () => [{ say: 'Under about 12bb: shove or fold. A small raise gives them a cheap re-shove.', depth: 3 }, { say: 'The later your seat, the fewer players can wake up with a hand. Shove wider.' }, R('BTN', FT('BTN'), 8, 'tourney', 'BTN shoves 8bb')] },
     { id: 't_call', tab: 2, price: 8, name: 'Calling a shove', sub: 'Tighter than shoving', pick: { src: 'tourney', type: 'call_push', n: 10 },
-      steps: () => [{ say: 'Calling needs a better hand than shoving. The shover wins when you fold, you never do.' }, R('BB', [...FT('BTN'), 'BTN:All-in 8', 'SB:Fold'], 8, 'tourney', 'BB calls BTN 8bb')] },
+      steps: () => [{ say: 'Calling needs a better hand than shoving. A shove can win when they fold. A call never can.' }, R('BB', [...FT('BTN'), 'BTN:All-in 8', 'SB:Fold'], 8, 'tourney', 'BB calls BTN 8bb')] },
     { id: 't_10', tab: 2, price: 8, name: '10bb', sub: 'Shove, raise or fold', pick: { src: 'tourney', st: 10, type: ['RFI', 'vs_open'], f: s => !limped(s), n: 10 },
       steps: () => [{ say: '10bb with ante. Shoving is the main weapon. A small raise is rare.' }, R('CO', FT('CO'), 10, 'tourney', 'CO plays 10bb')] },
     { id: 't_limp', tab: 2, price: 8, name: 'SB limp', sub: 'Complete for half a blind', pick: { src: 'tourney', type: 'RFI', hero: 'SB', n: 8 },
@@ -624,7 +628,7 @@
     { id: 't_bb', tab: 2, price: 10, name: 'BB defense, ante', sub: 'Great price, defend wide', pick: { src: 'tourney', st: [15, 20, 25, 40], type: 'vs_open', hero: 'BB', f: s => !shoved(s) && !limped(s), n: 8 },
       steps: () => [{ say: 'Blind plus ante already in. A 2.5 open gives you a huge price. Defend much wider than in cash.' }, R('BB', OP('BTN', 'BB'), 25, 'tourney', 'BB vs BTN, 25bb')] },
     { id: 't_reshove', tab: 2, price: 10, name: 'Re-shove', sub: '15 to 25bb over an open', pick: { src: 'tourney', st: [15, 20, 25], type: 'vs_open', f: s => !shoved(s) && !limped(s) && s.hero !== 'BB', n: 8 },
-      steps: () => [{ say: '15-25bb and someone opens. A shove wins their open plus the blinds and ante, no flop needed.' }, { say: 'Hands too good to fold but bad to call with: shove them.' }] },
+      steps: () => [{ say: '15-25bb and someone opens. A shove wins their open plus the blinds and ante, no flop needed.' }, { say: 'Too good to fold, too weak to call? Shove.' }] },
     { id: 't_shove', tab: 2, price: 10, name: 'Open-shove', sub: 'Folded to you at 15-25bb', pick: { src: 'tourney', st: [15, 20, 25], type: 'RFI', f: s => s.hero !== 'BB', n: 8 },
       steps: () => [{ say: 'From about 25bb down, late seats start to shove instead of raise.' }, R('BTN', FT('BTN'), 15, 'tourney', 'BTN plays 15bb')] },
     { id: 't_vsshove', tab: 2, price: 10, name: 'Facing a shove, 15-40bb', sub: 'Call or fold', pick: { src: 'tourney', st: [15, 20, 25, 40], f: s => shoved(s) && s.acts.length === 2 && s.type !== 'vs_squeeze', n: 8 },

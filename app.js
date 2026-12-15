@@ -304,7 +304,7 @@ function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clear
 
 // ---------- table ----------
 const DATA = {};
-const loadData = k => DATA[k] ? Promise.resolve(DATA[k]) : fetch('data/' + k + '.json').then(r => r.json()).then(d => (DATA[k] = d));
+const loadData = k => DATA[k] || (DATA[k] = fetch('data/' + k + '.json').then(r => r.json()).catch(e => { delete DATA[k]; throw e; }));   // one request per file, shared by every caller
 const G = { T: null, spots: [], byKey: {}, rives: [], timers: [], st: null };
 const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
 const kindOf = l => /^Fold/.test(l) ? 'fold' : /^(Call|Check|Limp)/.test(l) ? 'call' : /^All-in/.test(l) ? 'jam' : 'raise';
@@ -566,7 +566,7 @@ function drawActs() {
   box.innerHTML = '';
   sp.acts.forEach((l, k) => {
     const b = document.createElement('button'); b.className = 'act';
-    let [lab, size] = [l.split(' ')[0], l.split(' ')[1] || ''];
+    const w = l.split(' '); let lab = w[0], size = w.length > 1 ? w[w.length - 1] : '';   // 'Call all-in 15' -> Call, 15
     if (lab === 'Call' && size) {
       const add = +(+size - (st.inv[sp.hero] || 0)).toFixed(1);
       const cap = sp.st - (anteFromStack(sp) && sp.hero === 'BB' ? 1 : 0);
@@ -669,4 +669,4 @@ $('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
 // prototype cheat: tap any wallet for +100
 $$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
 paintCash(); $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 3000));   // after first paint, so install doesn't compete with it

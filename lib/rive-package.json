@@ -1,7 +1,7 @@
 {
-  "name": "@rive-app/canvas",
+  "name": "@rive-app/canvas-lite",
   "version": "2.59.0",
-  "description": "Rive web runtime with the canvas renderer. Rive is an agent-native 2D and 3D engine for games, apps, and interactive UI.",
+  "description": "Rive web runtime, lite version, canvas renderer. Rive is an agent-native 2D and 3D engine for games, apps, and interactive UI.",
   "main": "rive.js",
   "homepage": "https://rive.app",
   "repository": {
