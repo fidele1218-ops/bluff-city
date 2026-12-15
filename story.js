@@ -330,25 +330,48 @@
   // ---------- Rive story (cast.riv N_St_* artboards, user 12-16); the canvas SCENES above stay as the fallback ----------
   const RS = [
     { ab: 'N_St_Arrive', d: 5, c: [[.2, 'Bluff City. $500 and a lot of nerve.']] },
-    { ab: 'N_St_Table', d: 7.6, c: [[.2, 'Every regular here had a plan.'], [2.6, 'I called everything. Then I went broke.'], [5, 'Night after night. $500 became $10.']] },
+    { ab: 'N_St_Table', d: 7.6, ask: 2.5,                                  // user 12-16: the regulars say hi, then YOU make the call (7-2 vs Mika's aces)
+      say: [[.3, 40, 362, 'I raise. You fold. Simple.'], [.9, 320, 362, 'I fold 90% of hands. The rest are aces.'], [1.5, 34, 532, 'Uh… which button is call?'], [2.1, 326, 532, 'Ranges, not hands.']], c: [[.2, 'Every regular here had a plan.'], [2.6, 'I called everything. Then I went broke.'], [5, 'Night after night. $500 became $10.']] },
     { ab: 'N_St_Lamp', d: 12.5, c: [[.3, 'Ten bucks. Not even cab fare.'], [5.2, 'Then someone spoke, under the old lamp.'], [8.4, '"Stop guessing, kid. Learn the ranges."']], fx: 'good' },
     { ab: 'N_St_Clue', d: 6.2, c: [[.2, "He walked off. His shadow wore a dealer's cap."], [3.4, 'On the ground: a red bow tie.']] },
     { ab: 'N_St_Dawn', d: 6, c: [[.2, 'So I studied. Every single night.'], [2.8, 'One night. Ten bucks. This time, I know.']] }
   ];
   let RV = null;                                                        // { r, cv, i, tm }
   const capSay = t => { const cap = $('#stCap'); cap.textContent = t; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); };
-  function rvStop() { if (!RV) return; RV.tm.forEach(clearTimeout); if (RV.r) RV.r.cleanup(); RV.cv.remove(); RV = null; }
+  function rvStop() { if (!RV) return; rvClear(); RV.tm.forEach(clearTimeout); if (RV.r) RV.r.cleanup(); RV.cv.remove(); RV = null; }
   function rvShow(i) {
     if (!RV) return; if (i >= RS.length) return finish();
-    RV.tm.forEach(clearTimeout); RV.tm = []; RV.i = i; if (RV.r) RV.r.cleanup();
+    RV.tm.forEach(clearTimeout); RV.tm = []; RV.i = i; RV.ask = 0; rvClear(); if (RV.r) RV.r.cleanup();
     const s = RS[i], cv = RV.cv; cv.style.opacity = 0; $('#stCap').classList.remove('in');
     const r = RV.r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: s.ab, stateMachines: 'Story', autoplay: true, canvas: cv,
       layout: new rive.Layout({ fit: rive.Fit.Cover, alignment: rive.Alignment.Center }),
       onLoad: () => { if (RV && RV.r === r) { r.resizeDrawingSurfaceToCanvas(); cv.style.opacity = 1; } },
       onLoadError: () => { if (RV && RV.r === r) { rvStop(); show(0); } } });
-    s.c.forEach(([t, x]) => RV.tm.push(setTimeout(() => capSay(x), t * 1000)));
-    RV.tm.push(setTimeout(() => rvShow(i + 1), s.d * 1000));
+    const run = (from, to) => {                                          // schedule captions, bubbles and the next scene between two moments of the scene
+      s.c.forEach(([t, x]) => t >= from && t < to && RV.tm.push(setTimeout(() => capSay(x), (t - from) * 1000)));
+      (s.say || []).forEach(([t, x, y, w]) => t >= from && t < to && RV.tm.push(setTimeout(() => rvSay(x, y, w), (t - from) * 1000)));
+      if (to > s.d) RV.tm.push(setTimeout(() => rvShow(i + 1), (s.d - from) * 1000));
+    };
+    if (s.ask) { run(0, s.ask); RV.tm.push(setTimeout(() => rvAsk(r, () => run(s.ask, 1e9)), s.ask * 1000)); } else run(0, 1e9);
     sfx(s.fx || 'tap'); if (s.fx) buzz(30);
+  }
+  const rvClear = () => $$('#story .stSay, #stAsk').forEach(b => b.parentNode && b.parentNode.removeChild(b));
+  function rvSay(x, y, txt) {                                           // a regular's one-liner, above their head
+    const b = document.createElement('div'); b.className = 'stSay'; b.textContent = L(txt); b.style.left = Math.max(8, Math.min(250, x - 60)) + 'px'; b.style.top = (y - 54) + 'px';
+    $('#story').append(b); sfx('pop'); setTimeout(() => b.parentNode && b.parentNode.removeChild(b), 1500);
+  }
+  function rvAsk(r, resume) {                                           // the story stops: Mika shoves, you hold 7-2 offsuit. Call?
+    try { r.pause(); } catch (e) {}
+    rvClear();
+    const o = document.createElement('div'); o.id = 'stAsk';
+    o.innerHTML = `<p>${L('Mika goes all-in.')}</p><div class="stCards"><i>7<b>♦</b></i><i>2<b>♣</b></i></div><button>${L('Call?')}</button>`;
+    $('#story').append(o); RV.ask = 1; sfx('bell'); buzz(20);
+    o.onclick = e => e.stopPropagation();
+    o.querySelector('button').onclick = () => {
+      sfx('flip'); buzz(60);
+      o.innerHTML = `<p>${L('Mika shows')}</p><div class="stCards red"><i>A<b>♠</b></i><i>A<b>♥</b></i></div>`;
+      setTimeout(() => { rvClear(); if (!RV || RV.r !== r) return; RV.ask = 0; try { r.play(); } catch (e) {} resume(); }, 1500);
+    };
   }
   function rvStart() {
     const cv = document.createElement('canvas'); cv.id = 'stRv'; $('#stCv').after(cv);
@@ -370,7 +393,7 @@
     // Rive story when the runtime arrives in time (it loads after first paint); otherwise the canvas story
     Promise.race([riveReady, new Promise(r => setTimeout(r, 2500))]).then(() => { if (done !== cb) return; window.rive && riveBuf ? rvStart() : show(0); });
   }
-  $('#stCv').onclick = () => RV ? rvShow(RV.i + 1) : next();
+  $('#stCv').onclick = () => RV ? (RV.ask || rvShow(RV.i + 1)) : next();
   $('#stSkip').onclick = e => { e.stopPropagation(); finish(); };
 
   // ---------- tutorial ----------

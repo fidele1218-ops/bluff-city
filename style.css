@@ -395,3 +395,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tDraw.done i.ok{box-shadow:inset 0 0 0 2px #1E8C4E}.tDraw.done i.miss{background:#FF5A36;color:#FFFDF8;outline:2px dashed #1B1A17;outline-offset:-2px}.tDraw.done i.xtra{background:#EFE8D6;opacity:1;outline:none;background-image:linear-gradient(45deg,transparent 46%,#D7261E 46% 54%,transparent 54%)}
 .pill.lang{flex:0 0 auto;height:38px;padding:0 16px;font-size:15px;box-shadow:2px 2px 0 #1B1A17}
 html:lang(ko) body{word-break:keep-all}html:lang(ko) #acTabs button{font-size:13px}
+
+.stSay{position:absolute;z-index:4;max-width:150px;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:12px;padding:5px 9px;font-weight:800;font-size:13px;line-height:1.2;color:#1B1A17;box-shadow:2px 2px 0 #1B1A17;animation:sayIn .2s ease-out}
+@keyframes sayIn{from{transform:scale(.6);opacity:0}}
+#stAsk{position:absolute;left:40px;right:40px;top:300px;z-index:5;background:#FFFDF8;border:3px solid #1B1A17;border-radius:18px;box-shadow:4px 4px 0 #1B1A17;padding:14px;text-align:center;color:#1B1A17;animation:sayIn .25s ease-out}
+#stAsk p{margin:0 0 10px;font-weight:800;font-size:17px}
+.stCards{display:flex;justify-content:center;gap:10px;margin-bottom:12px}.stCards i{font-style:normal;width:54px;height:76px;border:2.5px solid #1B1A17;border-radius:8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 26px 'Space Grotesk',sans-serif}.stCards b{font-size:22px}.stCards i:first-child b{color:#D3122F}.stCards.red i b{color:#1B1A17}.stCards.red i:last-child b{color:#D3122F}
+#stAsk button{width:100%;height:52px;border:3px solid #1B1A17;border-radius:14px;background:#FF5A36;color:#fff;font-weight:800;font-size:22px;box-shadow:3px 3px 0 #1B1A17}
