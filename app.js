@@ -440,13 +440,26 @@ function startTable(T) {
 function pickW(list) { let t = 0; for (const [, w] of list) t += w; let x = Math.random() * t; for (const [k, w] of list) if ((x -= w) <= 0) return k; return list[list.length - 1][0]; }
 // how often a hand is dealt: obvious decisions (one action ~100% and far ahead in EV, e.g. AA or 72o) come rarely,
 // close or mixed ones often
+// edge(): how far the hand sits from the edge of the range (hands ranked by best non-fold EV; 0 = the last hand in / first out)
+const EDGE = new Map();
+function edge(sp, h) {
+  let m = EDGE.get(sp);
+  if (!m) {
+    const n = sp.acts.length, live = []; for (let k = 0; k < sp.w.length; k += 2) live.push(sp.w[k]);
+    const best = i => { let b = -1e9; for (let k = 1; k < n; k++) b = Math.max(b, sp.e[i * n + k]); return b; };
+    live.sort((a, b) => best(b) - best(a)); const cut = live.filter(i => sp.f.charCodeAt(i * n) - 48 < 50).length;
+    m = new Map(live.map((i, r) => [i, Math.abs(r - cut)])); EDGE.set(sp, m);
+  }
+  return m.get(h) ?? 99;
+}
 function hard(sp, h) {
   const n = sp.acts.length; let fmax = 0; const e = [];
   for (let k = 0; k < n; k++) { fmax = Math.max(fmax, sp.f.charCodeAt(h * n + k) - 48); e.push(sp.e[h * n + k] / 100); }
-  e.sort((a, b) => b - a); const gap = e[0] - (e[1] ?? e[0]);
-  if (fmax < 85 || gap < 0.15) return 3;          // mixed or near-tie: the spots worth practising
-  if (gap < 0.6) return 1.5;
-  return fmax >= 99 && gap > 2 ? 0.12 : 0.35;      // clear-cut: still shows up now and then
+  e.sort((a, b) => b - a); const gap = e[0] - (e[1] ?? e[0]), d = edge(sp, h);
+  const near = d <= 12 ? 2.5 : d <= 25 ? 1.3 : d <= 45 ? 0.6 : 0.3;   // edge-of-range hands come most (user 12-17: fewer AA / 72o)
+  if (fmax < 85 || gap < 0.15) return 3 * near;   // mixed or near-tie: the spots worth practising
+  if (gap < 0.6) return 1.5 * near;
+  return (fmax >= 99 && gap > 2 ? 0.12 : 0.35) * near;   // clear-cut: still shows up now and then
 }
 function deal() {
   const si = pickW(G.spots.map((s, i) => [i, s.bp])), S = G.spots[si], w = S.w, l = [];

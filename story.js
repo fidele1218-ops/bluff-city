@@ -478,7 +478,19 @@
     let s2 = h.length === 2 || h[2] === 'o' ? SU[(SU.indexOf(s1) + 1 + Math.floor(Math.random() * 3)) % 4] : s1;
     return [h[0] + s1, h[1] + s2];
   }
-  // pick clear (or, for the grid chapter, mixed) decisions from the solver data
+  // pick near-the-edge decisions with a clear answer (or, for the grid chapter, mixed ones) from the solver data
+  // how far a hand sits from the edge of the range in this spot: hands ranked by their best non-fold EV, 0 = right at the edge
+  const EDGE = new Map();
+  function edge(s, hi) {
+    let m = EDGE.get(s);
+    if (!m) {
+      const n = s.acts.length, live = s.w.filter((v, i) => i % 2 === 0 && !(s.x && s.x.includes(v)));
+      const best = i => Math.max(...s.acts.slice(1).map((_, k) => s.e[i * n + k + 1]));
+      const order = live.sort((a, b) => best(b) - best(a)), cut = order.filter(i => s.f.charCodeAt(i * n) - 48 < 50).length;
+      m = new Map(order.map((i, r) => [i, Math.abs(r - cut)])); EDGE.set(s, m);
+    }
+    return m.get(hi) ?? 99;
+  }
   function pickHands(c) {
     const P = c.pick, src = P.src === 'tourney' ? tspots : P.src === 'icm' ? ispots : spots, has = (v, x) => v === undefined || [].concat(v).includes(x), min = P.min || 90;
     const pool = src.filter(s => has(P.st === undefined && !P.src ? 100 : P.st, s.st) && has(P.type, s.type) && has(P.hero, s.hero) && has(P.op, opener(s)) && has(P.la, last(s)) && has(P.sc, s.sc) && (!P.f || P.f(s)) && (P.calls || !s.line.some(x => /:Call/.test(x))));
@@ -490,7 +502,8 @@
       const hi = live[Math.floor(Math.random() * live.length)];
       const h = HANDS[hi], f = s.acts.map((_, k) => s.f.charCodeAt(hi * n + k) - 48), top = Math.max(...f);
       const fold = f[0] === top, want = out.length % 2 === 0;               // alternate fold / play answers (not with a hand filter)
-      if (P.mixed ? top > 75 || top < 40 : top < (tries > 400 ? 75 : min) || (!P.h && tries < 400 && fold === want)) continue;
+      // edge-of-range hands first (the last ~20 hands in or the first ~20 out), with a clear answer (>= 70%). AA and 72o rarely (user 12-17)
+      if (P.mixed ? top > 75 || top < 40 : top < (tries > 400 ? 70 : Math.min(min, 70)) || (!P.h && tries < 400 && fold === want) || (!P.h && tries < 300 && edge(s, hi) > 20)) continue;
       const key = s.st + s.hero + s.line.join() + h; if (used.has(key)) continue;
       let why;
       if (P.odds) {                                                        // only hands where price vs equity gives the solver's answer
