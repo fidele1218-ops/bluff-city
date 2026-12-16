@@ -812,11 +812,8 @@
       steps: () => [{ say: 'Three seconds per hand. No thinking, just knowing. Go!' }] },
     { id: 'blitz_bl', tab: 3, price: 8, name: 'Blitz: blinds', sub: 'SB and BB, 3 seconds', pick: { type: 'vs_open', hero: BL, n: 12, timer: 3 }, steps: () => [{ say: 'Blind defense at speed. Go!' }] },
     { id: 'blitz_pf', tab: 3, price: 8, name: 'Blitz: push/fold', sub: 'Short stacks, 3 seconds', pick: { src: 'tourney', type: ['push', 'call_push'], n: 12, timer: 3 }, steps: () => [{ say: 'Shove, call or fold. Three seconds. Go!' }] },
-    { id: 'stacks', tab: 3, price: 10, name: 'Stack shuffle', sub: 'Cash 20 to 100bb mixed', pick: { st: ALL_ST, type: ['RFI', 'vs_open', 'vs_3bet'], n: 12 }, steps: () => [{ say: 'Every hand a new stack. Check the stack first.' }] },
     { id: 'close', tab: 3, price: 10, name: 'Close calls', sub: 'Mixed hands, both answers count', pick: { st: ALL_ST, n: 10, mixed: 1 }, steps: () => [{ say: 'Only close hands. The solver mixes them, so either main answer counts.' }] },
-    { id: 'tmix', tab: 3, price: 10, name: 'Tourney mix', sub: '4 to 40bb, every spot', pick: { src: 'tourney', calls: 1, n: 15 }, steps: () => [{ say: 'Any stack, any seat. Read the spot, then act.' }] },
     { id: 'hard', tab: 3, price: 12, name: 'Hard mode', sub: '3-bets and 4-bets, 5 seconds', pick: { st: ALL_ST, type: ['vs_3bet', 'vs_4bet', 'cold_4bet'], n: 12, timer: 5 }, steps: () => [{ say: 'Big pots, little time. Go!' }] },
-    { id: 'marathon', tab: 3, price: 15, name: 'Marathon', sub: '25 hands, all cash spots', pick: { st: ALL_ST, calls: 1, n: 25 }, steps: () => [{ say: 'Twenty-five hands. Stay sharp to the end.' }] }
   ];
   const prog = () => store.get().acad || {};
   // one-line story of the action so far, from hero's point of view
