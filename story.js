@@ -382,7 +382,7 @@
     const ACT = ['allin', 'fold', 'call', 'allin', 'call', 'fold', 'allin', 'call', 'fold'], DUR = [3, 2.6, 2.2, 1.8, 1.5, 1.2, 1, .85, .75];
     let t = .3;
     ACT.forEach((k, i) => {
-      const d = DUR[i], [who, x, y, cs, tag] = LOOP_W[k];
+      const d = DUR[i], [, x, y, cs, tag] = LOOP_W[k];
       at(t, () => { clr(); lpEl('n', 14, 74, '#' + (i + 2)); lpEl('me', 147, 540, lpCards(['A♠', 'Q♦'])); sfx('flip'); });
       at(t + d * .3, () => { lpEl('b', 150, 512, L(k === 'allin' ? 'All-in' : k === 'fold' ? 'Fold' : 'Call')); sfx('tap'); });
       at(t + d * .55, () => { lpEl('v', x - 50, y - 70, lpCards(cs) + `<p>${L(tag)}</p>`); buzz(15); });
@@ -908,7 +908,7 @@
       store.set({ cash: r2(cash - c.price), acadOwn: Object.assign({}, own, { [c.id]: 1 }) }); sfx('unlock'); buzz(30); paintCash(); drawAcademy();
     });
   }
-  function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadAll().then(drawAcademy); }
+  function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
   const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
   // generated chapters (tools/app/build_academy.py -> data/academy.json): steps are plain data, picks are declarative
   const addGen = list => { if (CHAPTERS.gen) return; CHAPTERS.gen = 1; list.forEach(c => { const st = c.steps; c.steps = () => st.map(x => Object.assign({}, x)); if (c.pick && c.pick.h) c.pick.h = new RegExp(c.pick.h); CHAPTERS.push(c); }); };
@@ -989,9 +989,9 @@
     circ(0, -6, 10, o.col || '#E6E1D6'); circ(-3.5, -8, 1.4, INK, 0); circ(3.5, -8, 1.4, INK, 0);
     line([[-3, -1], [3, -1 + (o.smile ? -1 : 0)]], 1.6);
     ctx.restore();
-    if (nm) { const L = [].concat(nm), ty = y + s * .55; ctx.font = "800 12px 'Space Grotesk',sans-serif"; const w = Math.min(92, Math.max(...L.map(t => ctx.measureText(t).width)) + 12), h = 4 + L.length * 14;
+    if (nm) { const L = [].concat(nm), ty = y + s * .55; ctx.font = "800 14px 'Space Grotesk',sans-serif"; const w = Math.min(104, Math.max(...L.map(t => ctx.measureText(t).width)) + 12), h = 4 + L.length * 16;
       poly([[x - w / 2, ty], [x + w / 2, ty], [x + w / 2, ty + h], [x - w / 2, ty + h]], GOLD, 2); ctx.fillStyle = INK; ctx.textAlign = 'center';
-      L.forEach((t, i) => { ctx.font = i ? "700 11px 'Space Grotesk',sans-serif" : "800 12px 'Space Grotesk',sans-serif"; let u = t; while (ctx.measureText(u).width > w - 8 && u.length > 3) u = u.slice(0, -2) + '…'; ctx.fillText(u, x, ty + 13 + i * 14); }); }
+      L.forEach((t, i) => { ctx.font = i ? "700 13px 'Space Grotesk',sans-serif" : "800 14px 'Space Grotesk',sans-serif"; let u = t; while (ctx.measureText(u).width > w - 8 && u.length > 3) u = u.slice(0, -2) + '…'; ctx.fillText(u, x, ty + 15 + i * 16); }); }
   }
   function drawBar() {
     if (BS.rv) ctx.clearRect(0, 0, W, 560); else {
@@ -1014,10 +1014,10 @@
         if (p.out) ctx.globalAlpha = 0.45;
         stick(p.x, p.y, 60, [[p.seat, p.name].filter(Boolean).join(' '), fmtC(p.stack)], { lean: p.lean || 0, col: p.col });
         (p.cards || [null, null]).forEach((c, i) => pcard(p.x - 14 + i * 28, p.y + 86, c, p.show && c, 0.8));
-        if (p.bet) { const bx = p.x + (p.x < 195 ? 6 : -6), by = p.y + 108; circ(bx, by, 7, RED, 2); poly([[bx - 24, by + 9], [bx + 24, by + 9], [bx + 24, by + 25], [bx - 24, by + 25]], INK, 0); label(fmtC(p.bet), bx, by + 22, 13, GOLD, 'Space Grotesk'); }
+        if (p.bet) { const bx = p.x + (p.x < 195 ? 6 : -6), by = p.y + 108; circ(bx, by, 7, RED, 2); poly([[bx - 24, by + 9], [bx + 24, by + 9], [bx + 24, by + 25], [bx - 24, by + 25]], INK, 0); label(fmtC(p.bet), bx, by + 22, 15, GOLD, 'Space Grotesk'); }
         ctx.globalAlpha = 1;
       });
-      if (BS.note) label(BS.note, 195, 553, 12, '#BFE3C9', 'Space Grotesk');
+      if (BS.note) label(BS.note, 195, 552, 14, '#BFE3C9', 'Space Grotesk');
     }
     if (BS.mode === 'timeline') {
       line([[30, 430], [360, 430]], 4, GOLD);
@@ -1043,7 +1043,6 @@
   function replayFrames(R) {                                                // v3 scene data: posts + actions carry to/add/stack/pot
     BS.unit = R.unit || '';
     const acts = [].concat(...(R.streets || []).map(st => st.actions || []));
-    const key = p => p.pos + '|' + p.name;
     const busy = R.players.filter(p => p.pos !== '—' && p.name !== 'Dead money').filter(p => p.cards || (R.posts || []).some(q => q.p === p.name && q.kind !== 'ante') || acts.some(a => a.p === p.name && a.a !== 'fold' && a.a !== 'uncalled_returned') || (R.ask && R.ask.p === p.name));
     const P = (busy.length ? busy : R.players).slice(0, 4), n = P.length;
     const pos = n === 1 ? [[195, 336]] : n === 2 ? [[92, 346], [298, 346]] : n === 3 ? [[70, 352], [195, 334], [320, 352]] : [[52, 356], [148, 336], [242, 336], [338, 356]];
