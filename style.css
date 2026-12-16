@@ -221,8 +221,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tDraw{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:100%;touch-action:none;user-select:none;border:3px solid #1B1A17;border-radius:8px;padding:3px;background:#FFFDF8;box-sizing:border-box}
 .tDraw i{font-style:normal;font-size:11px;font-weight:700;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#EFE8D6;border-radius:3px;letter-spacing:-.3px}
 .tDraw i.on{background:#FF5A36;color:#FFFDF8}.tDraw i.miss{outline:2px dashed #D7261E;outline-offset:-2px;background:#FFE08A}.tDraw i.xtra{outline:2px solid #1B1A17;outline-offset:-2px;opacity:.5}
-.tTimer{width:100%;height:8px;border:2px solid #1B1A17;border-radius:5px;overflow:hidden;margin-bottom:4px}.tTimer s{display:block;height:100%;background:#FF5A36;text-decoration:none;animation:tmr linear forwards}
-@keyframes tmr{from{width:100%}to{width:0}}
 /* street home */
 #street{position:absolute;inset:0;width:390px;height:844px;touch-action:none}
 #streetRive,#streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
