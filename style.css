@@ -84,7 +84,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #verdict{font-size:26px;font-weight:800;margin-right:auto}
 .pillS{padding:3px 10px;border-radius:10px;border:2px solid #1B1A17;font-weight:800;font-size:15px}
 .rrow{display:flex;align-items:center;gap:8px;font-size:15px}
-.rrow .lb{width:70px;font-weight:700}.rrow .bar{flex:1;height:14px;border-radius:7px;border:2px solid #1B1A17;background:#F4EFE4;overflow:hidden}
+.rrow .lb{min-width:70px;white-space:nowrap;font-weight:700}.rrow .bar{flex:1;height:14px;border-radius:7px;border:2px solid #1B1A17;background:#F4EFE4;overflow:hidden}
 .rrow .bar div{height:100%}.rrow .pc{width:42px;text-align:right;font-weight:700}.rrow .ev{width:56px;text-align:right}
 .rrow.me .lb::before{content:'▸ '}
 .resBtns{display:flex;gap:10px;margin-top:4px}
@@ -360,7 +360,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fqV{text-align:center;font-family:'Caveat',cursive;font-size:30px;font-weight:700}.fqV.good{color:#1E8C4E}.fqV.mix{color:#B57A00}.fqV.bad{color:#D3122F}
 .fqV span{font-family:inherit;font-size:20px;margin-left:8px}
 .fqSub{text-align:center;font-size:15px;color:#6E695E}
-#fqRes .rrow{display:grid;grid-template-columns:90px 1fr 44px;align-items:center;gap:8px;font-size:16px}
+#fqRes .rrow{display:grid;grid-template-columns:100px 1fr 44px;white-space:nowrap;align-items:center;gap:8px;font-size:16px}
 #fqRes .rrow .bar{height:14px;background:#EDE7DA;border-radius:7px;overflow:hidden;display:block}#fqRes .rrow .bar div{height:100%}
 #fqRes .rrow.me{font-weight:800}
 #fqNext{display:block;margin:6px auto 0}

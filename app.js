@@ -513,7 +513,8 @@ function dealerLine(sp) {
 // speech bubble over a seat
 function chat(g, txt) {
   if (!txt || !g || g.hero) return; const c = $('#chat'); c.textContent = txt;
-  c.style.left = Math.max(70, Math.min(320, g.x)) + 'px'; c.style.top = Math.max(60, g.head - 70) + 'px';
+  const top = g.head < 200;   // the far seat talks from its side, and no bubble rises into the top bar
+  c.style.left = Math.max(70, Math.min(320, top ? g.x + 110 : g.x)) + 'px'; c.style.top = Math.max(165, g.head - 70) + 'px';
   c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); clearTimeout(chat.t); chat.t = setTimeout(() => c.classList.remove('show'), 1900);
 }
 const rival = () => { const r = store.get().rival || {}, top = Object.entries(r).sort((x, y) => y[1] - x[1])[0]; return top && top[1] >= 4 ? top[0] : null; };
