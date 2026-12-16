@@ -115,7 +115,6 @@ function sfx(kind) {
       mix: () => { beep(600 * v, 0, 0.18, 'sine', 0.16); beep(750 * v, 0.1, 0.22, 'sine', 0.16); },
       bad: () => { beep(220 * v, 0, 0.18, 'triangle', 0.14); beep(165 * v, 0.14, 0.32, 'triangle', 0.14); },
       nope: () => beep(200, 0, 0.15, 'square', 0.06),
-      fire: () => { [0, 0.09, 0.18, 0.27].forEach((d, n) => beep([523, 659, 784, 1047][n], d, 0.35, 'square', 0.06)); noise(0.3, 0.5, 6000, 1500, 0.15); },
       coin: () => { beep(1975 * v, 0, 0.08, 'square', 0.05); beep(2637 * v, 0.07, 0.25, 'square', 0.05); },
       buy: () => { noise(0, 0.05, 3000, 2000, 0.3); beep(1568, 0.06, 0.12, 'triangle', 0.15); beep(2093, 0.14, 0.4, 'triangle', 0.15); [0.2, 0.26, 0.32].forEach(d => chip(d, 3600, 0.06)); },
       unlock: () => { noise(0, 0.6, 400, 4000, 0.2); [784, 988, 1175, 1568, 1976].forEach((f, i) => beep(f, 0.15 + i * 0.07, 0.4, 'sine', 0.08)); },
@@ -130,10 +129,9 @@ function sfx(kind) {
 const buzz = p => { if (opt('vibe')) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // ---------- music: one track per screen, 1.2 s crossfades, each track resumes where it left off ----------
 const TRACK = { lobby: 'lobby_neon_lounge', academy: 'academy_study_hall', starter: 'starter_felt_doodles', cash: 'cash_smoke_room', tourney: 'tourney_final_table',
-  alley: 'alley_back_room', hype: 'hype_high_stakes' };
-const music = { el: {}, want: null, hot: false, vol: { hype: 0.45 } };
+  alley: 'alley_back_room' };
+const music = { el: {}, want: null, vol: {} };
 function wantTrack() {
-  if (music.hot && current === 'table') return 'hype';
   return { tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.kind || 'cash' }[current] || 'lobby';
 }
 function trackEl(k) {
@@ -156,7 +154,6 @@ setInterval(() => {   // fade every track toward its target volume
     if (target === 0 && a.volume === 0 && !a.paused) a.pause();
   }
 }, 40);
-function heat(hot) { if (hot === music.hot) return; music.hot = hot; if (hot && music.el.hype) music.el.hype.currentTime = 0; bgm(); }
 function jingle(win) { if (!opt('music')) return; try { const a = new Audio('audio/jingle_' + (win ? 'win' : 'lose') + '.mp3'); a.volume = 0.6; music.duck = 0.25; a.play().catch(() => {}); setTimeout(() => (music.duck = 1), 2600); } catch (e) {} }
 document.addEventListener('pointerdown', () => bgm(), { once: true });
 
@@ -643,12 +640,8 @@ function choose(k) {
   const S = Object.assign({}, sv.stats || {}); S.hands = (S.hands || 0) + 1; if (v !== 'bad') S.good = (S.good || 0) + 1; S.best = Math.max(S.best || 0, st.streak);
   store.set({ cash: coins, [G.WK]: st.wrong.slice(-400), done: (sv.done || 0) + 1, stats: S });
   react(v, loss, f); if (v !== 'mix') later(300, () => fx(v === 'good'));
-  if (st.streak >= 5 && st.streak % 5 === 0) { buzz([90, 50, 90, 50, 200]); later(350, () => sfx('fire')); }
-  heat(st.streak >= 5);
-  $('#fire').classList.toggle('hidden', st.streak < 5); $('#fire').textContent = 'ON FIRE ×' + st.streak;
   if (v === 'bad') { $('#scene').classList.remove('wob'); void $('#scene').offsetWidth; $('#scene').classList.add('wob'); }
   $('#cards').className = 'lift'; prompt('');
-  $('#table').classList.toggle('hot', st.streak >= 5);
   if (gain || fee) later(450, () => {
     const d = document.createElement('div'); d.className = 'floatG'; const net = r2(gain - fee);
     d.textContent = (net < 0 ? '−$' : '+$') + Math.abs(net).toFixed(2); if (net > 0) sfx('coin'); d.style.color = net >= 0 ? '#1E8C4E' : '#D3122F';
@@ -684,7 +677,7 @@ $('#next').onclick = () => {
 $('#again').onclick = () => { sfx('tap'); Object.assign(G.st, { runN: 0, runPts: 0, runCash: 0 }); newHand(); };
 $('#toLobby').onclick = () => { leave(); };
 $('#leave').onclick = () => leave();
-function leave() { G.timers.forEach(clearTimeout); heat(false); $('#table').classList.remove('hot'); go('lobby'); }
+function leave() { G.timers.forEach(clearTimeout); go('lobby'); }
 $('#mute').onclick = () => { const on = !(opt('sfx') || opt('music')); store.set({ sfx: on, music: on }); $('#mute').textContent = on ? '🔊' : '🔇'; bgm(); };
 function paintReview() {}
 const showRange = (hideMe) => {

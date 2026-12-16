@@ -40,7 +40,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tags{position:absolute;top:66px;left:12px;right:12px;display:flex;gap:6px;z-index:20;align-items:center}
 .tag{padding:3px 10px;border-radius:999px;border:2px solid #1B1A17;background:#FFFDF8;font-size:15px;font-weight:800}
 .tag:first-child{background:#C9E8C9}
-.fire{margin-left:auto;padding:3px 10px;border-radius:999px;border:2px solid #1B1A17;background:#FF5A36;color:#FFFDF8;font-weight:800;font-size:15px;animation:glow 1s infinite alternate}
 @keyframes glow{to{box-shadow:0 0 14px #FF5A36}}
 #scene{position:absolute;left:0;top:40px;width:390px;height:600px;overflow:hidden}
 #cam{position:absolute;inset:0;transition:transform .5s ease}
@@ -109,8 +108,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes floatG{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
 .bump{animation:bump .35s}
 @keyframes bump{50%{transform:scale(1.15)}}
-#table.hot #felt path:nth-child(2){stroke:#FF5A36;stroke-width:5}
-#table.hot #scene{filter:drop-shadow(0 0 10px rgba(255,90,54,.35))}
 
 #table{background:#5A1A24}
 #roomBg{position:absolute;left:0;top:-11px;width:390px;height:844px}

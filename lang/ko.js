@@ -5,7 +5,6 @@ I18N.p.push(
 [/^Need (\$[\d.,]+) more$/, "$1 더 필요"],
 [/^Your move, (.+)\.?$/, "$1, 네 차례야."],
 [/^(.+) is thinking…$/, "$1 생각 중…"],
-[/^ON FIRE ×(\d+)$/, "불붙었다 ×$1"],
 [/^PREMIUM (.+)$/, "프리미엄 $1"],
 [/^(\d+)%\. You are learning fast, kid\.$/, "$1%. 빨리 배우는데, 꼬마."],
 [/^(\d+)%\. Not bad\. Come back and beat it\.$/, "$1%. 나쁘지 않아. 다시 와서 깨 봐."],
