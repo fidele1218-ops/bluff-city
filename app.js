@@ -130,21 +130,21 @@ function sfx(kind) {
 const buzz = p => { if (opt('vibe')) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // ---------- music: one track per screen, 1.2 s crossfades, each track resumes where it left off ----------
 const TRACK = { lobby: 'lobby_neon_lounge', academy: 'academy_study_hall', starter: 'starter_felt_doodles', cash: 'cash_smoke_room', tourney: 'tourney_final_table',
-  alley: 'alley_back_room', hype: 'hype_high_stakes', story: 'story_theme' };
-const music = { el: {}, want: null, hot: false, vol: { story: 0.5, hype: 0.45 } };
+  alley: 'alley_back_room', hype: 'hype_high_stakes' };
+const music = { el: {}, want: null, hot: false, vol: { hype: 0.45 } };
 function wantTrack() {
   if (music.hot && current === 'table') return 'hype';
-  return { story: 'story', tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.kind || 'cash' }[current] || 'lobby';
+  return { tut: 'academy', academy: 'academy', table: !G.T ? 'starter' : TRACK[G.T.id] ? G.T.id : G.T.kind || 'cash' }[current] || 'lobby';
 }
 function trackEl(k) {
-  if (!music.el[k]) { const a = new Audio('audio/' + TRACK[k] + '.mp3'); a.loop = k !== 'story'; a.volume = 0; music.el[k] = a; }
+  if (!music.el[k]) { const a = new Audio('audio/' + TRACK[k] + '.mp3'); a.loop = true; a.volume = 0; music.el[k] = a; }
   return music.el[k];
 }
 addEventListener('pointerdown', () => { music.ok = true; bgm(); }, { once: true, capture: true });   // no audio download before the first tap
 function bgm() {
   try {
     const on = opt('music') && music.ok, k = on ? wantTrack() : null;
-    if (k && k !== music.want) { const a = trackEl(k); if (k === 'story') a.currentTime = 0; a.play().catch(() => {}); }
+    if (k && k !== music.want) { const a = trackEl(k); a.play().catch(() => {}); }
     music.want = k;
   } catch (e) {}
 }
@@ -691,8 +691,7 @@ const showRange = (hideMe) => {
 $('#rangeBtn').onclick = () => showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
-$$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'intro')); current = 'intro';   // every launch: the story plays first (Skip), then the WALK IN screen
-$('#enter').onclick = () => { store.set({ seen: 1 }); go('home'); };
+go('home');   // launch straight onto the street (story + WALK IN screen removed, user 12-17)
 // prototype cheat: tap any wallet for +100
 $$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
 paintCash(); $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';

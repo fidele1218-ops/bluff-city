@@ -14,13 +14,6 @@
 </head>
 <body>
 <div id="stage">
-  <!-- INTRO (first launch) -->
-  <section id="story" class="screen hidden">
-    <canvas id="stCv" width="390" height="844"></canvas>
-    <div class="stBar top"></div><div class="stBar bot"></div>
-    <div id="stCap"></div>
-    <button id="stSkip">SKIP ›</button>
-  </section>
   <section id="academy" class="screen hidden paper">
     <div class="topbar"><button class="icon" id="acBack">‹</button><div class="wallet" data-cash></div></div>
     <div class="acTitle">Academy</div>
@@ -33,42 +26,6 @@
     <div id="tutBody"></div>
     <button class="big" id="tutNext">NEXT</button>
   </section>
-  <section id="intro" class="screen hidden">
-<div class="paper" style="width:390px;height:844px;box-sizing:border-box;padding:28px 18px 40px;color:#1B1A17;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
-  <div style="font-family:'Caveat',cursive;font-size:30px;font-weight:700;line-height:1.1;text-align:center;margin-top:30px">One night. Ten bucks.<br>Let's see what you've got.</div>
-
-  <div style="position:relative;height:420px;margin-top:auto">
-    <svg width="354" height="420" viewBox="0 0 354 420" fill="none" stroke="#1B1A17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;inset:0">
-      <path d="M170 380V120h170v260" fill="#FFFDF8"/>
-      <path d="M160 122h190l-12-34H172z" fill="#FF5A36"/>
-      <rect x="196" y="140" width="118" height="44" rx="8" fill="#1B1A17"/>
-      <path d="M186 220h34v34h-34zM290 220h34v34h-34z" fill="#CFE6CF"/>
-      <rect x="226" y="290" width="58" height="90" rx="4" fill="#FFE08A"/>
-      <path d="M0 380h354" stroke-width="3.5"/>
-      <path d="M20 392h40M90 400h30M200 394h60M290 402h40" stroke-width="2" opacity=".4"/>
-      <path d="M30 380v-90M30 290q14 0 18 10" stroke-width="3"/><circle cx="50" cy="304" r="6" fill="#FFE08A"/>
-    </svg>
-    <div class="door" style="position:absolute;left:226px;top:290px;width:29px;height:90px;border:3px solid #1B1A17;border-right:none;background:#FF5A36;box-sizing:border-box;border-radius:4px 0 0 4px"></div>
-    <div class="neon" style="position:absolute;left:196px;top:140px;width:118px;height:44px;display:flex;align-items:center;justify-content:center;font-family:'Caveat',cursive;font-size:32px;font-weight:700;color:#FFE08A;text-shadow:0 0 8px #FF5A36,0 0 16px #FF5A36">CASINO</div>
-    <div class="walker" style="position:absolute;left:20px;top:300px;width:54px;height:80px">
-      <svg class="bob" width="54" height="80" viewBox="0 0 54 66" fill="none" stroke="#1B1A17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="overflow:visible">
-        <circle cx="27" cy="11" r="8.5" fill="#FFE08A"/>
-        <path d="M30 9.5h.1M34 9.5h.1M29 14q3 2 5 0"/>
-        <path d="M27 20v20M27 26l-10 10M27 26l14 4"/>
-        <path class="legA" d="M27 40l0 21"/>
-        <path class="legB" d="M27 40l0 21"/>
-        <g class="bill"><rect x="40" y="25" width="16" height="10" rx="2" fill="#C9E8C9" stroke-width="2"/><path d="M48 27.5v5" stroke-width="1.6"/></g>
-      </svg>
-    </div>
-  </div>
-
-  <div class="rise" style="display:flex;flex-direction:column;gap:14px;margin-top:26px">
-    <div style="align-self:center;padding:6px 16px;border-radius:16px;border:3px solid #1B1A17;background:#C9E8C9;box-shadow:4px 4px 0 #1B1A17;font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700">$10</div>
-    <button id="enter" class="btn" style="height:72px;border-radius:20px;border:3px solid #1B1A17;background:#FF5A36;box-shadow:6px 6px 0 #1B1A17;color:#FFFDF8;font-size:24px;font-weight:800;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-decoration:none">WALK IN</button>
-  </div>
-</div>
-  </section>
-
   <!-- HOME -->
   <section id="home" class="screen">
     <div class="topbar"><div class="wallet" data-cash></div><button class="icon" id="gear">⚙︎</button></div>
