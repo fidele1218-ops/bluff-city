@@ -1009,7 +1009,7 @@
     ctx.save(); ctx.translate(-SV.cam, 0);
     PLACES.forEach((p, i) => { if (Math.abs(i * W - SV.cam) < W * 1.2) { (SV.rv ? p.fg : p.draw)(i * W, dark); if (i) lamp(i * W - 12, dark); } });
     ctx.restore();
-    label('Bluff City', 195, 120, 40, dark ? '#FFE08A' : INK);
+    label('GTO Shark', 195, 120, 40, dark ? '#FFE08A' : INK);
     // hero: stands mid-sidewalk, walks while the street scrolls or toward a door
     const moving = Math.abs(SV.vel) > 0.5 || SV.drag, w = SV.walk;
     if (w) { const t = Math.min(1, (T - w.t0) / 0.7); hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
