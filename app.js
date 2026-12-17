@@ -162,7 +162,9 @@ let riveBuf = null;
 // cast.js carries cast.riv as base64 so the app also runs where .riv files are not served
 // rive.js (760KB) loads after first paint so the page never waits on it
 const riveReady = new Promise(r => { const sc = document.createElement('script'); sc.src = 'lib/rive.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }).then(() => { const s = atob(window.CAST_RIV || ''); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); riveBuf = u.length ? u.buffer : null; });
+const FRUIT = /^(Jun|Theo|Mika|Dex|Rosa)$/;   // the regulars are fruits: Rive F_<name> (Fruit VM think|raise|fold|correct|wrong|reset)
 function makeRive(canvas, artboard, sm, bind) {
+  if (FRUIT.test(artboard)) { artboard = 'F_' + artboard; sm = 'State Machine 1'; bind = true; }
   return riveReady.then(() => new Promise(res => {
     if (!riveBuf || !window.rive) return res(null);
     rive.RuntimeLoader.setWasmUrl('lib/rive.wasm');
@@ -238,7 +240,7 @@ function voice(name, kind) {
   } catch (e) {}
 }
 
-// hero / dealer reactions (Rive N_Hero, N_Dealer: Reaction VM think|correct|wrong|reset), built on first use
+// hero / dealer reactions (Rive F_Hero, F_Dealer: Fruit VM think|correct|wrong|reset), built on first use
 const REACT = {};
 function reactRv(id, ab, trig) {
   const cv = $('#' + id); if (!cv) return;
@@ -641,7 +643,7 @@ function choose(k) {
   const sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
   $('#rows').innerHTML = sp.acts.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l.split(' ')[0]}</span><span class="bar"><div style="width:${f[j]}%;background:${COL[kindOf(l)]}"></div></span><span class="pc">${f[j]}%</span><span class="ev" style="color:${e[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${e[j] === best ? 800 : 500}">${sg(e[j])}</span></div>`).join('');
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
-  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'N_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
+  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
 }
 
 // ---------- flop tables: the same table screen, heads-up on a flop (data + grading in flop.js) ----------
@@ -754,7 +756,7 @@ function chooseFlop(k) {
   $('#rows').innerHTML = n.a.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l}</span><span class="bar"><div style="width:${fr[j]}%;background:${COL[flopKind(l)]}"></div></span><span class="pc">${fr[j]}%</span><span class="ev" style="color:${fr[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${fr[j] === best ? 800 : 500}">${n.f[j]}%</span></div>`).join('') +
     `<div class="rrow rngH"><span class="lb"></span><span style="flex:1"></span><span class="pc">${h}</span><span class="ev">range</span></div>`;
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
-  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'N_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
+  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
 }
 $('#next').onclick = () => {
   sfx('tap'); const st = G.st;
@@ -768,7 +770,7 @@ $('#next').onclick = () => {
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop); $('#runBest').textContent = Math.max(was, pct) + '%';
     if (opened) sfx('unlock');
-    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'N_Dealer', pass ? 'correct' : 'wrong'); return;
+    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'F_Dealer', pass ? 'correct' : 'wrong'); return;
   }
   G.T.flop ? newFlopHand() : newHand();
 };
