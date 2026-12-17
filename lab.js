@@ -240,6 +240,7 @@
     draw();
   }
   async function open(from = 'home', ctx) {
+    if (!isPro()) { if (store.get().labUsed) return showPro('lab'); store.set({ labUsed: 1 }); }   // one free visit, then Pro (user 12-17)
     $('#place .topbar .icon').dataset.go = from;
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place';
     window.BC_STORY && BC_STORY.clearPlace();

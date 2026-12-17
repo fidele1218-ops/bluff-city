@@ -12,7 +12,7 @@ const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs
   return a && t.startsWith('vs ') ? 'vs ' + a.split(':')[0] + ' ' + t.slice(3) : t;
 };
 const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
-const TABLES = [   // Gym > Cash rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
+const TABLES = [   // Casino > Cash rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
   { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
   { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#CFE6CF', data: 'cash', filter: s => s.st === 100 },
   { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet, all-in', mark: '60', felt: '#D9E8C4', data: 'cash', filter: s => s.st === 60 },
@@ -53,9 +53,41 @@ if (store.get().locks === false && store.get().dev === undefined) store.set({ de
 const unlocked = () => store.get().dev === true;
 const togOn = k => k === 'dev' ? store.get().dev === true : opt(k);                                    // settings: Locks off = every table, chapter and talk open
 const r2 = x => Math.round(x * 100) / 100;
-// no money: a table opens after PASS% on a 20-hand run at the table above it; best run per table in store.best
+// best run per table in store.best (a run of PASS% or more counts as a good run)
 const PASS = 80;
 const bestOf = id => (store.get().best || {})[id] || 0;
+
+// ---------- Juice + Pro (user 12-17): every table entry, new lesson and Bar story costs 1 Juice ----------
+// Juice refills 1 an hour up to 10. Pro (monthly / yearly) = unlimited Juice, Range Lab, flop tables. Developer mode acts as Pro.
+const JUICE_MAX = 10, JUICE_MS = 36e5;
+const isPro = () => store.get().pro === true || unlocked();
+function juice() {
+  const sv = store.get(); let n = sv.juice == null ? JUICE_MAX : sv.juice, t = sv.juiceT || Date.now();
+  if (n < JUICE_MAX) { const k = Math.floor((Date.now() - t) / JUICE_MS); if (k > 0) { n = Math.min(JUICE_MAX, n + k); t = n >= JUICE_MAX ? Date.now() : t + k * JUICE_MS; store.set({ juice: n, juiceT: t }); } }
+  return n;
+}
+const nextJuice = () => { const t = store.get().juiceT || Date.now(), m = Math.max(1, Math.ceil((JUICE_MS - (Date.now() - t)) / 6e4)); return m >= 60 ? '1h' : m + 'm'; };
+function spendJuice(ok) {
+  if (isPro()) return ok();
+  const n = juice(); if (n <= 0) { sfx('nope'); buzz([20, 30, 20]); return showPro('juice'); }
+  store.set({ juice: n - 1, juiceT: n >= JUICE_MAX ? Date.now() : store.get().juiceT || Date.now() });
+  paintJuice(); sfx('pop'); ok();
+}
+function paintJuice() {
+  const b = $('#juice'); if (!b) return;
+  const show = ['home', 'lobby', 'academy', 'place'].includes(current);
+  b.classList.toggle('hidden', !show); if (!show) return;
+  if (isPro()) { b.innerHTML = '🧃 <b>∞</b><small>PRO</small>'; return; }
+  const n = juice(); b.innerHTML = `🧃 <b>${n}</b>/${JUICE_MAX}${n < JUICE_MAX ? `<small>+1 in ${nextJuice()}</small>` : ''}`;
+}
+function showPro(why) {
+  const n = juice();
+  $('#proWhy').textContent = { juice: 'Out of Juice. It refills 1 every hour, or go Pro and never wait.', lab: 'Your free visit to the Range Lab is used. Pro keeps it open.', flop: 'Flop tables are part of Pro.' }[why] || 'Train without limits.';
+  $('#proJ').innerHTML = isPro() ? 'Pro is on' : `🧃 ${n}/${JUICE_MAX}${n < JUICE_MAX ? ` · next in ${nextJuice()}` : ''}`;
+  $('#proNote').textContent = 'Juice refills 1 every hour, up to 10.';
+  $('#proSheet').classList.remove('hidden');
+}
+setInterval(paintJuice, 30000);
 function saveBest(id, pct) { const b = Object.assign({}, store.get().best || {}); if (pct > (b[id] || 0)) { b[id] = pct; store.set({ best: b }); return true; } return false; }
 
 // ---------- scale to screen ----------
@@ -275,7 +307,7 @@ addEventListener('popstate', () => {
   if (!$('#settings').classList.contains('hidden')) $('#closeSet').click(); else if (BACK[current]) $(BACK[current]).click();
   armBack();
 });
-{ const mo = new MutationObserver(() => setTimeout(armBack)); $$('.screen').forEach(s => mo.observe(s, { attributes: true, attributeFilter: ['class'] })); }   // screens only
+{ const mo = new MutationObserver(() => setTimeout(() => { armBack(); paintJuice(); })); $$('.screen').forEach(s => mo.observe(s, { attributes: true, attributeFilter: ['class'] })); }   // screens only
 
 // ---------- home ----------
 $('#play').onclick = () => go('lobby');
@@ -298,25 +330,23 @@ $$('.tog').forEach(t => t.onclick = () => {
 
 // ---------- lobby ----------
 function drawLobby() {
-  const sv = store.get(), own = sv.tables || {};
   const box = $('#tables'); box.innerHTML = '';
   const K = window.LOBBY || 'cash'; bgSync();
+  $('#lobbyT').textContent = 'Casino';
   $$('#gymTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === K));
-  let prev = null;                                                       // in order: PASS% at the table above opens the next one
   let row = null;
   TABLES.filter(T => (T.kind || 'cash') === K).forEach(T => {
     if (T.row && T.row !== row) { row = T.row; const h = document.createElement('div'); h.className = 'secT'; h.textContent = row; box.appendChild(h); }
-    const best = bestOf(T.id), open = !T.soon && (!prev || bestOf(prev.id) >= PASS || own[T.id] || best || unlocked()), need = prev;
-    if (!T.soon) prev = T;
+    const best = bestOf(T.id), pro = !!T.flop, open = !T.soon && (!pro || isPro());   // preflop tables all open; flop tables = Pro
     const b = document.createElement('button');
     b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
     b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
-      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? (best ? `<span>Best ${best}%</span>` : "<span>Not played</span>") : `<span>${need.name} ${PASS}%</span>`}</div></div>
+      <div class="ch">${T.soon ? '<span>Soon</span>' : `${best ? `<span>Best ${best}%</span>` : '<span>Not played</span>'}${open ? (isPro() ? '' : '<span class="cost">🧃 1</span>') : '<span class="cost pro">PRO</span>'}`}</div></div>
       ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
     b.onclick = () => {
       if (T.soon) { sfx('nope'); return; }
-      if (open) return startTable(T);
-      sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Score ${PASS}% at ${need.name}`);
+      if (open) return spendJuice(() => startTable(T));
+      sfx('nope'); showPro('flop');
     };
     box.appendChild(b);
   });
@@ -770,16 +800,14 @@ $('#next').onclick = () => {
     sfx(pass ? 'bell' : 'wah'); jingle(pass);
     { const S = Object.assign({}, store.get().stats || {}); S.runs = (S.runs || 0) + 1; S.bestRun = Math.max(S.bestRun || 0, pct); store.set({ stats: S }); }
     $('#score').textContent = pct + '%';
-    const nx = TABLES[TABLES.indexOf(G.T) + 1], opened = pass && was < PASS && nx && !nx.soon && (nx.kind || 'cash') === (G.T.kind || 'cash');
-    const e = $('#earned'); e.textContent = opened ? '🔓 ' + nx.name : pass ? (rec ? 'New best' : 'Pass') : `${PASS}% to pass`;
+    const e = $('#earned'); e.textContent = rec && was ? 'New best' : pass ? 'Great run' : 'Keep training';
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop); $('#runBest').textContent = Math.max(was, pct) + '%';
-    if (opened) sfx('unlock');
     $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'F_Dealer', pass ? 'correct' : 'wrong'); return;
   }
   G.T.flop ? newFlopHand() : newHand();
 };
-$('#again').onclick = () => { sfx('tap'); Object.assign(G.st, { runN: 0, runPts: 0, runLoss: 0 }); G.T.flop ? newFlopHand() : newHand(); };
+$('#again').onclick = () => { sfx('tap'); spendJuice(() => { Object.assign(G.st, { runN: 0, runPts: 0, runLoss: 0 }); G.T.flop ? newFlopHand() : newHand(); }); };   // a new run = a new entry
 $('#toLobby').onclick = () => { leave(); };
 $('#leave').onclick = () => leave();
 function leave() { G.timers.forEach(clearTimeout); go('lobby'); }
@@ -821,10 +849,13 @@ function labLink(p) {
   if (p) Promise.resolve(p).then(c => { if (c && G.st.deal === deal) { b.ctx = c; b.classList.remove('hidden'); } }).catch(() => {});
 }
 $('#labBtn').onclick = () => { sfx('tap'); if ($('#labBtn').ctx) BC_LAB.open('table', $('#labBtn').ctx); };
+$('#juice').onclick = () => { sfx('tap'); showPro(); };
+$('#proClose').onclick = () => { sfx('tap'); $('#proSheet').classList.add('hidden'); };
+$$('#proSheet .proPlans button').forEach(b => b.onclick = () => { sfx('tap'); $('#proNote').textContent = window.Capacitor ? 'Connecting to the store…' : 'Pro is bought in the Fruit Flop app (Play Store / App Store). The web version cannot take payments.'; });
 $('#rangeBtn').onclick = () => G.T.flop ? showFlopRange() : showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
-go('home');   // launch straight onto the street (story + WALK IN screen removed, user 12-17)
+go('home'); paintJuice();   // launch straight onto the street (story + WALK IN screen removed, user 12-17)
 $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 3000));
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });   // a new version took over: reload once to show it   // after first paint, so install doesn't compete with it

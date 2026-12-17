@@ -372,7 +372,6 @@
   const shoved = s => s.line.some(x => /All-in/.test(x)), limped = s => s.line.some(x => /Limp/.test(x));
   const BL = ['SB', 'BB'], ALL_ST = [20, 40, 60, 100];
   const seatOpen = (p, price, name, sub, say) => ({ id: 'o_' + p, name, sub, steps: () => [{ say }, R(p, FT(p), 100, 0, p + ' opens')], pick: { type: 'RFI', hero: p, n: 8 } });
-  const ACAD_ALL = false;  // chapters open in order: finish the one above (developer mode opens all)
   const CHAPTERS = [
     // Basics: cash 100bb
     { id: 'table', name: 'Table & seats', sub: 'Positions, blinds, moves', steps: () => [...B.slice(0, 19), B[35]] },
@@ -542,22 +541,32 @@
     const hands = c.pick.fl ? pickFlop(c.pick) : pickHands(c), recap = hands.splice(Math.max(0, hands.length - 3));
     return [...base, ...hands, { say: 'Recap time. Three more, no hints.', recap: 1 }, ...recap.map(x => Object.assign(x, { say: 'Recap: ' + x.say })), { done: 1, say: '' }];
   }
+  // stepping stones (user 12-17): each tab is one path; the next unfinished chapter is the stone in focus (1 Juice to start),
+  // finished ones replay free, the rest wait. Developer mode / Pro: every stone open.
   function drawAcademy() {
-    const p = prog(), own = store.get().acadOwn || {}, all = unlocked() || ACAD_ALL;
-    const tab = drawAcademy.tab || 0; let num = 0, prev = 1;            // in order: each tab's chapter above must be finished
+    const p = prog(), all = unlocked(), tab = drawAcademy.tab || 0; let num = 0, cur = -1;
     $('#acTabs').innerHTML = TABS.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
     $$('#acTabs button').forEach(b => b.onclick = () => { sfx('tap'); drawAcademy.tab = +b.dataset.t; drawAcademy(); });
-    $('#acList').innerHTML = CHAPTERS.map((c, i) => {
-      if ((c.tab || 0) !== tab) return ''; num++;
-      const r = p[c.id], lock = c.soon || (!c.open && !all && !prev && !r && !own[c.id]); if (!c.open) prev = r != null;
-      const tag = lock ? '🔒' : r != null ? '★ ' + r + '%' : '›';
-      return `<button class="acCh${lock ? ' lock' : ''}${r != null ? ' done' : ''}" data-i="${i}" ${lock ? 'disabled' : ''}><b>${num}</b><span><em>${c.name}</em><small>${c.sub}</small></span><i>${tag}</i></button>`;
-    }).join('');
-    $$('#acList .acCh').forEach(b => b.onclick = () => {
-      const i = +b.dataset.i, c = CHAPTERS[i];
+    const X = [0, 62, 0, -62];
+    $('#acList').innerHTML = `<div class="acPath">${CHAPTERS.map((c, i) => {
+      if ((c.tab || 0) !== tab) return '';
+      const r = p[c.id], done = r != null, st = c.soon ? 'lock' : c.open || done ? 'done' : cur < 0 ? (cur = i, 'cur') : all ? 'open' : 'lock';
+      const x = X[num % 4]; num++;
+      return `<div class="acStep s-${st}" style="--x:${x}px"><button class="acCh${st === 'lock' ? ' lock' : ''}${done ? ' done' : ''}" data-i="${i}" data-s="${st}"><b>${c.open ? '📖' : num}</b><em>${c.name}</em></button>
+        ${st === 'cur' ? `<div class="acCur"><small>${c.sub}</small><button class="pill hot" data-go="${i}">Start${isPro() ? '' : ' · 🧃 1'}</button></div>` : `<div class="acLab">${done && !c.open ? '★ ' + r + '%' : ''}</div>`}</div>`;
+    }).join('')}</div>`;
+    const run = (i, st) => {
+      const c = CHAPTERS[i];
+      if (st === 'lock') { sfx('nope'); buzz([20, 30, 20]); const b = $(`#acList .acCh[data-i="${i}"]`); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       if (c.open) { sfx('tap'); return c.open(); }
+      if (st === 'cur') return spendJuice(() => startChapter(i));
       startChapter(i);
-    });
+    };
+    $$('#acList .acCh').forEach(b => b.onclick = () => run(+b.dataset.i, b.dataset.s));
+    $$('#acList .acCur button').forEach(b => b.onclick = () => run(+b.dataset.go, 'cur'));
+    const f = $('#acList .s-cur') || $$('#acList .acStep').pop();
+    if (f) setTimeout(() => f.scrollIntoView({ block: 'center', behavior: drawAcademy.seen ? 'smooth' : 'auto' }), 30);
+    drawAcademy.seen = 1;
   }
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
   const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
@@ -767,8 +776,6 @@
     show(0); timer = setTimeout(tick, 1500);
     BS.timers.push(timer);
   }
-  const BAR_ALL = false;                                                     // one new story every 24h (developer mode: all open)
-  const barFree = () => BAR_ALL || unlocked();
   const sentences = t => (t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t]).map(x => x.trim()).filter(Boolean);
   const beat = txt => 1400 + txt.length * 55;                                    // reading time: typing (~26ms/char) + ~44ms/char to read
   const talkBar = n => `<div id="rpBar"><button id="rpBack" aria-label="Back">◀</button><button id="rpPlay">❚❚</button><button id="rpFwd" aria-label="Next">▶</button><button id="rpAgain">↺</button><span>${'<i class="dot"></i>'.repeat(n)}</span></div>`;
@@ -785,12 +792,11 @@
     $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
     paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
   }
-  // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first
+  // one story per Juice, unseen first
   const BAR_KF = { review: x => !!x.replay, hand: x => x.kind === 'hand' && !x.replay, spot: x => x.kind === 'spot' && !x.replay, tip: x => x.kind === 'tip' };
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
-    const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
-    if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
+    const sv = store.get(), box = $('#barCard'); if (!box) return;
     // no kind menu (user 12-16): one shelf after another, hand replays first, then famous hands, spots, tips
     const seen = sv.barSeen || [], tiers = Object.values(BAR_KF).map(f => B.cards.filter(f)), HR = tiers.find(t => t.some(c => !seen.includes(c.id))) || tiers[0];
     const pool = HR.filter(c => !seen.includes(c.id)), all = pool.length ? pool : HR;
@@ -801,10 +807,10 @@
     const head = `<div class="bHead k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b></div>`;
     const panel = (html, bind) => { box.innerHTML = head + html; bind && bind(box); };
     const close = () => {
-      store.set(Object.assign({ barSeen: seen.includes(c.id) ? seen : seen.concat(c.id) }, free ? {} : { barLeft: 0, barNext: Date.now() + 864e5 }));
+      store.set({ barSeen: seen.includes(c.id) ? seen : seen.concat(c.id) });
       if (!c.replay) box.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${c.text}</div>`);
-      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(HR.length, HR.filter(x => seen.includes(x.id)).length + 1)}/${HR.length}` : 'Last call'}</button>`);
-      $('#barNext').onclick = () => { sfx('tap'); nextBarCard(B, names); };
+      box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">Another story${isPro() ? '' : ' · 🧃 1'}</button>`);
+      $('#barNext').onclick = () => spendJuice(() => nextBarCard(B, names));   // each story costs 1 Juice (user 12-17)
       if ($('#barAgain')) $('#barAgain').onclick = () => $('#rpAgain') && $('#rpAgain').click();
     };
     const bx = seat ? (seat.offsetLeft + seat.offsetWidth / 2) * W / $('#barStage').clientWidth : 195;
@@ -860,14 +866,6 @@
       });
     } else if (kind === 'bar') {
       title.textContent = 'The Bar';
-      const sv = store.get(), wait = (sv.barNext || 0) - Date.now();
-      if (!barFree() && wait > 0) {
-        const hrs = Math.ceil(wait / 36e5);
-        body.innerHTML = `<div class="tSay">Last call already. Come back in ${hrs > 1 ? hrs + ' hours' : 'an hour'}, kid.</div><div class="secT">What you heard here</div><div id="barNotes"></div>`;
-        const seen = sv.barSeen || []; loadData('bar').then(B => { $('#barNotes').innerHTML = B.cards.filter(x => seen.includes(x.id)).reverse().map(cardHTML).join(''); });
-        return;
-      }
-      if (!barFree()) store.set({ barLeft: 1 });
       const names = Object.keys(LINES).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));   // who's in tonight
       title.textContent = '';
       body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${nick(n)}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
@@ -953,13 +951,13 @@
   }
   const FG = {                                                          // what the Rive street can't draw: lettering, emoji and glows
     academy: ox => label('ACADEMY', ox + 195, 296, 28, INK, 'Space Grotesk'),
-    gym: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('GYM', ox + 195, 312, 56, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['CASH', 'TOURNAMENT'].forEach((s, i) => label(s, ox + 117 + i * 156, 505, 15, PAPER, 'Space Grotesk')); },
+    casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['CASH', 'TOURNAMENT'].forEach((s, i) => label(s, ox + 117 + i * 156, 505, 15, PAPER, 'Space Grotesk')); },
     museum: (ox, lit) => museum(ox, lit),
     lab: (ox, lit) => { lab(ox, lit); ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 10; label('RANGE LAB', ox + 195, 300, 32, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
     bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
   };
   // where each place sits on the Rive 'Street' artboard (p.rv screens in): it still has the old first building and the
-  // Tourney Hall at 3, which the Gym replaced, so the camera skips over it between the Gym and the Bar
+  // Tourney Hall at 3, which the Casino replaced, so the camera skips over it between the Casino and the Bar
   function riveCam(cam) {
     const i = Math.max(0, Math.min(PLACES.length - 1, Math.floor(cam / W))), d = cam - i * W, a = PLACES[i].rv, b = (PLACES[i + 1] || {}).rv;
     return (b && d > 0 ? a + (b - a) * d / W : a + d / W) * W;
@@ -972,9 +970,11 @@
     ctx.save(); ctx.translate(-SV.cam * 0.3 % 420, 0); ctx.globalAlpha = .55; for (let r = 0; r < 2; r++) { ctx.translate(r * 420, 0); skyline(600, dark ? '#1E2240' : '#8FA3B8'); } ctx.restore();
     ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
-    if (SV.rv) { SV.rv.night.value !== dark && (SV.rv.night.value = dark); { const rc = riveCam(SV.cam); SV.rv.cam.value !== rc && (SV.rv.cam.value = rc); } ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }   // buildings come from Rive; text, lamps and the hero go on the layer above
+    const vil = SV.fg && window.BC_VILLAGE;                              // fruit village (village.js): buildings are DOM, text and rain go on the layer above
+    if (vil) { vil.tick(SV.cam, dark); ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
+    else if (SV.rv) { SV.rv.night.value !== dark && (SV.rv.night.value = dark); { const rc = riveCam(SV.cam); SV.rv.cam.value !== rc && (SV.rv.cam.value = rc); } ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }   // buildings come from Rive; text, lamps and the hero go on the layer above
     ctx.save(); ctx.translate(-SV.cam, 0);
-    PLACES.forEach((p, i) => { if (Math.abs(i * W - SV.cam) < W * 1.2) { (SV.rv ? p.fg : p.draw)(i * W, dark); if (i) lamp(i * W - 12, dark); } });
+    if (!vil) PLACES.forEach((p, i) => { if (Math.abs(i * W - SV.cam) < W * 1.2) { (SV.rv ? p.fg : p.draw)(i * W, dark); if (i) lamp(i * W - 12, dark); } });
     ctx.restore();
     label('Fruit Flop', 195, 120, 40, dark ? '#FFE08A' : INK);
     // hero: stands mid-sidewalk, walks while the street scrolls or toward a door
@@ -982,15 +982,15 @@
     // the fruit hero (Rive F_Hero) is its own canvas under the text layer; the stick figure is the fallback when Rive is missing
     const fruit = (t, walk) => { const ph = walk ? T * (w ? 10 : 8) : 0, bob = walk ? Math.abs(Math.sin(ph)) * 5 : 0;
       SV.hero.style.transform = `translateY(${lerp(560, 520, t) - 560 - bob}px) scale(${lerp(1, 78 / 110, t)}) rotate(${walk ? Math.sin(ph) * 4 : 0}deg)`;
-      SV.hero.style.opacity = SV.rv ? 1 : 1 - t; };
+      SV.hero.style.opacity = SV.rv || vil ? 1 : 1 - t; };
     if (w) { const t = Math.min(1, (T - w.t0) / 0.7); SV.hero ? fruit(t, 1) : hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
     else SV.hero ? fruit(0, moving) : hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
     if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
   }
   const PLACES = [
     { name: 'Academy', ri: 'academy', rv: 1, ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
-    { name: 'Gym', ri: 'casino', ic: '🏋️', rv: 2, draw: (ox, lit) => { casino(ox, lit); FG.gym(ox); }, fg: FG.gym, go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables (user 12-17)
-    { name: 'The Bar', ri: 'bar', rv: 4, ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
+    { name: 'Casino', ri: 'casino', ic: '🎰', rv: 2, draw: (ox, lit) => { casino(ox, lit); FG.casino(ox); }, fg: FG.casino, go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables inside (user 12-17)
+    { name: 'The Bar', ri: 'bar', rv: 4, ic: '🍺', draw: bar, fg: FG.bar, go: () => spendJuice(() => openPlace('bar')) },
     { name: 'Museum', ri: 'museum', rv: 5, ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') },
     { name: 'Range Lab', short: 'Lab', ic: '🧪', rv: 6, draw: (ox, lit) => FG.lab(ox, lit), fg: FG.lab, go: () => window.BC_LAB && BC_LAB.open() }
   ];
@@ -1004,7 +1004,8 @@
     const cv = $('#street'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
     const c = cv.getContext('2d'); let last = 0;
     const rc = $('#streetRive'), fc = $('#streetFg');                 // Rive buildings sit between the sky canvas and the foreground canvas
-    if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
+    if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
+    else if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
       makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
         if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
     const hc = $('#streetHero');
@@ -1031,7 +1032,7 @@
         if (now % 60000 < 20) SV.M = mood();
         c.setTransform(dpr, 0, 0, dpr, 0, 0); drawStreet();
         if (SV.heroR && SV.heroOff) { SV.heroOff = 0; SV.heroR.play(); }
-      } else { last = now; if (SV.heroR && !SV.heroOff) { SV.heroOff = 1; SV.heroR.pause(); } }
+      } else { last = now; window.BC_VILLAGE && BC_VILLAGE.pause(); if (SV.heroR && !SV.heroOff) { SV.heroOff = 1; SV.heroR.pause(); } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
