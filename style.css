@@ -131,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tutSkip{background:none;border:none;font-weight:700;color:#6E695E;font-size:16px}
 .tMaster{display:flex;align-items:flex-end;gap:6px;margin-top:10px}
 #tutFig{width:92px;height:110px;flex:none}
-.tBubble{position:relative;flex:1;background:#FFFDF8;border:3px solid #1B1A17;border-radius:18px;padding:12px 14px;font-family:'Caveat',cursive;font-size:23px;font-weight:700;line-height:1.15;box-shadow:4px 4px 0 #1B1A17;margin-bottom:30px;animation:pop .3s ease}
+.tBubble{position:relative;flex:1;background:#FFFDF8;border:3px solid #1B1A17;border-radius:18px;padding:12px 14px;font-family:'Space Grotesk',system-ui,sans-serif;font-size:19px;font-weight:500;line-height:1.35;box-shadow:4px 4px 0 #1B1A17;margin-bottom:30px;animation:pop .3s ease}
 .tBubble:before{content:'';position:absolute;left:-14px;bottom:14px;border:8px solid transparent;border-right:12px solid #1B1A17}
 @keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
 #tutBody{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:6px}
@@ -148,10 +148,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tActs .act:disabled{opacity:.45}.tActs .act.ans{opacity:1;outline:4px solid #1E8C4E;outline-offset:3px}.tActs .act.miss{opacity:1;outline:4px dashed #D7261E;outline-offset:3px}
 #tutRes{width:100%;text-align:center}
 .tVerdict{font-family:'Caveat',cursive;font-size:34px;font-weight:700}.tVerdict.g{color:#1E8C4E}.tVerdict.b{color:#D7261E}
-.tBubble.long{font-size:19px;line-height:1.18}#tutFig{cursor:pointer}
-.tBars{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:700}
+.tBubble.long{font-size:18px;line-height:1.35}#tutFig{cursor:pointer}
+.tBars{display:flex;flex-direction:column;gap:6px;font-size:17px;font-weight:700}
 .tBars span{display:grid;grid-template-columns:64px 1fr 44px 54px;align-items:center;gap:6px}.tBars em{font-style:normal;text-align:left}
-.tBars b{text-align:right;font-variant-numeric:tabular-nums}.tBars small{text-align:right;color:#6E695E;font-size:13px}.tBars s{display:block;height:12px;border-radius:5px;background:#FF5A36;text-decoration:none}
+.tBars b{text-align:right;font-variant-numeric:tabular-nums}.tBars small{text-align:right;color:#6E695E;font-size:14px}.tBars s{display:block;height:12px;border-radius:5px;background:#FF5A36;text-decoration:none}
 .tGrids{display:flex;gap:10px;margin-top:6px}
 .tGrid b{display:block;text-align:center;font-size:16px;margin-bottom:4px}
 .tGrid div{display:grid;grid-template-columns:repeat(13,12px);gap:1px;border:3px solid #1B1A17;padding:2px;background:#FFFDF8;border-radius:6px}
@@ -313,23 +313,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mFr .mL{flex:1;min-width:0}.mFr b{font-size:17px;min-height:0}.mFr strong{font-size:38px;margin:0}
 .mFr .mc{min-width:24px;height:32px;font-size:15px}
 #mWall .mFr{background:radial-gradient(ellipse at 50% -20%,#FFFFFF 0,#FFFDF8 55%,#F1EADB 100%)}
-#fq{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
-.fqTop{display:flex;gap:6px;justify-content:center}
-.fqLine{text-align:center;font-size:16px;line-height:1.45}
-.fqFelt{background:#CFE6CF;border:3px solid #1B1A17;border-radius:60px;padding:18px 0;box-shadow:inset 0 0 0 8px #B98A5A}
-.fqBoard,.fqHand{display:flex;gap:8px;justify-content:center}
-.fc{font-style:normal;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:74px;border:3px solid #1B1A17;border-radius:9px;background:#FFFDF8;font-weight:800;font-size:24px;line-height:1;box-shadow:2px 2px 0 rgba(27,26,23,.25)}
-.fc b{font-size:22px}.fc.r{color:#D3122F}.fc.fcB{width:70px;height:96px;font-size:32px}.fc.fcB b{font-size:28px}
-.fqYou{text-align:center;font-size:15px}
-.fqActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
-.fqA{height:52px;font-size:17px}.fqA.me{outline:4px solid #1B1A17}.fqA:disabled{opacity:.75}
-.fqV{text-align:center;font-family:'Caveat',cursive;font-size:30px;font-weight:700}.fqV.good{color:#1E8C4E}.fqV.mix{color:#B57A00}.fqV.bad{color:#D3122F}
-.fqV span{font-family:inherit;font-size:20px;margin-left:8px}
-.fqSub{text-align:center;font-size:15px;color:#6E695E}
-#fqRes .rrow{display:grid;grid-template-columns:100px 1fr 44px;white-space:nowrap;align-items:center;gap:8px;font-size:16px}
-#fqRes .rrow .bar{height:14px;background:#EDE7DA;border-radius:7px;overflow:hidden;display:block}#fqRes .rrow .bar div{height:100%}
-#fqRes .rrow.me{font-weight:800}
-#fqNext{display:block;margin:6px auto 0}
 /* bottom nav: Rive icons */
 #streetNav{left:8px;right:8px;bottom:12px;gap:2px!important;background:#24222A;border:2.5px solid #1B1A17;border-radius:18px;padding:4px 4px 2px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 #streetNav button{flex:1;height:auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;display:flex;flex-direction:column;align-items:center;color:#C9C2B4;font-size:12px!important}
@@ -365,3 +348,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stLp.b{background:#FF5A36;color:#fff;border:2.5px solid #1B1A17;border-radius:10px;padding:2px 10px;font-weight:800;font-size:16px;box-shadow:2px 2px 0 #1B1A17;white-space:nowrap}
 .stLp.v{text-align:center}.stLp.v p{margin:3px 0 0;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:10px;padding:2px 8px;font-weight:800;font-size:15px;color:#1B1A17;white-space:nowrap}
 .stLp.f p{background:#E6E1D6}
+
+/* flop tables: board on the felt, pot below it */
+#board{position:absolute;left:0;right:0;top:336px;display:flex;justify-content:center;gap:6px;z-index:3}
+.bcard{width:44px;height:60px;border:2.5px solid #1B1A17;border-radius:8px;background:#FFFDF8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1;box-shadow:2px 2px 0 #1B1A17;animation:bflip .35s ease-out both}
+.bcard b{font-size:21px}.bcard i{font-style:normal;font-size:18px}.bcard.r{color:#D3122F}
+@keyframes bflip{0%{opacity:0;transform:translateY(-30px) rotateY(90deg)}100%{opacity:1;transform:none}}
+.flopT #pot{top:400px}
+.rrow.rngH{font-size:12px;color:#6E695E;font-weight:600}.rrow.rngH span{text-align:right}
