@@ -459,9 +459,11 @@ function hard(sp, h) {
   for (let k = 0; k < n; k++) { fmax = Math.max(fmax, sp.f.charCodeAt(h * n + k) - 48); e.push(sp.e[h * n + k] / 100); }
   e.sort((a, b) => b - a); const gap = e[0] - (e[1] ?? e[0]), d = edge(sp, h);
   const near = d <= 12 ? 2.5 : d <= 25 ? 1.3 : d <= 45 ? 0.6 : 0.3;   // edge-of-range hands come most (user 12-17: fewer AA / 72o)
-  if (fmax < 85 || gap < 0.15) return 3 * near;   // mixed or near-tie: the spots worth practising
-  if (gap < 0.6) return 1.5 * near;
-  return (fmax >= 99 && gap > 2 ? 0.12 : 0.35) * near;   // clear-cut: still shows up now and then
+  // frequency first: a hand the solver plays 100% one way is easy even when the EV gap is small
+  if (fmax < 85) return 4 * near;                 // mixed: the spots worth practising
+  if (fmax < 95) return 2 * near;
+  if (gap < 0.05) return 1 * near;                // pure but a near-tie
+  return 0.1 * near;                              // clear-cut: still shows up now and then
 }
 function deal() {
   const si = pickW(G.spots.map((s, i) => [i, s.bp])), S = G.spots[si], w = S.w, l = [];
