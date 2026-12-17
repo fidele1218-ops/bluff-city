@@ -33,7 +33,7 @@
   // one question for table T: spot, board, node, hand class, its concrete cards and the solver's mix
   async function pickQ(T) {
     const idx = await loadData('flop/index');
-    const names = Object.keys(idx).filter(k => T.st.includes(idx[k].st));
+    const names = Object.keys(idx).filter(k => (T.st || []).includes(idx[k].st));
     for (let tries = 0; tries < 20; tries++) {
       const sp = await loadData('flop/' + pick(names)), opts = [];
       for (const [b, nodes] of Object.entries(sp.boards))

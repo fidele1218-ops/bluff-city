@@ -601,7 +601,6 @@
 
   // ---------- street places: The Bar, Range book ----------
   const KIND = { hand: 'Famous hand', tip: 'Pro tip', spot: 'Key spot' };
-  const cardHTML = c => `<div class="barCard k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b><p>${c.text}</p>${c.take ? `<p class="take">${c.take}</p>` : ''}</div>`;
   // ---------- The Bar: every story is staged (replayed hands and dialogue) ----------
   // stage = canvas 390x560 over the Rive room N_Bar (wall, shelves, neon, bartender, counter, felt table); fallback draws the room itself.
   // old 390x380: back wall, shelves, neon, bartender, a small felt table in front; regulars sit on DOM Rive canvases at the counter
@@ -893,75 +892,6 @@
     return { t, rain: (k * 2654435761 % 1000) / 1000 < 0.25 };
   }
   const SV = { cam: W, vel: 0, drag: null, idx: 1, walk: null, M: mood() };
-  function windowGlow(x, y, w, h, lit) { poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], lit ? '#FFE08A' : '#9FB6C8', 2.5); line([[x + w / 2, y], [x + w / 2, y + h]], 2); }
-  function sign(txt, x, y, w, fill, col, size = 30) { poly([[x - w / 2, y - 24], [x + w / 2, y - 24], [x + w / 2, y + 16], [x - w / 2, y + 16]], fill, 3); label(txt, x, y + 6, size, col, 'Space Grotesk'); }
-  function academy(ox, lit) {
-    poly([[ox + 30, 300], [ox + 195, 200], [ox + 360, 300]], '#B9533A', 3);                    // roof
-    poly([[ox + 45, 300], [ox + 345, 300], [ox + 345, 640], [ox + 45, 640]], '#E8D5B0', 3);
-    for (let i = 0; i < 4; i++) line([[ox + 80 + i * 77, 310], [ox + 80 + i * 77, 630]], 2, '#C9B48E');   // columns
-    sign('ACADEMY', ox + 195, 290, 210, PAPER, INK, 28);
-    windowGlow(ox + 70, 350, 70, 80, lit); windowGlow(ox + 250, 350, 70, 80, lit);
-    master(ox + 262, 352, 70, {});                                                          // the master watches from a window
-    poly([[ox + 160, 640], [ox + 160, 520], [ox + 195, 495], [ox + 230, 520], [ox + 230, 640]], '#7A4A2A', 3);   // door
-    circ(ox + 218, 580, 3, GOLD, 1.5);
-    const b = Math.sin(T * 2) * 3; poly([[ox + 170, 465 + b], [ox + 195, 472 + b], [ox + 220, 465 + b], [ox + 220, 448 + b], [ox + 195, 455 + b], [ox + 170, 448 + b]], PAPER, 2.5);   // book
-  }
-  function casino(ox, lit) {
-    poly([[ox + 35, 230], [ox + 355, 230], [ox + 355, 640], [ox + 35, 640]], '#2B1A1F', 3);
-    poly([[ox + 55, 250], [ox + 335, 250], [ox + 335, 340], [ox + 55, 340]], '#1B1A17', 3);   // marquee
-    for (let i = 0; i < 15; i++) { const on = Math.floor(T * 6 + i) % 3 !== 0; circ(ox + 64 + i * 19, 258, 3.2, on ? GOLD : '#6B5A2A', 0); circ(ox + 64 + i * 19, 332, 3.2, on ? GOLD : '#6B5A2A', 0); }
-    ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore();
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) windowGlow(ox + 62 + c * 72, 370 + r * 70, 46, 46, lit || (r + c) % 2 === 0);
-    poly([[ox + 140, 640], [ox + 140, 520], [ox + 250, 520], [ox + 250, 640]], GOLD, 3); line([[ox + 195, 520], [ox + 195, 640]], 3);
-    poly([[ox + 130, 640], [ox + 260, 640], [ox + 290, 700], [ox + 100, 700]], '#C8322A', 0);   // red carpet
-  }
-  function museum(ox, lit) {                                            // white stone, columns, a framed card on the banner
-    poly([[ox + 20, 600], [ox + 370, 600], [ox + 370, 640], [ox + 20, 640]], '#D8D2C4', 3);
-    poly([[ox + 40, 300], [ox + 350, 300], [ox + 350, 600], [ox + 40, 600]], '#F2EEE4', 3);
-    poly([[ox + 26, 300], [ox + 195, 205], [ox + 364, 300]], '#E6E0D2', 3);
-    sign('MUSEUM', ox + 195, 330, 200, '#F2EEE4', INK, 30);
-    for (let i = 0; i < 5; i++) { const x = ox + 62 + i * 64; poly([[x, 360], [x + 22, 360], [x + 22, 590], [x, 590]], '#FFFDF8', 2.5); line([[x - 4, 360], [x + 26, 360]], 4); line([[x - 4, 590], [x + 26, 590]], 4); }
-    poly([[ox + 165, 600], [ox + 165, 470], [ox + 225, 470], [ox + 225, 600]], lit ? '#FFD98A' : '#6B4A2B', 3);
-    poly([[ox + 168, 230], [ox + 222, 230], [ox + 222, 284], [ox + 168, 284]], '#8A5A2B', 3); poly([[ox + 176, 238], [ox + 214, 238], [ox + 214, 276], [ox + 176, 276]], PAPER, 2);
-    label('11.8%', ox + 195, 262, 12, RED, 'Space Grotesk');
-  }
-  function bar(ox, lit) {
-    poly([[ox + 45, 280], [ox + 345, 280], [ox + 345, 640], [ox + 45, 640]], '#7A4A2A', 3);
-    for (let i = 0; i < 9; i++) line([[ox + 45, 300 + i * 38], [ox + 345, 300 + i * 38]], 1.5, '#5E3820');
-    ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore();
-    poly([[ox + 70, 380], [ox + 320, 380], [ox + 320, 500], [ox + 70, 500]], lit ? '#FFD98A' : '#E8C98A', 3);
-    for (let i = 0; i < 4; i++) { const x = ox + 100 + i * 60, bob = Math.sin(T * 2 + i * 1.7) * 3; circ(x, 440 + bob, 13, '#2B1A1F', 0); poly([[x - 16, 500], [x - 12, 456 + bob], [x + 12, 456 + bob], [x + 16, 500]], '#2B1A1F', 0); }
-    poly([[ox + 160, 640], [ox + 160, 530], [ox + 230, 530], [ox + 230, 640]], '#3E2412', 3);
-    label('🍺', ox + 300, 610, 30, PAPER);
-  }
-  function lab(ox, lit) {                                               // glass lab, a coloured 13x13 range on the front
-    poly([[ox + 50, 250], [ox + 340, 250], [ox + 340, 640], [ox + 50, 640]], '#2C3E50', 3);
-    poly([[ox + 40, 236], [ox + 350, 236], [ox + 350, 256], [ox + 40, 256]], '#1B2733', 3);
-    const g = 13, s = 14, x0 = ox + 195 - g * s / 2, y0 = 330;
-    for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) {
-      const v = (r + c * 0.7) / 13 + Math.sin(T * 1.5 + r * 0.6 + c * 0.4) * 0.08, inR = r <= c ? v < 1.1 : v < 0.8;
-      ctx.fillStyle = !inR ? (lit ? '#3A4E63' : '#34475A') : v < 0.45 ? '#FF5A36' : v < 0.8 ? '#3D7BFF' : '#A8A397'; ctx.fillRect(x0 + c * s, y0 + r * s, s - 2, s - 2);
-    }
-    line([[x0 - 4, y0 - 4], [x0 + g * s + 2, y0 - 4], [x0 + g * s + 2, y0 + g * s + 2], [x0 - 4, y0 + g * s + 2], [x0 - 4, y0 - 4]], 3, '#FFFDF8');
-    poly([[ox + 165, 640], [ox + 165, 545], [ox + 225, 545], [ox + 225, 640]], lit ? '#BFF6FF' : '#8FB8C9', 3);
-  }
-  function lamp(x, lit) {
-    line([[x, 640], [x, 450]], 4); line([[x, 450], [x + 14, 440]], 3); poly([[x + 6, 438], [x + 26, 438], [x + 22, 452], [x + 10, 452]], lit ? GOLD : '#BFC8CF', 2.5);
-    if (lit) { ctx.fillStyle = 'rgba(255,224,138,.18)'; ctx.beginPath(); ctx.moveTo(x + 16, 452); ctx.lineTo(x - 30, 640); ctx.lineTo(x + 62, 640); ctx.fill(); }
-  }
-  const FG = {                                                          // what the Rive street can't draw: lettering, emoji and glows
-    academy: ox => label('ACADEMY', ox + 195, 296, 28, INK, 'Space Grotesk'),
-    casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['CASH', 'TOURNAMENT'].forEach((s, i) => label(s, ox + 117 + i * 156, 505, 15, PAPER, 'Space Grotesk')); },
-    museum: (ox, lit) => museum(ox, lit),
-    lab: (ox, lit) => { lab(ox, lit); ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 10; label('RANGE LAB', ox + 195, 300, 32, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
-    bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
-  };
-  // where each place sits on the Rive 'Street' artboard (p.rv screens in): it still has the old first building and the
-  // Tourney Hall at 3, which the Casino replaced, so the camera skips over it between the Casino and the Bar
-  function riveCam(cam) {
-    const i = Math.max(0, Math.min(PLACES.length - 1, Math.floor(cam / W))), d = cam - i * W, a = PLACES[i].rv, b = (PLACES[i + 1] || {}).rv;
-    return (b && d > 0 ? a + (b - a) * d / W : a + d / W) * W;
-  }
   function drawStreet() {
     const M = SV.M, dark = M.t === 'night' || M.t === 'dusk', [top, bot] = M.rain ? (dark ? ['#20263A', '#3A4258'] : ['#7E8A96', '#B9C2CA']) : SKY[M.t];
     const g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -972,27 +902,23 @@
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
     const vil = SV.fg && window.BC_VILLAGE;                              // fruit village (village.js): buildings are DOM, text and rain go on the layer above
     if (vil) { vil.tick(SV.cam, dark); ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
-    else if (SV.rv) { SV.rv.night.value !== dark && (SV.rv.night.value = dark); { const rc = riveCam(SV.cam); SV.rv.cam.value !== rc && (SV.rv.cam.value = rc); } ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }   // buildings come from Rive; text, lamps and the hero go on the layer above
-    ctx.save(); ctx.translate(-SV.cam, 0);
-    if (!vil) PLACES.forEach((p, i) => { if (Math.abs(i * W - SV.cam) < W * 1.2) { (SV.rv ? p.fg : p.draw)(i * W, dark); if (i) lamp(i * W - 12, dark); } });
-    ctx.restore();
     label('Fruit Flop', 195, 120, 40, dark ? '#FFE08A' : INK);
     // hero: stands mid-sidewalk, walks while the street scrolls or toward a door
     const moving = Math.abs(SV.vel) > 0.5 || SV.drag, w = SV.walk;
     // the fruit hero (Rive F_Hero) is its own canvas under the text layer; the stick figure is the fallback when Rive is missing
     const fruit = (t, walk) => { const ph = walk ? T * (w ? 10 : 8) : 0, bob = walk ? Math.abs(Math.sin(ph)) * 5 : 0;
       SV.hero.style.transform = `translateY(${lerp(560, 520, t) - 560 - bob}px) scale(${lerp(1, 78 / 110, t)}) rotate(${walk ? Math.sin(ph) * 4 : 0}deg)`;
-      SV.hero.style.opacity = SV.rv || vil ? 1 : 1 - t; };
+      SV.hero.style.opacity = vil ? 1 : 1 - t; };
     if (w) { const t = Math.min(1, (T - w.t0) / 0.7); SV.hero ? fruit(t, 1) : hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
     else SV.hero ? fruit(0, moving) : hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
     if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
   }
   const PLACES = [
-    { name: 'Academy', ri: 'academy', rv: 1, ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
-    { name: 'Casino', ri: 'casino', ic: '🎰', rv: 2, draw: (ox, lit) => { casino(ox, lit); FG.casino(ox); }, fg: FG.casino, go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables inside (user 12-17)
-    { name: 'The Bar', ri: 'bar', rv: 4, ic: '🍺', draw: bar, fg: FG.bar, go: () => spendJuice(() => openPlace('bar')) },
-    { name: 'Museum', ri: 'museum', rv: 5, ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') },
-    { name: 'Range Lab', short: 'Lab', ic: '🧪', rv: 6, draw: (ox, lit) => FG.lab(ox, lit), fg: FG.lab, go: () => window.BC_LAB && BC_LAB.open() }
+    { name: 'Academy', ri: 'academy', ic: '🎓', go: () => $('#acad').click() },
+    { name: 'Casino', ri: 'casino', ic: '🎰', go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables inside (user 12-17)
+    { name: 'The Bar', ri: 'bar', ic: '🍺', go: () => spendJuice(() => openPlace('bar')) },
+    { name: 'Museum', ri: 'museum', ic: '🖼', go: () => openPlace('museum') },
+    { name: 'Range Lab', short: 'Lab', ic: '🧪', go: () => window.BC_LAB && BC_LAB.open() }
   ];
   function enterPlace(i) {
     if (SV.walk) return; sfx('tap'); buzz(10);
@@ -1003,11 +929,8 @@
   (function initStreet() {
     const cv = $('#street'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
     const c = cv.getContext('2d'); let last = 0;
-    const rc = $('#streetRive'), fc = $('#streetFg');                 // Rive buildings sit between the sky canvas and the foreground canvas
+    const fc = $('#streetFg');                                        // text, the hero and rain go on this layer above the village
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
-    else if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
-      makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
-        if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; });
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');

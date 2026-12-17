@@ -6,10 +6,21 @@ const POS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
 const R = 'AKQJT98765432';
 const HANDS = [];
 for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) HANDS.push(i === j ? R[i] + R[j] : i < j ? R[i] + R[j] + 's' : R[j] + R[i] + 'o');
-const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs BTN 3-bet
-  const t = sp.type === 'RFI' && sp.line.some(x => /Limp/.test(x)) ? 'vs Limp' : TYPE[sp.type] || sp.type;
-  const a = [...sp.line].reverse().find(x => !/:(Fold|Call|Check)/.test(x) && !x.startsWith(sp.hero + ':'));
-  return a && t.startsWith('vs ') ? 'vs ' + a.split(':')[0] + ' ' + t.slice(3) : t;
+// spot label from the real line (user 12-17: a 3-way all-in + call must not read as a plain 3-bet): every action since the hero last acted,
+// e.g. 'Open', 'vs CO open + BTN call', 'vs SB all-in + BB call', 'vs BB squeeze'
+const typeName = sp => {
+  if (sp.type === 'push') return 'Shove?';
+  const line = sp.line.filter(x => !/:Fold$/.test(x)), last = line.map(x => x.split(':')[0]).lastIndexOf(sp.hero);
+  const after = line.slice(last + 1);
+  if (!after.length) return sp.type === 'RFI' ? 'Open' : TYPE[sp.type] || sp.type;
+  let raised = line.slice(0, last + 1).some(x => /:(Raise|Limp|3-bet|4-bet|5-bet|All-in)/.test(x));
+  const words = after.map((x, k) => {
+    const [who, a] = x.split(':'), v = a.split(' ')[0];
+    const w = v === 'Raise' ? (raised ? 'raise' : 'open') : v === '3-bet' && k === 0 && last >= 0 && /:Call/.test(line[last]) ? 'squeeze' : v.toLowerCase();
+    if (/^(Raise|3-bet|4-bet|5-bet|All-in)$/.test(v)) raised = true;
+    return who + ' ' + w;
+  });
+  return 'vs ' + words.join(' + ');
 };
 const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
 const TABLES = [   // Casino > Cash rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
@@ -47,12 +58,10 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('ppals') || '{}'); } catch (e) { return {}; } },
   set(p) { try { localStorage.setItem('ppals', JSON.stringify(Object.assign(store.get(), p))); } catch (e) {} }
 };
-const S0 = store.get();
 const opt = k => store.get()[k] !== false;
 if (store.get().locks === false && store.get().dev === undefined) store.set({ dev: true });   // old 'Locks off' = developer mode (everything open)
 const unlocked = () => store.get().dev === true;
 const togOn = k => k === 'dev' ? store.get().dev === true : opt(k);                                    // settings: Locks off = every table, chapter and talk open
-const r2 = x => Math.round(x * 100) / 100;
 // best run per table in store.best (a run of PASS% or more counts as a good run)
 const PASS = 80;
 const bestOf = id => (store.get().best || {})[id] || 0;
@@ -82,7 +91,7 @@ function paintJuice() {
 }
 function showPro(why) {
   const n = juice();
-  $('#proWhy').textContent = { juice: 'Out of Juice. It refills 1 every hour, or go Pro and never wait.', lab: 'Your free visit to the Range Lab is used. Pro keeps it open.', flop: 'Flop tables are part of Pro.' }[why] || 'Train without limits.';
+  $('#proWhy').textContent = { juice: 'Out of Juice. It refills 1 every hour, or go Pro and never wait.', lab: 'Each Range Lab spot costs 1 Juice after your free visit. Pro keeps it open.', flop: 'Flop tables are part of Pro.' }[why] || 'Train without limits.';
   $('#proJ').innerHTML = isPro() ? 'Pro is on' : `🧃 ${n}/${JUICE_MAX}${n < JUICE_MAX ? ` · next in ${nextJuice()}` : ''}`;
   $('#proNote').textContent = 'Juice refills 1 every hour, up to 10.';
   $('#proSheet').classList.remove('hidden');
@@ -181,9 +190,12 @@ function bgm() {
 setInterval(() => {   // fade every track toward its target volume
   bgm();
   for (const [k, a] of Object.entries(music.el)) {
-    const target = k === music.want ? (music.vol[k] || 0.35) * (music.duck || 1) : 0;
-    a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(target - a.volume) * Math.min(Math.abs(target - a.volume), 0.03)));
+    const target = k === music.want && !document.hidden ? (music.vol[k] || 0.35) * (music.duck || 1) : 0;
+    if (target === 0 && (!opt('music') || document.hidden || music.fixed)) { if (!a.paused) a.pause(); continue; }   // off, in the background, or no fading here: stop at once
+    const v = Math.max(0, Math.min(1, a.volume + Math.sign(target - a.volume) * Math.min(Math.abs(target - a.volume), 0.03)));
+    a.volume = v; if (Math.abs(a.volume - v) > 0.01) music.fixed = true;   // some WebViews ignore volume: then never let two tracks overlap
     if (target === 0 && a.volume === 0 && !a.paused) a.pause();
+    else if (target > 0 && a.paused && music.ok) a.play().catch(() => {});
   }
 }, 40);
 function jingle(win) { if (!opt('music')) return; try { const a = new Audio('audio/jingle_' + (win ? 'win' : 'lose') + '.mp3'); a.volume = 0.6; music.duck = 0.25; a.play().catch(() => {}); setTimeout(() => (music.duck = 1), 2600); } catch (e) {} }
@@ -350,10 +362,8 @@ function drawLobby() {
     };
     box.appendChild(b);
   });
-  const n = document.createElement('div'); n.className = 'note'; n.id = 'lobbyNote'; box.appendChild(n);
 }
 $$('#gymTabs button').forEach(b => b.onclick = () => { if (window.LOBBY === b.dataset.k) return; sfx('tap'); window.LOBBY = b.dataset.k; store.set({ gym: b.dataset.k }); drawLobby(); });   // Gym: Cash | Tournament
-function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => n.textContent = '', 1800); } }
 
 // ---------- table ----------
 const DATA = {};
@@ -394,49 +404,7 @@ function seatChars(order) {
   });
 }
 
-// ---------- entry cutscenes (Rive TourneyIn / CasinoIn): full the first time per kind, short after; tap skips ----------
-function cutText(T, kind, short) {
-  const t = (top, a, b, cls, html) => `<div class="ct ${cls}" style="top:${top}px;--a:${a}s${b ? `;--b:${b}s` : ''}">${html}</div>`;
-  const stack = T.sub.split('·')[0].trim();
-  if (kind === 'tourney') {
-    const d = new Date(Date.now() + 3e5), hm = d.getHours() + ':' + String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0');
-    const n = (800 + Math.floor(Math.random() * 900)).toLocaleString('en-US');
-    if (short) return `<div class="ct bub" style="top:250px;--a:.15s">Shuffle up and deal!</div>`;
-    return t(132, 0, 1.15, 'hand', '<span style="font-size:30px">CASHIER</span>') +
-      t(588, .75, 1.15, '', `<div class="k">BUY-IN</div><div style="font-size:22px;margin-left:-60px">${T.name}</div><div style="font-size:14px;margin-left:-60px">${stack}</div>`) +
-      t(225, 1.3, 2.15, '', `<span style="color:#FFFDF8;font-size:22px;letter-spacing:.08em">${T.name.toUpperCase()}</span>`) +
-      t(308, 1.38, 2.15, 'lbl', 'STARTS') + t(305, 1.4, 2.15, 'val', hm) +
-      t(398, 1.52, 2.15, 'lbl', 'PLAYERS') + t(395, 1.55, 2.15, 'val', n) +
-      t(488, 1.65, 2.15, 'lbl', 'STACK') + t(485, 1.68, 2.15, 'val', stack.replace(/ ·.*/, '').slice(0, 9)) +
-      `<div class="ct bub" style="top:250px;--a:2.35s">Shuffle up and deal!</div>`;
-  }
-  if (short) return t(110, .1, 0, 'hand', `<span style="font-size:34px;color:#FFFDF8">${T.name}</span>`);
-  return t(152, 0, 1.15, 'hand', '<span style="font-size:30px">CASHIER</span>') +
-    t(530, .6, 1.15, '', `<span style="font-size:34px">${stack}</span>`) +
-    t(178, 1.4, 2.15, 'neon hand', 'CASINO') +
-    t(110, 2.35, 0, 'hand', `<span style="font-size:34px;color:#FFFDF8">${T.name}</span>`);
-}
-function playCut(T) {
-  const kind = T.kind === 'tourney' ? 'tourney' : 'casino', cuts = store.get().cuts || {}, short = !!cuts[kind];
-  return riveReady.then(() => new Promise(done => {
-    if (!riveBuf || !window.rive) return done();
-    const box = $('#cut'), tx = $('#cutTx');
-    tx.innerHTML = ''; box.classList.remove('hidden');
-    let r = null, tm = 0;
-    const end = () => {
-      if (box.classList.contains('hidden')) return;
-      clearTimeout(tm); box.classList.add('hidden'); tx.innerHTML = ''; r && r.cleanup();
-      store.set({ cuts: Object.assign(store.get().cuts || {}, { [kind]: 1 }) }); done();
-    };
-    box.onclick = end; tm = setTimeout(end, 4000);   // safety net if Rive never loads
-    const go = () => {   // text and timing start with the first Rive frame so they stay in sync
-      tx.innerHTML = cutText(T, kind, short); clearTimeout(tm); tm = setTimeout(end, short ? 1250 : 3100);
-      if (!short) [0.8, 1.4, 2.5].forEach(s => setTimeout(() => !box.classList.contains('hidden') && sfx('tap'), s * 1e3));
-    };
-    r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: kind === 'tourney' ? 'TourneyIn' : 'CasinoIn', stateMachine: short ? 'ShortSM' : 'State Machine 1', autoplay: true, canvas: $('#cutCv'),
-      onLoad: () => { r.resizeDrawingSurfaceToCanvas(); go(); }, onLoadError: end });
-  }));
-}
+// entry scenes: playCut(T) comes from entry.js
 
 function startTable(T) {
   G.T = T; sfx('tap'); $('#board').classList.add('hidden'); $('#table').classList.toggle('flopT', !!T.flop);
@@ -507,7 +475,7 @@ function newHand() {
   $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden');
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN; paintReview();
   $('#stackTag').innerHTML = `<b>${sp.st}</b>BB` + (G.T.dead ? ' <small>ante</small>' : '');
-  $('#spotTag').textContent = sp.hero + ' · ' + typeName(sp);
+  { const t = sp.hero + ' · ' + typeName(sp), e = $('#spotTag'); e.textContent = t; e.classList.toggle('long', t.length > 26); }
   // ICM spots list only the seats still in the tournament: the others are empty chairs
   GEO.forEach((g, k) => { g.out = !!sp.stk && !(POS[(POS.indexOf(sp.hero) + k) % 6] in sp.stk); });
   GEO.slice(1).forEach(g => { fire(g.rive, 'reset'); if (g.canvas) g.canvas.style.opacity = g.out ? 0 : 1; });
@@ -647,7 +615,7 @@ function drawActs() {
 
 function choose(k) {
   const st = G.st; if (st.step !== 1 || st.pick >= 0 || st.cut === k) return;
-  const { sp, f, e, h } = G.q, T = G.T;
+  const { sp, f, e, h } = G.q;
   const best = Math.max(...e), loss = best - e[k];
   const v = loss < 0.03 || (f[k] >= 50 && loss < 0.1) ? 'good' : loss < 0.15 ? 'mix' : 'bad';
   sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15);
@@ -687,7 +655,9 @@ const flopKind = l => /^(Check|Call)/.test(l) ? 'call' : /^Fold/.test(l) ? 'fold
 function flopLine() { const { s } = G.q.fl; return `${s.pre} ${s.now}`; }
 async function newFlopHand() {
   G.timers.forEach(clearTimeout); G.timers = [];
-  const st = G.st, q = await BC_FLOP.pickQ(G.T), { sp, b, hand, s } = q, vil = s.hero === sp.oop ? sp.ip : sp.oop, hero = s.hero;
+  const st = G.st, T = G.T, q = await BC_FLOP.pickQ(T);
+  if (G.T !== T || G.st !== st || current !== 'table') return;   // the player left (or opened another table) while the spot loaded
+  const { sp, b, hand, s } = q, vil = s.hero === sp.oop ? sp.ip : sp.oop, hero = s.hero;
   // preflop money: each player in the pot put in x; folded blinds are dead money (srp: open = x; 3bp: open 2.5, 3-bet to x)
   const dead = (hero !== 'SB' && vil !== 'SB' ? 0.5 : 0) + (hero !== 'BB' && vil !== 'BB' ? 1 : 0), x = +((sp.pot - dead) / 2).toFixed(1), depth = +(sp.stack + x).toFixed(1);
   G.q = { sp: { hero, st: q.st || depth }, h: q.h, fl: q, vil, depth };
@@ -764,7 +734,9 @@ function drawFlopActs() {
   n.a.forEach((l, k) => {
     const b = document.createElement('button'); b.className = 'act';
     const w = l.split(' '), lab = w[0], size = w.length > 1 ? w[w.length - 1] : lab === 'Call' && G.q.fl.s.bet ? String(G.q.fl.s.bet) : '';
-    b.innerHTML = `${lab}${size ? ` <small>${size}</small>` : ''}`; b.style.background = PAL[flopKind(l)];
+    // sizes as a share of the pot (bets) or of the bet faced (raises), then bb (user 12-17: '1.8 / 4.1 — which size?')
+    const fb = +(G.q.fl.nk.split('Bet ')[1] || 0), rel = lab === 'Bet' && size ? Math.round(+size / G.q.fl.sp.pot * 100) + '% pot · ' : lab === 'Raise' && fb ? (+size / fb).toFixed(1).replace(/\.0$/, '') + 'x · ' : '';
+    b.innerHTML = `${lab}${size ? ` <small>${rel}${size}bb</small>` : ''}`; b.style.background = PAL[flopKind(l)];
     b.disabled = st.step !== 1 || st.pick >= 0;
     b.onclick = () => chooseFlop(k); box.appendChild(b);
   });
@@ -829,7 +801,7 @@ const showRange = (hideMe) => {
 };
 // flop: the solver's whole range at this node, every hand class coloured by its mix (bigger bets = darker red)
 const showFlopRange = () => {
-  sfx('tap'); const { n, h, sp } = G.q.fl, vil = G.q.vil, hero = G.q.sp.hero;
+  sfx('tap'); const { n, h } = G.q.fl, vil = G.q.vil, hero = G.q.sp.hero;
   const reds = ['#FFA98F', '#FF5A36', '#B3123B'], col = []; let r = 0;
   n.a.forEach((l, k) => { col[k] = /^Fold/.test(l) ? '#A8A397' : /^(Check|Call)/.test(l) ? '#3D7BFF' : reds[Math.min(2, r++ + (n.a.filter(x => /^(Bet|Raise)/.test(x)).length === 1 ? 1 : 0))]; });
   $('#rangeTitle').textContent = `${hero} vs ${vil} · ${G.q.fl.b.match(/../g).map(c => (c[0] === 'T' ? '10' : c[0]) + SYM[c[1]]).join(' ')}`;

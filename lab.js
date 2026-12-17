@@ -158,27 +158,33 @@
       ${L.edit ? setup() : ''}
       <div class="lbLine">${parts.join('<em>›</em>') || '<span>Start</span>'}</div>
       ${flop ? `<div class="lbBoard">${L.board.match(/../g).map(card).join('')}<button id="lbNew">New flop</button></div>` : `<div class="lbBoard dim">Preflop · flop ${pretty(L.board)} comes next</div>`}`;
-    $('#lbMain').innerHTML = `${eq}
-      <div class="lbSay">${L.hist.length ? L.say || '' : `Nobody has acted yet, so both players could still hold any hand: 100%. Tap ${ON(step.who)}'s lit button to keep only the hands that ${step.acts[step.fixed].split(' ')[0].toLowerCase()}.`}</div>
-      <div class="lbTabs"><button data-v="types" class="${L.view === 'grid' ? '' : 'on'}">Hand types</button><button data-v="grid" class="${L.view === 'grid' ? 'on' : ''}">All hands grid</button></div>
-      ${L.view === 'grid' ? grids : bars}
-      <div class="lbWho">${step ? `<b>${step.who === L.me ? 'Your' : ON(step.who) + "'s"}</b> turn (${step.who}) · ${step.street}${step.fixed != null ? ' · tap the lit button' : ''}` : 'End of the line: Back, or a new flop'}</div>
+    // simple by default (user 12-17 "too complex"): both grids, one line, the next move, Back. Equity, hand-type bars and extra buttons sit under More.
+    $('#lbMain').innerHTML = `<div class="lbSay">${L.hist.length ? L.say || '' : `Nobody has acted yet, so both players could still hold any hand. Tap the lit button to keep only the hands that ${step.acts[step.fixed].split(' ')[0].toLowerCase()}.`}</div>
+      ${grids}
+      <div class="lbWho">${step ? `<b>${step.who === L.me ? 'Your' : ON(step.who) + "'s"}</b> turn (${step.who}) · ${step.street}` : 'End of the line: Back, or a new flop'}</div>
       <div class="tActs lbActs">${acts}</div>
-      <div class="lbRow end"><button id="lbBack" ${L.hist.length ? '' : 'disabled'}>◀ Back</button><button id="lbSwap">Swap seats</button><button id="lbReset">↺ Flop again</button></div>`;
+      <div class="lbRow end"><button id="lbBack" ${L.hist.length ? '' : 'disabled'}>◀ Back</button><button id="lbMore">${L.more ? 'Less ▴' : 'More ▾'}</button></div>
+      ${L.more ? `${eq}${bars}<div class="lbRow end"><button id="lbSwap">Swap seats</button><button id="lbReset">↺ Flop again</button></div>` : ''}`;
     $('#lbSpotB').onclick = () => { sfx('tap'); L.edit = !L.edit; draw(); };
     if (L.edit) bindSetup();
-    $$('#lab .lbTabs button').forEach(b => b.onclick = () => { sfx('tap'); L.view = b.dataset.v; L.zoom = null; draw(); });
+    $('#lbMore').onclick = () => { sfx('tap'); L.more = !L.more; draw(); };
     $$('#lab .lbG').forEach(g => g.onclick = () => { sfx('tap'); L.zoom = L.zoom ? null : g.dataset.p; draw(); });
     $$('#lab .lbActs .act').forEach(b => b.onclick = () => act(+b.dataset.k));
     $('#lbBack').onclick = () => { sfx('tap'); const h = L.hist.pop(); if (h) { L.w = h.w; L.k = h.kk; L.steps = h.steps; L.say = h.say; draw(); } };
-    $('#lbSwap').onclick = () => { sfx('tap'); L.me = o; L.cache = null; L.say = `Now you are ${L.me}. ${ON(o)} plays ${o}.`; draw(); };
-    $('#lbReset').onclick = () => { sfx('tap'); load(L.spot, L.board); };
-    const nb = $('#lbNew'); if (nb) nb.onclick = () => { sfx('flip'); load(L.spot); };
+    if (L.more) $('#lbSwap').onclick = () => { sfx('tap'); L.me = o; L.cache = null; L.say = `Now you are ${L.me}. ${ON(o)} plays ${o}.`; draw(); };
+    if (L.more) $('#lbReset').onclick = () => { sfx('tap'); load(L.spot, L.board); };
+    const nb = $('#lbNew'); if (nb) nb.onclick = () => pay(() => { sfx('flip'); load(L.spot); });
   }
-  const setup = () => `<div class="lbSet"><select id="lbSt">${[100, 60, 40, 20].map(s => `<option value="${s}" ${s === L.st ? 'selected' : ''}>${s}bb</option>`).join('')}</select>
-    <select id="lbKd">${['srp', '3bp'].map(k => `<option value="${k}" ${k === L.kind ? 'selected' : ''}>${k === 'srp' ? 'Raised pot' : '3-bet pot'}</option>`).join('')}</select>
-    <select id="lbSp">${(L.list || []).map(s => `<option value="${s}" ${s === L.spot ? 'selected' : ''}>${s.split('_')[1]} vs ${s.split('_')[2]}</option>`).join('')}</select></div>`;
-  const bindSetup = () => { $('#lbSt').onchange = e => pick(+e.target.value, L.kind); $('#lbKd').onchange = e => pick(L.st, e.target.value); const sp = $('#lbSp'); if (sp) sp.onchange = e => load(e.target.value); };
+  // spot picker: a handful of common spots instead of dropdowns (user 12-17 "too complex")
+  const PICKS = [['100bb_BTN_BB_srp', 'BTN opens, BB calls'], ['100bb_CO_BB_srp', 'CO opens, BB calls'], ['100bb_SB_BB_srp', 'SB opens, BB calls'], ['100bb_UTG_BTN_srp', 'UTG opens, BTN calls'],
+    ['100bb_BTN_BB_3bp', 'BB 3-bets the BTN'], ['100bb_CO_BTN_3bp', 'BTN 3-bets the CO'], ['40bb_BTN_BB_srp', '40bb: BTN vs BB'], ['20bb_BTN_BB_srp', '20bb: BTN vs BB']];
+  const setup = () => `<div class="lbSet">${PICKS.filter(([k]) => L.idx[k]).map(([k, t]) => `<button data-s="${k}" class="${k === L.spot ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const bindSetup = () => $$('#lab .lbSet button').forEach(b => b.onclick = () => {
+    if (b.dataset.s === L.spot) { L.edit = false; return draw(); }
+    pay(() => { const k = b.dataset.s; L.edit = false; L.st = L.idx[k].st; L.kind = /3bp$/.test(k) ? '3bp' : 'srp'; load(k); });
+  });
+  // the first visit is free; after that every spot you open costs 1 Juice (the one you walk in with too). Pro = unlimited (user 12-17)
+  const pay = f => L.free || isPro() ? f() : spendJuice(f);
 
   // one action: the actor keeps each hand in proportion to how often it takes that action
   function act(k, quiet) {
@@ -228,7 +234,7 @@
     L.bd = L.board.match(/../g).map(cid);
     if (ctx && ctx.me) L.me = ctx.me;
     if (!L.me || (L.me !== sp.oop && L.me !== sp.ip)) L.me = sp.oop;
-    L.mark = ctx ? ctx.mark : null; L.view = ctx ? 'grid' : L.view || 'types';
+    L.mark = ctx ? ctx.mark : null;
     // play the preflop (and, from a table, the flop actions before the hero) so it opens on a real decision
     const upto = ctx ? ctx.upto : L.pre;
     while (L.k < Math.min(upto, L.pre) && L.steps[L.k]) act(L.steps[L.k].fixed, true);
@@ -236,11 +242,14 @@
     const pv = { Raise: ['opens', 'open'], Call: ['calls', 'call'], '3-bet': ['3-bets', '3-bet'] };
     const pre = L.hist.slice(0, L.pre).map(x => { const v = pv[x.a.split(' ')[0]] || [x.a, x.a]; return x.who === L.me ? `you (${x.who}) ${v[1]} with ${x.sh.toFixed(0)}% of your hands` : `${ON(x.who)} (${x.who}) ${v[0]} with ${x.sh.toFixed(0)}% of hands`; });
     if (ctx) L.say = `Your spot: ${L.me} with ${ctx.mark}. Its square is outlined. The colours on your grid show what the solver does with each hand.`;
-    else L.say = `Preflop: ${pre.join(', then ')}. The bars compare what each range holds on this flop. Back steps through the preflop.`;
+    else L.say = `Preflop: ${pre.join(', then ')}. Bright squares are the hands each player can still hold. Tap a move below to play on.`;
     draw();
   }
-  async function open(from = 'home', ctx) {
-    if (!isPro()) { if (store.get().labUsed) return showPro('lab'); store.set({ labUsed: 1 }); }   // one free visit, then Pro (user 12-17)
+  function open(from = 'home', ctx) {
+    const free = !store.get().labUsed; store.set({ labUsed: 1 }); L = Object.assign(L || {}, { free });
+    return free || isPro() ? enter(from, ctx) : new Promise(r => spendJuice(() => r(enter(from, ctx))));
+  }
+  async function enter(from, ctx) {
     $('#place .topbar .icon').dataset.go = from;
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place';
     window.BC_STORY && BC_STORY.clearPlace();

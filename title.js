@@ -3,7 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = document.getElementById('stage');
   const css = document.createElement('style');
   css.textContent = `#title0{position:absolute;inset:0;z-index:60;background:#23402F;overflow:hidden;transition:opacity .35s,transform .35s}#title0.bye{opacity:0;transform:scale(1.06);pointer-events:none}
-#title0 canvas{position:absolute;pointer-events:none}#title0 .tlBg{inset:0;width:390px;height:844px}
+#title0>*{transition:opacity .3s}#title0.wait>*{opacity:0}#title0.wait .tlPlay{pointer-events:none}#title0 canvas{position:absolute;pointer-events:none}#title0 .tlBg{inset:0;width:390px;height:844px}
 #title0 .tlLogo{position:absolute;left:0;right:0;top:74px;text-align:center;font-weight:800;line-height:.86;z-index:8}
 #title0 .tlLogo b{display:inline-block;font-size:74px;letter-spacing:-2px;color:var(--c);-webkit-text-stroke:9px #1B1A17;paint-order:stroke fill;animation:tlBob 2.6s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes tlBob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-6px) rotate(calc(var(--r)*-1))}}
@@ -29,7 +29,7 @@
   };
   const ORDER = ['Theo', 'Dex', 'Rosa', 'Hero', 'Mika', 'Jun'], CH = ['#E5484D', '#3D7BFF', '#FFC93C'];
   const FLOPS = [['A♥', '9♦', '4♣'], ['K♠', 'Q♥', '7♥'], ['J♦', 'T♣', '2♦'], ['8♥', '8♠', '3♦']];
-  const el = document.createElement('section'); el.id = 'title0';
+  const el = document.createElement('section'); el.id = 'title0'; el.className = 'wait';
   const word = (w, cs, k) => [...w].map((ch, i) => `<b style="--c:${cs[i % cs.length]};--d:${-(i + k) * 0.23}s;--r:${i % 2 ? 3 : -3}deg">${ch}</b>`).join('');
   el.innerHTML = `<canvas class="tlBg"></canvas><div class="tlLogo">${word('FRUIT', ['#FF5A36', '#FBC02D', '#B48AE8', '#8FD16A', '#FFB08A'], 0)}<br>${word('FLOP', ['#FFFDF8'], 5)}</div><div class="tlTable"></div><button class="tlPlay">PLAY</button>`;
   stage.appendChild(el);
@@ -50,7 +50,8 @@
   Promise.all(Object.entries(SEATS).map(([n, s]) => {
     const cv = document.createElement('canvas'); size(cv, s.b); cv.style.zIndex = s.z; el.appendChild(cv);
     return makeRive(cv, s.ab, 'State Machine 1', true).then(r => { if (r) { RV[n] = r; all.push(r); if (!on) r.cleanup(); } });
-  })).then(() => { if (on && !still) play(); });
+  })).then(() => { el.classList.remove('wait'); if (on && !still) play(); });
+  setTimeout(() => el.classList.remove('wait'), 6000);   // never hold the button back for long on a slow phone
 
   // one hand: deal, three stay in, flop, a bet, showdown. The players rotate every hand.
   function play() {
