@@ -13,22 +13,22 @@ const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs
 };
 const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
 const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
-  { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', price: 0, rate: 0.1, buyin: 2.0, data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
-  { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#CFE6CF', price: 40, rate: 0.25, buyin: 5.0, data: 'cash', filter: s => s.st === 100 },
-  { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet, all-in', mark: '60', felt: '#D9E8C4', price: 80, rate: 0.35, buyin: 7.0, data: 'cash', filter: s => s.st === 60 },
-  { id: 'c40', name: 'Cash 40', sub: '40bb · open, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#E2E8B8', price: 120, rate: 0.45, buyin: 9.0, data: 'cash', filter: s => s.st === 40 },
-  { id: 'c20', name: 'Cash 20', sub: '20bb · open, call, 3-bet, all-in', mark: '20', felt: '#EBDDA8', price: 180, rate: 0.6, buyin: 12.0, data: 'cash', filter: s => s.st === 20 },
-  { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', price: 400, rate: 1, buyin: 20, data: 'cash' },
-  ...[[100, 150, 6], [60, 200, 8], [40, 250, 10], [20, 300, 12]].map(([st, price, buyin], i) => ({ id: 'f' + st, row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up flop: check, bet, call, raise', mark: st, felt: '#BFD7FF', price, buyin, rate: buyin / 20, flop: 1, st: [st] })),
+  { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
+  { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#CFE6CF', data: 'cash', filter: s => s.st === 100 },
+  { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet, all-in', mark: '60', felt: '#D9E8C4', data: 'cash', filter: s => s.st === 60 },
+  { id: 'c40', name: 'Cash 40', sub: '40bb · open, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#E2E8B8', data: 'cash', filter: s => s.st === 40 },
+  { id: 'c20', name: 'Cash 20', sub: '20bb · open, call, 3-bet, all-in', mark: '20', felt: '#EBDDA8', data: 'cash', filter: s => s.st === 20 },
+  { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', data: 'cash' },
+  ...[100, 60, 40, 20].map((st, i) => ({ id: 'f' + st, row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up flop: check, bet, call, raise', mark: st, felt: '#BFD7FF', flop: 1, st: [st] })),
   ...['Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
-  { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#FFF0B8', price: 40, rate: 0.25, buyin: 5, data: 't100', dead: 1 },
-  { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', price: 60, rate: 0.3, buyin: 6.0, data: 'tourney', dead: 1, filter: s => s.st === 40 },
-  { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, call, 3-bet, all-in', mark: '25', felt: '#FFD3A0', price: 120, rate: 0.4, buyin: 8.0, data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
-  { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · open, limp, call, 3-bet, all-in', mark: '15', felt: '#FFC4A0', price: 180, rate: 0.55, buyin: 11.0, data: 'tourney', dead: 1, filter: s => s.st === 15 },
-  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · all-in, call', mark: '10', felt: '#FFB8A0', price: 250, rate: 0.75, buyin: 15.0, data: 'tourney', dead: 1, filter: s => s.st <= 10 },
-  { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', price: 400, rate: 1, buyin: 20, data: 'tourney', dead: 1 },
-  { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · all-in, call (ICM)', mark: 'ICM', felt: '#FFC9B8', price: 500, rate: 1.2, buyin: 24, data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
-  { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', price: 600, rate: 1.5, buyin: 30, data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
+  { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#FFF0B8', data: 't100', dead: 1 },
+  { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', data: 'tourney', dead: 1, filter: s => s.st === 40 },
+  { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, call, 3-bet, all-in', mark: '25', felt: '#FFD3A0', data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
+  { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · open, limp, call, 3-bet, all-in', mark: '15', felt: '#FFC4A0', data: 'tourney', dead: 1, filter: s => s.st === 15 },
+  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · all-in, call', mark: '10', felt: '#FFB8A0', data: 'tourney', dead: 1, filter: s => s.st <= 10 },
+  { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', data: 'tourney', dead: 1 },
+  { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · all-in, call (ICM)', mark: 'ICM', felt: '#FFC9B8', data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
+  { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
   { id: 'tflop', kind: 'tourney', row: 'Flop', name: 'Flop tables', sub: '25-40bb · flop', mark: '♠', felt: '#BFD7FF', soon: true }
 ];
 // seats clockwise from hero; x/head = scene coords of the head centre, S = canvas size, bx/by = bet spot on the felt
@@ -48,15 +48,15 @@ const store = {
   set(p) { try { localStorage.setItem('ppals', JSON.stringify(Object.assign(store.get(), p))); } catch (e) {} }
 };
 const S0 = store.get();
-if (S0.cash === undefined) store.set({ cash: 10 });
 const opt = k => store.get()[k] !== false;
-const DEV_CASH = 10000;   // developer mode: everything open and a $10,000 wallet; the real balance comes back when it is turned off
-if (store.get().locks === false && store.get().dev === undefined) store.set({ dev: true, realCash: store.get().cash, cash: DEV_CASH });   // old 'Locks off' = developer mode
+if (store.get().locks === false && store.get().dev === undefined) store.set({ dev: true });   // old 'Locks off' = developer mode (everything open)
 const unlocked = () => store.get().dev === true;
 const togOn = k => k === 'dev' ? store.get().dev === true : opt(k);                                    // settings: Locks off = every table, chapter and talk open
-const money = x => '$' + (+x).toFixed(2);
 const r2 = x => Math.round(x * 100) / 100;
-function paintCash() { const c = store.get().cash; $$('[data-cash]').forEach(e => e.textContent = money(c)); }
+// no money: a table opens after PASS% on a 20-hand run at the table above it; best run per table in store.best
+const PASS = 80;
+const bestOf = id => (store.get().best || {})[id] || 0;
+function saveBest(id, pct) { const b = Object.assign({}, store.get().best || {}); if (pct > (b[id] || 0)) { b[id] = pct; store.set({ best: b }); return true; } return false; }
 
 // ---------- scale to screen ----------
 function fit() {
@@ -258,7 +258,7 @@ let current = 'home';
 function go(id) {
   sfx('tap');
   $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id));
-  current = id; paintCash();
+  current = id;
   if (id === 'lobby') drawLobby();
 }
 $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -282,10 +282,17 @@ $('#langBtn').onclick = () => { sfx('tap'); store.set({ lang: LANG === 'ko' ? 'e
 function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', togOn(t.dataset.k))); }
 $$('.tog').forEach(t => t.onclick = () => {
   const k = t.dataset.k, v = !togOn(k); store.set({ [k]: v }); sfx('tap');
-  if (k === 'dev') { const s = store.get(); store.set(v ? { realCash: s.cash, cash: DEV_CASH } : { cash: s.realCash != null ? s.realCash : s.cash }); paintCash(); }
   paintToggles();
   if (k === 'music') bgm(); if (k === 'vibe' && v) buzz(20);
 });
+// hidden developer mode (everything open): tap the word "Sound" in Settings 10 times in a row; same again turns it off
+{ let n = 0, t = 0;
+  $('#sfxLab').onclick = () => {
+    clearTimeout(t); t = setTimeout(() => n = 0, 1500);
+    if (++n < 10) return; n = 0;
+    const v = !unlocked(); store.set({ dev: v }); sfx(v ? 'unlock' : 'tap'); buzz(30);
+    const e = $('#setNote'); e.textContent = v ? 'Developer mode ON' : 'Developer mode OFF'; clearTimeout(e.t); e.t = setTimeout(() => e.textContent = '', 2000);
+  }; }
 
 // ---------- lobby ----------
 function drawLobby() {
@@ -293,23 +300,21 @@ function drawLobby() {
   const box = $('#tables'); box.innerHTML = '';
   const K = window.LOBBY || 'cash'; bgSync();
   $('#lobbyT').textContent = { cash: 'Casino', tourney: 'Tourney Hall' }[K];
-  let prev = 1;                                                          // buy in order: the table above first
+  let prev = null;                                                       // in order: PASS% at the table above opens the next one
   let row = null;
   TABLES.filter(T => (T.kind || 'cash') === K).forEach(T => {
     if (T.row && T.row !== row) { row = T.row; const h = document.createElement('div'); h.className = 'secT'; h.textContent = row; box.appendChild(h); }
-    const open = !T.soon && (T.price === 0 || own[T.id] || unlocked()), wait = !open && !T.soon && !prev; if (!T.soon) prev = open;
+    const best = bestOf(T.id), open = !T.soon && (!prev || bestOf(prev.id) >= PASS || own[T.id] || best || unlocked()), need = prev;
+    if (!T.soon) prev = T;
     const b = document.createElement('button');
     b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
     b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
-      <div class="ch">${T.soon ? '<span>Soon</span>' : `<span>$${T.rate}/bb</span><span>Buy-in $${T.buyin}</span>`}</div></div>
-      ${!open && !T.soon ? `<div class="lock">${wait ? '🔒' : '🔒 $' + T.price}</div>` : ''}`;
+      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? `<span>Best ${best}%</span>` : `<span>${L(need.name)} ${PASS}%</span>`}</div></div>
+      ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
     b.onclick = () => {
       if (T.soon) { sfx('nope'); return; }
       if (open) return startTable(T);
-      if (wait) { sfx('nope'); flash('Unlock the table above first'); return; }
-      const c = store.get().cash;
-      if (c < T.price) { sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Need ${money(T.price - c)} more`); return; }
-      store.set({ cash: r2(c - T.price), tables: Object.assign({}, own, { [T.id]: 1 }) }); sfx('unlock'); buzz(30); drawLobby(); paintCash();
+      sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Score ${PASS}% at ${L(need.name)}`);
     };
     box.appendChild(b);
   });
@@ -417,7 +422,7 @@ function playCut(T) {
 function startTable(T) {
   if (T.flop) return window.BC_FLOP.start(T);
   G.T = T; sfx('tap');
-  $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'table')); current = 'table'; paintCash();
+  $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'table')); current = 'table';
   $('#curtain').classList.remove('off');
   const fp = $('#felt').querySelectorAll('path');
   fp[2].setAttribute('fill', T.felt === '#FFE08A' ? '#F4E2A8' : '#CFE6CF');
@@ -428,7 +433,7 @@ function startTable(T) {
     G.byKey = {}; G.spots.forEach((s, i) => G.byKey[s.st + '|' + s.line.join('/')] = i);
     const sv = store.get();
     G.WK = T.id === 'starter' ? 'wrong_s' : T.kind === 'tourney' ? 'wrong_t' : 'wrong';
-    G.st = { streak: 0, runN: 0, runPts: 0, runCash: 0, wrong: sv[G.WK] || [], deal: 0 };
+    G.st = { streak: 0, runN: 0, runPts: 0, runLoss: 0, wrong: sv[G.WK] || [], deal: 0 };
     $('#curtain').classList.add('off');
     newHand();
   });
@@ -630,31 +635,19 @@ function choose(k) {
   st.wrong = st.wrong.filter(x => x !== id); if (v === 'bad') st.wrong.push(id);
   if (st.review && !st.wrong.some(x => G.byKey[x.split('#')[0]] !== undefined)) st.review = false;
   later(10, paintReview);
-  // the EV you gave up costs triple; a run starts with a buy-in
   const sv = store.get();
-  const fee = st.runN === 0 ? Math.min(T.buyin, sv.cash) : 0;
-  const tip = v === 'good' ? T.buyin / 16 : v === 'mix' ? T.buyin / 32 : 0; // a clean run returns the buy-in +25%
-  const gain = r2((e[k] - 2 * loss) * T.rate + tip), coins = Math.max(0, r2(sv.cash - fee + gain));
-  st.pick = k; st.runN++; st.runCash = r2(st.runCash - fee + gain); st.runPts += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
+  st.pick = k; st.runN++; st.runLoss += loss; st.runPts += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
   st.streak = v === 'bad' ? 0 : st.streak + 1;
   const S = Object.assign({}, sv.stats || {}); S.hands = (S.hands || 0) + 1; if (v !== 'bad') S.good = (S.good || 0) + 1; S.best = Math.max(S.best || 0, st.streak);
-  store.set({ cash: coins, [G.WK]: st.wrong.slice(-400), done: (sv.done || 0) + 1, stats: S });
+  store.set({ [G.WK]: st.wrong.slice(-400), done: (sv.done || 0) + 1, stats: S });
   react(v, loss, f); if (v !== 'mix') later(300, () => fx(v === 'good'));
   if (v === 'bad') { $('#scene').classList.remove('wob'); void $('#scene').offsetWidth; $('#scene').classList.add('wob'); }
   $('#cards').className = 'lift'; prompt('');
-  if (gain || fee) later(450, () => {
-    const d = document.createElement('div'); d.className = 'floatG'; const net = r2(gain - fee);
-    d.textContent = (net < 0 ? '−$' : '+$') + Math.abs(net).toFixed(2); if (net > 0) sfx('coin'); d.style.color = net >= 0 ? '#1E8C4E' : '#D3122F';
-    $('#table').appendChild(d); setTimeout(() => d.remove(), 1200);
-    const w = $('#table .wallet'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump');
-  });
-  drawActs(); drawTable(); paintCash();
+  drawActs(); drawTable();
   // result sheet
   const COL = { fold: '#A8A397', call: '#3D7BFF', raise: '#FF5A36', jam: '#B3123B' };
   $('#verdict').textContent = v === 'good' ? 'Nice!' : v === 'mix' ? 'Close enough' : 'Oops';
   $('#verdict').style.color = v === 'good' ? '#1E8C4E' : v === 'mix' ? '#B57A00' : '#D3122F';
-  const gEl = $('#gain'); gEl.textContent = (gain < 0 ? '−$' : '+$') + Math.abs(gain).toFixed(2);
-  gEl.style.background = gain > 0 ? '#C9E8C9' : gain < 0 ? '#FFC9B8' : '#F4EFE4';
   const lEl = $('#loss'); lEl.textContent = loss < 0.005 ? 'best EV' : '−' + loss.toFixed(2) + ' bb';
   lEl.style.background = loss < 0.005 ? '#C9E8C9' : v === 'bad' ? '#FFC9B8' : '#FFE08A';
   const sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
@@ -665,16 +658,20 @@ function choose(k) {
 $('#next').onclick = () => {
   sfx('tap'); const st = G.st;
   if (st.runN >= RUN) {
-    sfx(st.runCash > 0 ? 'bell' : 'wah'); jingle(st.runCash > 0);
-    { const S = Object.assign({}, store.get().stats || {}); S.runs = (S.runs || 0) + 1; S.bestRun = Math.max(S.bestRun || 0, st.runCash); store.set({ stats: S }); }
-    $('#score').textContent = Math.round(st.runPts / RUN * 100) + '%';
-    const e = $('#earned'); e.textContent = (st.runCash < 0 ? '−$' : '+$') + Math.abs(st.runCash).toFixed(2);
-    e.style.background = st.runCash > 0 ? '#C9E8C9' : '#FFC9B8'; e.style.color = st.runCash > 0 ? '#1E8C4E' : '#D3122F';
-    paintCash(); $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'N_Dealer', st.runCash > 0 ? 'correct' : 'wrong'); return;
+    const pct = Math.round(st.runPts / RUN * 100), pass = pct >= PASS, was = bestOf(G.T.id), rec = saveBest(G.T.id, pct);
+    sfx(pass ? 'bell' : 'wah'); jingle(pass);
+    { const S = Object.assign({}, store.get().stats || {}); S.runs = (S.runs || 0) + 1; S.bestRun = Math.max(S.bestRun || 0, pct); store.set({ stats: S }); }
+    $('#score').textContent = pct + '%';
+    const nx = TABLES[TABLES.indexOf(G.T) + 1], opened = pass && was < PASS && nx && !nx.soon && (nx.kind || 'cash') === (G.T.kind || 'cash');
+    const e = $('#earned'); e.textContent = opened ? '🔓 ' + L(nx.name) : pass ? (rec ? 'New best' : 'Pass') : `${PASS}% to pass`;
+    e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
+    $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runBest').textContent = Math.max(was, pct) + '%';
+    if (opened) sfx('unlock');
+    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'N_Dealer', pass ? 'correct' : 'wrong'); return;
   }
   newHand();
 };
-$('#again').onclick = () => { sfx('tap'); Object.assign(G.st, { runN: 0, runPts: 0, runCash: 0 }); newHand(); };
+$('#again').onclick = () => { sfx('tap'); Object.assign(G.st, { runN: 0, runPts: 0, runLoss: 0 }); newHand(); };
 $('#toLobby').onclick = () => { leave(); };
 $('#leave').onclick = () => leave();
 function leave() { G.timers.forEach(clearTimeout); go('lobby'); }
@@ -698,8 +695,6 @@ $('#rangeBtn').onclick = () => showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
 go('home');   // launch straight onto the street (story + WALK IN screen removed, user 12-17)
-// prototype cheat: tap any wallet for +100
-$$('.wallet').forEach(w => w.onclick = () => { store.set({ cash: r2(store.get().cash + 100) }); sfx('coin'); buzz(20); paintCash(); if (current === 'lobby') drawLobby(); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); });
-paintCash(); $('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
+$('#mute').textContent = opt('sfx') || opt('music') ? '🔊' : '🔇';
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 3000));
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });   // a new version took over: reload once to show it   // after first paint, so install doesn't compete with it

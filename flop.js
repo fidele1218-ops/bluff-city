@@ -63,26 +63,24 @@
     const { n, fr, h } = F.q, T = F.T, best = Math.max(...fr);
     const v = fr[k] >= Math.max(25, best * 0.5) ? 'good' : fr[k] >= 10 ? 'mix' : 'bad';
     sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15);
-    const sv = store.get(), fee = F.i === 0 ? Math.min(T.buyin, sv.cash) : 0;
-    const gain = r2(v === 'good' ? T.buyin / 14 : v === 'mix' ? T.buyin / 40 : -T.buyin / 20);
-    store.set({ cash: Math.max(0, r2(sv.cash - fee + gain)) }); paintCash();
-    F.net = r2(F.net - fee + gain); F.good += v === 'good' ? 1 : 0;
+    F.good += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
     $$('.fqA').forEach((el, j) => { el.disabled = true; if (j === k) el.classList.add('me'); });
-    const last = F.i + 1 >= RUN;
-    $('#fqRes').innerHTML = `<div class="fqV ${v}">${v === 'good' ? 'Nice!' : v === 'mix' ? 'Close enough' : 'Oops'} <span>${gain < 0 ? '−' : '+'}$${Math.abs(gain).toFixed(2)}</span></div>
+    const last = F.i + 1 >= RUN, pct = Math.round(F.good / RUN * 100);
+    if (last) saveBest(T.id, pct);
+    $('#fqRes').innerHTML = `<div class="fqV ${v}">${v === 'good' ? 'Nice!' : v === 'mix' ? 'Close enough' : 'Oops'}</div>
       <div class="fqSub">Solver with ${h}</div>
       ${n.a.map((a, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${a}</span><span class="bar"><div style="width:${fr[j]}%;background:${COL[KIND(a)]}"></div></span><span class="pc">${fr[j]}%</span></div>`).join('')}
       <div class="fqSub">Whole range: ${n.a.map((a, j) => `${a.split(' ')[0]} ${n.f[j]}%`).join(' · ')}</div>
-      <button class="pill" id="fqNext">${last ? `Done · ${F.good}/${RUN} · ${F.net < 0 ? '−' : '+'}$${Math.abs(F.net).toFixed(2)}` : 'Next hand'}</button>`;
+      <button class="pill" id="fqNext">${last ? `Done · ${pct}%${pct >= PASS ? ' ✓' : ''}` : 'Next hand'}</button>`;
     $('#fqNext').onclick = () => { if (last) { sfx('tap'); openLobby(); return; } F.i++; next(); };
   }
-  function openLobby() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'lobby')); current = 'lobby'; drawLobby(); paintCash(); }
+  function openLobby() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'lobby')); current = 'lobby'; drawLobby(); }
 
   window.BC_FLOP = {
     deal, story,                                                       // Academy flop chapters reuse these
     start(T) {
-      sfx('tap'); F = { T, i: 0, net: 0, good: 0 }; window.BC_STORY && BC_STORY.clearPlace();   // no Museum/Bar room behind the flop table
-      $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; paintCash(); $('#place .topbar .icon').dataset.go = 'lobby';
+      sfx('tap'); F = { T, i: 0, good: 0 }; window.BC_STORY && BC_STORY.clearPlace();   // no Museum/Bar room behind the flop table
+      $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place'; $('#place .topbar .icon').dataset.go = 'lobby';
       $('#plTitle').textContent = T.name; $('#plBody').innerHTML = '<p class="fqSub">Dealing…</p>';
       next().catch(e => { $('#plBody').innerHTML = '<p class="fqSub">Could not load the flop data.</p>'; console.error(e); });
     }

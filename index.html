@@ -15,7 +15,7 @@
 <body>
 <div id="stage">
   <section id="academy" class="screen hidden paper">
-    <div class="topbar"><button class="icon" id="acBack">‹</button><div class="wallet" data-cash></div></div>
+    <div class="topbar"><button class="icon" id="acBack">‹</button><span></span></div>
     <div class="acTitle">Academy</div>
     <div id="acTabs"></div>
     <div id="acList"></div>
@@ -28,7 +28,7 @@
   </section>
   <!-- HOME -->
   <section id="home" class="screen">
-    <div class="topbar"><div class="wallet" data-cash></div><button class="icon" id="gear">⚙︎</button></div>
+    <div class="topbar"><span></span><button class="icon" id="gear">⚙︎</button></div>
     <canvas id="street"></canvas>
     <canvas id="streetRive" aria-hidden="true"></canvas>
     <canvas id="streetFg" aria-hidden="true"></canvas>
@@ -36,26 +36,25 @@
     <button class="hidden" id="play"></button><button class="hidden" id="acad"></button>
     <div id="settings" class="sheet hidden">
       <div class="sheetBox">
-        <div class="row"><span>Sound</span><button class="tog" data-k="sfx"></button></div>
+        <div class="row"><span id="sfxLab">Sound</span><button class="tog" data-k="sfx"></button></div>
         <div class="row"><span>Music</span><button class="tog" data-k="music"></button></div>
         <div class="row"><span>Vibration</span><button class="tog" data-k="vibe"></button></div>
-        <div class="row"><span>Developer mode</span><button class="tog" data-k="dev"></button></div>
         <div class="row"><span>Language</span><button class="pill lang" id="langBtn">English</button></div>
-        <button class="pill" id="closeSet">Done</button>
+        <div class="note" id="setNote"></div><button class="pill" id="closeSet">Done</button>
       </div>
     </div>
   </section>
 
   <!-- LOBBY -->
   <section id="lobby" class="screen hidden">
-    <div class="topbar"><button class="icon" data-go="home">‹</button><div class="wallet" data-cash></div><span></span></div>
+    <div class="topbar"><button class="icon" data-go="home">‹</button><span></span><span></span></div>
     <div class="title" id="lobbyT">Casino</div>
     <div id="tables"></div>
   </section>
 
   <!-- STREET PLACES -->
   <section id="place" class="screen hidden paper">
-    <div class="topbar"><button class="icon" data-go="home">‹</button><div class="wallet" data-cash></div><span></span></div>
+    <div class="topbar"><button class="icon" data-go="home">‹</button><span></span><span></span></div>
     <div class="acTitle" id="plTitle"></div>
     <div id="plBody"></div>
   </section>
@@ -65,7 +64,7 @@
     <div class="topbar">
       <button class="icon" id="leave">‹</button>
       <div class="chipL" id="runTxt">1/20</div>
-      <div class="wallet" data-cash></div>
+      <span></span>
       <button class="icon" id="mute">🔊</button>
     </div>
     <div class="tags"><span class="tag" id="stackTag"></span><span class="tag" id="spotTag"></span></div>
@@ -91,12 +90,12 @@
     <div id="prompt"></div>
     <div id="acts"></div>
     <div id="result" class="hidden"><canvas id="heroRv" class="reactRv"></canvas>
-      <div class="resHead"><span id="verdict"></span><span id="gain" class="pillS"></span><span id="loss" class="pillS"></span></div>
+      <div class="resHead"><span id="verdict"></span><span id="loss" class="pillS"></span></div>
       <div id="rows"></div>
       <div class="resBtns"><button class="pill" id="rangeBtn">Range</button><button class="pill hot" id="next">Next hand</button></div>
     </div>
     <div id="range" class="sheet hidden"><div class="sheetBox"><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
-    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>Wallet</span><b data-cash></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
+    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>EV lost</span><b id="runLoss"></b></div><div class="row"><span>Best</span><b id="runBest"></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
     <div id="curtain"><div>Dealing…</div></div>
     <div id="cut" class="hidden"><canvas id="cutCv"></canvas><div id="cutTx"></div><div class="cutSkip">Tap to skip</div></div>
   </section>
