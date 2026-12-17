@@ -307,7 +307,7 @@ function drawLobby() {
     const b = document.createElement('button');
     b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
     b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
-      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? `<span>Best ${best}%</span>` : `<span>${need.name} ${PASS}%</span>`}</div></div>
+      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? (best ? `<span>Best ${best}%</span>` : `<span>${PASS}% to open next</span>`) : `<span>${need.name} ${PASS}%</span>`}</div></div>
       ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
     b.onclick = () => {
       if (T.soon) { sfx('nope'); return; }
