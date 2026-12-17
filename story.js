@@ -964,6 +964,17 @@
     poly([[ox + 160, 640], [ox + 160, 530], [ox + 230, 530], [ox + 230, 640]], '#3E2412', 3);
     label('🍺', ox + 300, 610, 30, PAPER);
   }
+  function lab(ox, lit) {                                               // glass lab, a coloured 13x13 range on the front
+    poly([[ox + 50, 250], [ox + 340, 250], [ox + 340, 640], [ox + 50, 640]], '#2C3E50', 3);
+    poly([[ox + 40, 236], [ox + 350, 236], [ox + 350, 256], [ox + 40, 256]], '#1B2733', 3);
+    const g = 13, s = 14, x0 = ox + 195 - g * s / 2, y0 = 330;
+    for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) {
+      const v = (r + c * 0.7) / 13 + Math.sin(T * 1.5 + r * 0.6 + c * 0.4) * 0.08, inR = r <= c ? v < 1.1 : v < 0.8;
+      ctx.fillStyle = !inR ? (lit ? '#3A4E63' : '#34475A') : v < 0.45 ? '#FF5A36' : v < 0.8 ? '#3D7BFF' : '#A8A397'; ctx.fillRect(x0 + c * s, y0 + r * s, s - 2, s - 2);
+    }
+    line([[x0 - 4, y0 - 4], [x0 + g * s + 2, y0 - 4], [x0 + g * s + 2, y0 + g * s + 2], [x0 - 4, y0 + g * s + 2], [x0 - 4, y0 - 4]], 3, '#FFFDF8');
+    poly([[ox + 165, 640], [ox + 165, 545], [ox + 225, 545], [ox + 225, 640]], lit ? '#BFF6FF' : '#8FB8C9', 3);
+  }
   function lamp(x, lit) {
     line([[x, 640], [x, 450]], 4); line([[x, 450], [x + 14, 440]], 3); poly([[x + 6, 438], [x + 26, 438], [x + 22, 452], [x + 10, 452]], lit ? GOLD : '#BFC8CF', 2.5);
     if (lit) { ctx.fillStyle = 'rgba(255,224,138,.18)'; ctx.beginPath(); ctx.moveTo(x + 16, 452); ctx.lineTo(x - 30, 640); ctx.lineTo(x + 62, 640); ctx.fill(); }
@@ -973,6 +984,7 @@
     casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['♠', '♥', '♦', '♣'].forEach((s, i) => label(s, ox + 80 + i * 77, 505, 24, i % 3 ? RED : PAPER)); },
     hall: ox => label('TOURNEY', ox + 195, 306, 30, INK, 'Space Grotesk'),
     museum: (ox, lit) => museum(ox, lit),
+    lab: (ox, lit) => { lab(ox, lit); ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 10; label('RANGE LAB', ox + 195, 300, 32, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
     bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
   };
   function drawStreet() {
@@ -995,11 +1007,12 @@
     if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
   }
   const PLACES = [
-    { name: 'Academy', ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
-    { name: 'Casino', ic: '🎰', draw: casino, fg: FG.casino, go: () => { window.LOBBY = 'cash'; $('#play').click(); } },
-    { name: 'Tourney Hall', ic: '🏆', draw: hall, fg: FG.hall, go: () => { window.LOBBY = 'tourney'; $('#play').click(); } },
-    { name: 'The Bar', ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
-    { name: 'Museum', ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') }
+    { name: 'Academy', ri: 'academy', ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
+    { name: 'Casino', ri: 'casino', ic: '🎰', draw: casino, fg: FG.casino, go: () => { window.LOBBY = 'cash'; $('#play').click(); } },
+    { name: 'Tourney Hall', ri: 'tourney', ic: '🏆', draw: hall, fg: FG.hall, go: () => { window.LOBBY = 'tourney'; $('#play').click(); } },
+    { name: 'The Bar', ri: 'bar', ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
+    { name: 'Museum', ri: 'museum', ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') },
+    { name: 'Range Lab', short: 'Lab', ic: '🧪', draw: (ox, lit) => FG.lab(ox, lit), fg: FG.lab, go: () => window.BC_LAB && BC_LAB.open() }
   ];
   function enterPlace(i) {
     if (SV.walk) return; sfx('tap'); buzz(10);
@@ -1013,8 +1026,8 @@
     if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
       makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
         if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
-    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}"><canvas></canvas><span>${p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
-    if (window.makeRive) $$('#streetNav button').forEach((b, k) => makeRive(b.querySelector('canvas'), 'N_Icon_' + ['academy', 'casino', 'tourney', 'bar', 'museum'][k], 'State Machine 1', true).then(r => {
+    $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
+    if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
     $$('#streetNav button').forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === SV.idx) enterPlace(k); else { SV.idx = k; sfx('tap'); paintDots(); } });
     const sx = e => e.clientX * W / cv.getBoundingClientRect().width;
