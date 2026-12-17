@@ -219,6 +219,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tDraw i.on{background:#FF5A36;color:#FFFDF8}.tDraw i.miss{outline:2px dashed #D7261E;outline-offset:-2px;background:#FFE08A}.tDraw i.xtra{outline:2px solid #1B1A17;outline-offset:-2px;opacity:.5}
 /* street home */
 #street{position:absolute;inset:0;width:390px;height:844px;touch-action:none}
+#streetHero{position:absolute;left:125px;top:540px;width:130px;height:130px;pointer-events:none;visibility:hidden;transform-origin:50% 100%}
 #streetRive,#streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
 #home .topbar{position:relative;z-index:2;left:0;right:0;top:0;margin:12px 12px 0}
 #streetNav{position:absolute;left:10px;right:10px;bottom:18px;display:flex;gap:4px;justify-content:center;z-index:2}
@@ -239,7 +240,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .barCard{border:3px solid #1B1A17;border-radius:16px;background:#FFFDF8;padding:10px 12px;box-shadow:3px 3px 0 #1B1A17;display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
 .barCard small{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#FF5A36}.barCard b{font-size:17px}.barCard b em{font-style:normal;color:#6E695E;font-size:15px}
 .barCard p{margin:0;font-size:16px;line-height:1.35}.barCard p.take{font-family:'Caveat',cursive;font-size:19px;font-weight:700;color:#1E8C4E}
-.k-trivia small{color:#7B5CD6}.k-guess small{color:#3D7BFF}
+
 #barCard .tActs.ch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#barCard .tActs.ch .act{flex:1 0 28%;height:42px;font-size:15px}
 #barCard .tSay{margin:4px 0}
 .plBar div{display:flex;flex-direction:column;align-items:center}.plBar div canvas{width:90px;height:90px}
@@ -253,7 +254,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #barStage .plBar div canvas{width:100%;aspect-ratio:1}#barStage .plBar div b{font-size:15px;color:#FFE08A;margin-top:-6px}
 #barCard{display:flex;flex-direction:column;gap:8px;padding-top:4px}
 .bHead small{display:block;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#FF5A36}.bHead b{font-size:18px}.bHead b em{font-style:normal;color:#6E695E;font-size:15px}
-.k-trivia small{color:#7B5CD6}.k-guess small{color:#3D7BFF}.k-event small{color:#B98A2E}.k-spot small{color:#1E8C4E}
+.k-spot small{color:#1E8C4E}
 .bAsk{font-weight:800;font-size:16px}.bAsk.sm{font-weight:600;font-size:16px;line-height:1.35;color:#3A372F}
 #barCard .take{margin:0;font-family:'Caveat',cursive;font-size:21px;font-weight:700;color:#1E8C4E;line-height:1.1}
 #barCard .tActs.ch{display:flex;flex-wrap:wrap;gap:6px}#barCard .tActs.ch .act{flex:1 0 28%;height:44px;font-size:15px}
@@ -377,3 +378,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lbSet{display:flex;gap:6px}.lbSet select{flex:1;min-width:0;padding:7px 6px;border:2.5px solid #1B1A17;border-radius:12px;background:#FFFDF8;font:800 15px 'Space Grotesk',system-ui;color:#1B1A17}
 .lbPair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lbPair.zoom{grid-template-columns:1fr}
 .lbPair .lbH{font-size:13px;padding:0 1px 3px}.lbPair:not(.zoom) .lbG b{display:none}.lbPair .lbG{cursor:zoom-in}.lbPair.zoom .lbG{cursor:zoom-out}
+/* Range Lab v2: spot chip, fruit players, equity, hand types, legend */
+.lbSpot{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 12px;border:2.5px solid #1B1A17;border-radius:14px;background:#FFFDF8;font:800 16px 'Space Grotesk',system-ui;color:#1B1A17}.lbSpot span{font-size:14px;color:#6E695E}
+#lbTop{display:flex;flex-direction:column;gap:8px}
+.lbBoard.dim{font-size:14px}
+.lbPl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lbP{display:flex;align-items:center;gap:4px;border:2.5px solid #1B1A17;border-radius:14px;padding:2px 6px;background:#FFE3D6}.lbP.me{background:#DCEBFA;justify-content:flex-end;text-align:right}
+.lbP canvas{width:58px;height:58px;flex:none}
+.lbP .t{display:flex;flex-direction:column;line-height:1.2;min-width:0}.lbP .t b{font-size:15px;white-space:nowrap}.lbP .t span{font-size:13px;color:#6E695E;font-weight:700}
+.lbEq{position:relative;display:flex;align-items:center;justify-content:space-between;height:30px;border:2.5px solid #1B1A17;border-radius:999px;background:#7FB7E8;overflow:hidden;font-weight:800;font-size:15px;padding:0 10px}
+.lbEq i{position:absolute;left:0;top:0;bottom:0;background:#F4A27A}.lbEq span,.lbEq em{position:relative}.lbEq em{font-style:normal;font-size:13px;color:#1B1A17aa}
+.lbSay{background:#FFF6DA;border:2px dashed #1B1A1755;border-radius:12px;padding:8px 10px;font-size:15px;line-height:1.4}
+.lbTabs{display:flex;gap:6px}.lbTabs button{flex:1;padding:7px;border:2.5px solid #1B1A17;border-radius:999px;background:#FFFDF8;font-weight:800;font-size:15px}.lbTabs button.on{background:#1B1A17;color:#FFFDF8}
+.lbTypes{display:flex;flex-direction:column;gap:5px}
+.lbTy{display:grid;grid-template-columns:1fr 112px 1fr;align-items:center;gap:6px;font-size:14px}
+.lbTy b{text-align:center;font-size:13px;line-height:1.15}
+.lbTy span{display:flex;align-items:center;gap:4px;height:20px}.lbTy .l{justify-content:flex-end}
+.lbTy i{display:block;height:16px;border:2px solid #1B1A17;border-radius:5px;min-width:3px;max-width:calc(100% - 38px)}.lbTy .l i{background:#F4A27A}.lbTy .r i{background:#7FB7E8}
+.lbTy em{font-style:normal;font-weight:800;font-size:13px;width:34px}.lbTy .l em{text-align:right}
+.lbLeg{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:#6E695E;align-items:center}.lbLeg span{display:inline-flex;align-items:center;gap:3px;color:#1B1A17;font-weight:700}.lbLeg span::before{content:'';width:12px;height:12px;border-radius:3px;border:1.5px solid #1B1A17;background:var(--c)}
+.lbG div.mk{outline:3px solid #1B1A17;outline-offset:-2px;z-index:1}.lbG div.mk b{display:flex!important}
+.lbActs .act.go{animation:lbPulse 1.2s ease-in-out infinite}@keyframes lbPulse{50%{transform:scale(1.05)}}
+#gymTabs{display:flex;gap:6px;position:absolute;top:124px;left:22px;right:22px;z-index:1}
+#lobby #tables{top:180px}#gymTabs button{flex:1;padding:9px;border:2.5px solid #1B1A17;border-radius:999px;background:#FFFDF8;font:800 17px 'Space Grotesk',system-ui;color:#1B1A17}#gymTabs button{background:#FFFDF8cc}#gymTabs button.on{background:#FFE08A;box-shadow:0 3px 0 #1B1A17}

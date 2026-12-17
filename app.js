@@ -1,5 +1,5 @@
 'use strict';
-// Bluff City: 6-max preflop trainer (vanilla JS, Rive characters)
+// Fruit Flop: 6-max preflop trainer (vanilla JS, Rive characters)
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const POS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
@@ -12,7 +12,7 @@ const typeName = sp => {   // 'vs …' names the last aggressor's seat: CO · vs
   return a && t.startsWith('vs ') ? 'vs ' + a.split(':')[0] + ' ' + t.slice(3) : t;
 };
 const TYPE = { RFI: 'Open', vs_open: 'vs Open', vs_open_callers: 'Squeeze spot', vs_3bet: 'vs 3-bet', vs_3bet_multi: 'vs 3-bet', vs_squeeze: 'vs Squeeze', cold_4bet: 'Cold 4-bet', vs_4bet: 'vs 4-bet', vs_4bet_other: 'vs 4-bet', vs_jam: 'vs All-in', push: 'Shove?', call_push: 'vs Shove' };
-const TABLES = [   // Casino rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
+const TABLES = [   // Gym > Cash rows by street (Preflop now; Flop/Turn/River later): 100 > 60 > 40 > 20 > a final table with every stack
   { id: 'starter', row: 'Preflop', name: 'Starter table', sub: '100bb · open', mark: '♣', felt: '#E4F2D6', data: 'cash', filter: s => s.st === 100 && s.type === 'RFI' },
   { id: 'cash', name: 'Cash 100', sub: '100bb · open, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#CFE6CF', data: 'cash', filter: s => s.st === 100 },
   { id: 'short', name: 'Cash 60', sub: '60bb · open, call, 3-bet, 4-bet, all-in', mark: '60', felt: '#D9E8C4', data: 'cash', filter: s => s.st === 60 },
@@ -162,6 +162,8 @@ let riveBuf = null;
 // cast.js carries cast.riv as base64 so the app also runs where .riv files are not served
 // rive.js (760KB) loads after first paint so the page never waits on it
 const riveReady = new Promise(r => { const sc = document.createElement('script'); sc.src = 'lib/rive.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }).then(() => { const s = atob(window.CAST_RIV || ''); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); riveBuf = u.length ? u.buffer : null; });
+// names on screen; the old names stay as internal ids (Rive artboards, voices, saved rivalry, bar.json)
+const NICK = { Jun: 'Avo', Theo: 'Piney', Mika: 'Grapey', Dex: 'Blu', Rosa: 'Berry' }, nick = t => String(t).replace(/\b(Jun|Theo|Mika|Dex|Rosa)\b/g, n => NICK[n]);
 const FRUIT = /^(Jun|Theo|Mika|Dex|Rosa)$/;   // the regulars are fruits: Rive F_<name> (Fruit VM think|raise|fold|correct|wrong|reset)
 function makeRive(canvas, artboard, sm, bind) {
   if (FRUIT.test(artboard)) { artboard = 'F_' + artboard; sm = 'State Machine 1'; bind = true; }
@@ -299,7 +301,7 @@ function drawLobby() {
   const sv = store.get(), own = sv.tables || {};
   const box = $('#tables'); box.innerHTML = '';
   const K = window.LOBBY || 'cash'; bgSync();
-  $('#lobbyT').textContent = { cash: 'Casino', tourney: 'Tourney Hall' }[K];
+  $$('#gymTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === K));
   let prev = null;                                                       // in order: PASS% at the table above opens the next one
   let row = null;
   TABLES.filter(T => (T.kind || 'cash') === K).forEach(T => {
@@ -320,6 +322,7 @@ function drawLobby() {
   });
   const n = document.createElement('div'); n.className = 'note'; n.id = 'lobbyNote'; box.appendChild(n);
 }
+$$('#gymTabs button').forEach(b => b.onclick = () => { if (window.LOBBY === b.dataset.k) return; sfx('tap'); window.LOBBY = b.dataset.k; store.set({ gym: b.dataset.k }); drawLobby(); });   // Gym: Cash | Tournament
 function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => n.textContent = '', 1800); } }
 
 // ---------- table ----------
@@ -491,7 +494,7 @@ function newHand() {
     const pos = x.slice(0, x.indexOf(':')), lab = x.slice(x.indexOf(':') + 1), kind = kindOf(lab), fold = kind === 'fold';
     const g = GEO[seatOf(pos)];
     if (g.out) return;
-    later(t, () => { if (!fold) { fire(g.rive, 'think'); cam(g); sfx('think'); } prompt(g.name + ' is thinking…'); st.thinking = pos; drawTable(); });
+    later(t, () => { if (!fold) { fire(g.rive, 'think'); cam(g); sfx('think'); } prompt(g.hero ? 'Your first move…' : nick(g.name) + ' is thinking…'); st.thinking = pos; drawTable(); });
     t += fold ? 260 : 700;
     later(t, () => {
       st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise'); if (!fold && g.name === 'Theo') later(200, () => sfx('theo'));
@@ -528,8 +531,8 @@ function react(v, loss, f) {
   const st = G.st, seated = GEO.slice(1).filter(g => g.name), ag = st.last && st.last !== G.q.sp.hero ? GEO[seatOf(st.last)] : null;
   if (v === 'bad' && ag && ag.name) { const r = Object.assign({}, store.get().rival || {}); r[ag.name] = (r[ag.name] || 0) + 1; store.set({ rival: r }); }
   const who = ag && ag.name ? ag : seated[Math.floor(Math.random() * seated.length)]; if (!who) return;
-  if (v === 'bad' && Math.random() < 0.6) later(500, () => { chat(who, sayLine(who.name, 'laugh')); voice(who.name, 'laugh'); fire(who.rive, 'raise'); });
-  else if (v === 'good' && Math.max(...f) < 90 && Math.random() < 0.5) later(500, () => { chat(who, sayLine(who.name, 'wow')); voice(who.name, 'gasp'); });
+  if (v === 'bad' && Math.random() < 0.6) later(500, () => { chat(who, sayLine(who.name, 'laugh')); voice(who.name, 'laugh'); fire(who.rive, 'correct'); });
+  else if (v === 'good' && Math.max(...f) < 90 && Math.random() < 0.5) later(500, () => { chat(who, sayLine(who.name, 'wow')); voice(who.name, 'gasp'); fire(who.rive, 'wrong'); });
 }
 function prompt(t) { const e = $('#prompt'); e.textContent = t; e.classList.toggle('long', t.length > 52); }   // long lines shrink to stay on one line
 // excitement: camera punch (0 = soft zoom on your turn, 1 = 3/4-bet, 2 = all-in shake) and premium-hand rumble
@@ -585,7 +588,7 @@ function drawTable() {
     }
     if (g.out) { tags += `<div class="chair" style="left:${g.x}px;top:${g.head}px;width:${g.S * 0.42}px"></div>`; return; }
     const ty = g.head - 46 * g.S / 400 - 40;
-    tags += `<div class="ntag${a && a.kind === 'fold' ? ' fold' : ''}" style="left:${g.x}px;top:${ty}px">${g.name}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
+    tags += `<div class="ntag${a && a.kind === 'fold' ? ' fold' : ''}" style="left:${g.x}px;top:${ty}px">${nick(g.name)}<em>${pos}</em><b class="stk">${left}bb</b></div>`;
     const show = st.thinking === pos || (a && st.last === pos && a.kind !== 'fold');
     if (show) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
   });
@@ -643,6 +646,7 @@ function choose(k) {
   const sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
   $('#rows').innerHTML = sp.acts.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l.split(' ')[0]}</span><span class="bar"><div style="width:${f[j]}%;background:${COL[kindOf(l)]}"></div></span><span class="pc">${f[j]}%</span><span class="ev" style="color:${e[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${e[j] === best ? 800 : 500}">${sg(e[j])}</span></div>`).join('');
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
+  labLink(v === 'bad' && G.T.data === 'cash' && window.BC_LAB ? BC_LAB.forPre(sp, h) : null);
   later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
 }
 
@@ -677,7 +681,7 @@ async function newFlopHand() {
   let t = 500;
   steps.forEach(([pos, say, kind, amt]) => {
     const g = GEO[seatOf(pos)], fold = kind === 'fold', me = pos === hero;
-    if (!fold && !me) later(t, () => { fire(g.rive, 'think'); cam(g); sfx('think'); prompt(g.name + ' is thinking…'); st.thinking = pos; drawFlopTable(); });
+    if (!fold && !me) later(t, () => { fire(g.rive, 'think'); cam(g); sfx('think'); prompt(nick(g.name) + ' is thinking…'); st.thinking = pos; drawFlopTable(); });
     if (!fold && !me) t += 550;
     later(t, () => {
       st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : /3-bet/.test(say) ? 'raise3' : 'raise');
@@ -696,11 +700,11 @@ async function newFlopHand() {
   const g = GEO[seatOf(vil)];
   const act = (pos, say, kind, amt) => { st.acts[pos] = { kind, say, amt }; st.last = pos; if (amt) st.inv[pos] = amt; drawFlopTable(); };
   if (q.nk === 'Check') {
-    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(g.name + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
+    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
     later(t, () => { st.thinking = null; sfx('call'); act(vil, 'Check', 'call'); }); t += 500;
   } else if (s.bet) {
     later(t, () => { sfx('call'); prompt('You check.'); act(hero, 'Check', 'call'); }); t += 500;
-    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(g.name + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
+    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
     later(t, () => { st.thinking = null; sfx('raise'); fire(g.rive, 'raise'); act(vil, 'Bet ' + s.bet, 'raise', s.bet);
       if (Math.random() < (g.name === 'Theo' ? 0.5 : 0.25)) chat(g, sayLine(g.name, 'raise')); }); t += 650;
   }
@@ -719,7 +723,7 @@ function drawFlopTable() {
     const left = +((pre ? depth : sp.stack) - (money[pos] || 0)).toFixed(1);
     if (g.hero) { tags += `<div class="ntag me" style="left:195px;top:492px">You<em>${pos}</em><b class="stk">${left}bb</b></div>`; return; }
     const ty = g.head - 46 * g.S / 400 - 40;
-    tags += `<div class="ntag${live ? '' : ' fold'}" style="left:${g.x}px;top:${ty}px">${g.name}<em>${pos}</em>${live ? `<b class="stk">${left}bb</b>` : ''}</div>`;
+    tags += `<div class="ntag${live ? '' : ' fold'}" style="left:${g.x}px;top:${ty}px">${nick(g.name)}<em>${pos}</em>${live ? `<b class="stk">${left}bb</b>` : ''}</div>`;
     if (st.thinking === pos || (a && st.last === pos && !folded)) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
   });
   $('#bets').innerHTML = bets; $('#tagsLayer').innerHTML = tags;
@@ -756,6 +760,7 @@ function chooseFlop(k) {
   $('#rows').innerHTML = n.a.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l}</span><span class="bar"><div style="width:${fr[j]}%;background:${COL[flopKind(l)]}"></div></span><span class="pc">${fr[j]}%</span><span class="ev" style="color:${fr[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${fr[j] === best ? 800 : 500}">${n.f[j]}%</span></div>`).join('') +
     `<div class="rrow rngH"><span class="lb"></span><span style="flex:1"></span><span class="pc">${h}</span><span class="ev">range</span></div>`;
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
+  labLink(v === 'bad' && window.BC_LAB ? BC_LAB.forFlop(G.q.fl) : null);
   later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', v === 'good' ? 'correct' : v === 'bad' ? 'wrong' : 'think'); });
 }
 $('#next').onclick = () => {
@@ -810,6 +815,12 @@ const showFlopRange = () => {
   $('#legend').innerHTML = n.a.map((l, k) => `<span style="--c:${col[k]}">${l} ${n.f[k]}%</span>`).join('');
   $('#range').classList.remove('hidden');
 };
+// a wrong answer on a cash or flop table: '🧪 Lab' opens Range Lab on this exact spot (back returns to the table)
+function labLink(p) {
+  const b = $('#labBtn'), deal = G.st.deal; b.classList.add('hidden'); b.ctx = null;
+  if (p) Promise.resolve(p).then(c => { if (c && G.st.deal === deal) { b.ctx = c; b.classList.remove('hidden'); } }).catch(() => {});
+}
+$('#labBtn').onclick = () => { sfx('tap'); if ($('#labBtn').ctx) BC_LAB.open('table', $('#labBtn').ctx); };
 $('#rangeBtn').onclick = () => G.T.flop ? showFlopRange() : showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 

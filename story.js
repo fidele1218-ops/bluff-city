@@ -1,5 +1,5 @@
 'use strict';
-// Bluff City: opening story cutscene (procedural canvas, hand-drawn look) + first-time GTO tutorial.
+// Fruit Flop: opening story cutscene (procedural canvas, hand-drawn look) + first-time GTO tutorial.
 // Uses globals from app.js: $, $$, go, sfx, store, loadData, HANDS, POS, buzz.
 (() => {
   const INK = '#1B1A17', PAPER = '#FFFDF8', GOLD = '#FFE08A', RED = '#FF5A36', W = 390, H = 844;
@@ -591,9 +591,9 @@
   // Lessons button removed from Settings (Academy is on the street)
 
   // ---------- street places: The Bar, Range book ----------
-  const KIND = { hand: 'Famous hand', tip: 'Pro tip', event: 'Big moment', spot: 'Key spot', trivia: 'Fun fact' };
+  const KIND = { hand: 'Famous hand', tip: 'Pro tip', spot: 'Key spot' };
   const cardHTML = c => `<div class="barCard k-${c.kind}"><small>${KIND[c.kind] || c.kind}</small><b>${c.title}${c.year ? ` <em>${c.year}</em>` : ''}</b><p>${c.text}</p>${c.take ? `<p class="take">${c.take}</p>` : ''}</div>`;
-  // ---------- The Bar: every story is staged (replayed hands, dialogue, timelines, bartender bits) ----------
+  // ---------- The Bar: every story is staged (replayed hands and dialogue) ----------
   // stage = canvas 390x560 over the Rive room N_Bar (wall, shelves, neon, bartender, counter, felt table); fallback draws the room itself.
   // old 390x380: back wall, shelves, neon, bartender, a small felt table in front; regulars sit on DOM Rive canvases at the counter
   const BS = { cv: null, mode: 'idle', ps: [], board: [], pot: 0, bub: [], tl: [], tlN: 0, say: null, glow: 0, dim: 0, timers: [] };
@@ -666,16 +666,6 @@
         ctx.globalAlpha = 1;
       });
       if (BS.note) label(BS.note, 195, 552, 14, '#BFE3C9', 'Space Grotesk');
-    }
-    if (BS.mode === 'timeline') {
-      line([[30, 430], [360, 430]], 4, GOLD);
-      BS.tl.forEach((e, i) => { if (i >= BS.tlN) return; const x = 40 + i * (310 / Math.max(1, BS.tl.length - 1)); circ(x, 430, 8, i === BS.tlN - 1 ? RED : GOLD, 2.5); label(String(e.when || e.year || e.stage || ''), x, 462, 16, PAPER, 'Space Grotesk'); });
-      const cur = BS.tl[BS.tlN - 1]; if (cur) bubble(Math.max(80, Math.min(310, 40 + (BS.tlN - 1) * (310 / Math.max(1, BS.tl.length - 1)))), 418, cur.line || cur.text || '', { w: 300, size: 16, t0: BS.tlT });
-    }
-    if (BS.mode === 'trivia') {                                                   // the bartender slides a drink with the fact
-      const t = Math.min(1, (T - BS.t0) / .8), x = lerp(150, 230, t);
-      poly([[x, 228], [x + 18, 228], [x + 15, 246], [x + 3, 246]], '#E8C25A', 2); line([[x + 2, 232], [x + 16, 232]], 1.5, PAPER);
-      if (t >= 1 && Math.sin(T * 6) > 0) star(x + 26, 220, 6, GOLD, 1.5);
     }
     BS.bub.forEach(b => bubble(b.x, b.y, b.txt, b));
     if (BS.say) bubble(BS.say.x, BS.say.y, BS.say.txt, BS.say.sm ? { w: 340, size: 18, up: 1, t0: BS.say.t0 } : { w: 230, size: 14, t0: BS.say.t0 });
@@ -795,13 +785,13 @@
     $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
     paint(); timer = setTimeout(tick, dur(0)); BS.timers.push(timer);
   }
-  // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first; trivia is rare
-  const BAR_KF = { review: x => !!x.replay, hand: x => x.kind === 'hand' && !x.replay, spot: x => x.kind === 'spot' && !x.replay, tip: x => x.kind === 'tip', event: x => x.kind === 'event', trivia: x => x.kind === 'trivia' };
+  // one story per 24 hours (rolling); Settings > Locks off = every story, back to back, unseen first
+  const BAR_KF = { review: x => !!x.replay, hand: x => x.kind === 'hand' && !x.replay, spot: x => x.kind === 'spot' && !x.replay, tip: x => x.kind === 'tip' };
   function nextBarCard(B, names) {
     bsClear(); BS.mode = 'idle'; BS.bub = []; BS.say = null; BS.dim = 0; BS.note = ''; BS.unit = '';
     const sv = store.get(), free = barFree(), left = free ? 2 : sv.barLeft || 0, box = $('#barCard'); if (!box) return;
     if (left <= 0) { BS.say = { x: 195, y: 262, txt: 'Last call. See you tomorrow, kid.', sm: 1 }; box.innerHTML = '<button class="pill" id="barNext">Leave</button>'; $('#barNext').onclick = () => go('home'); return; }
-    // no kind menu (user 12-16): one shelf after another, hand replays first, then famous hands, spots, tips, history, trivia
+    // no kind menu (user 12-16): one shelf after another, hand replays first, then famous hands, spots, tips
     const seen = sv.barSeen || [], tiers = Object.values(BAR_KF).map(f => B.cards.filter(f)), HR = tiers.find(t => t.some(c => !seen.includes(c.id))) || tiers[0];
     const pool = HR.filter(c => !seen.includes(c.id)), all = pool.length ? pool : HR;
     let c;
@@ -812,7 +802,7 @@
     const panel = (html, bind) => { box.innerHTML = head + html; bind && bind(box); };
     const close = () => {
       store.set(Object.assign({ barSeen: seen.includes(c.id) ? seen : seen.concat(c.id) }, free ? {} : { barLeft: 0, barNext: Date.now() + 864e5 }));
-      if (!c.replay && c.kind !== 'trivia') box.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${c.text}</div>`);
+      if (!c.replay) box.insertAdjacentHTML('beforeend', `<div class="bAsk sm">${c.text}</div>`);
       box.insertAdjacentHTML('beforeend', `${c.take ? `<p class="take">${c.take}</p>` : ''}${$('#rpAgain') ? '<button class="pill ghost" id="barAgain">↺ Watch again</button>' : ''}<button class="pill" id="barNext">${free ? `Next story · ${Math.min(HR.length, HR.filter(x => seen.includes(x.id)).length + 1)}/${HR.length}` : 'Last call'}</button>`);
       $('#barNext').onclick = () => { sfx('tap'); nextBarCard(B, names); };
       if ($('#barAgain')) $('#barAgain').onclick = () => $('#rpAgain') && $('#rpAgain').click();
@@ -820,19 +810,11 @@
     const bx = seat ? (seat.offsetLeft + seat.offsetWidth / 2) * W / $('#barStage').clientWidth : 195;
     const hy = 262;                                                        // counter edge under the regulars: bubbles hang below it, tail up
     if (c.replay && c.replay.players && c.replay.streets) {
-      voice(who, 'hmm'); nod(who); BS.say = { x: bx, y: hy, txt: `${who}: "Let me show you one."`, sm: 1 }; bsLater(1600, () => (BS.say = null));
+      voice(who, 'hmm'); nod(who); BS.say = { x: bx, y: hy, txt: `${nick(who)}: "Let me show you one."`, sm: 1 }; bsLater(1600, () => (BS.say = null));
       playReplay(c, panel, close);
-    } else if (c.kind === 'event') {
-      BS.mode = 'timeline'; BS.tl = c.timeline && c.timeline.length ? c.timeline : [{ when: c.year || '', line: c.text }]; BS.tlN = 0;
-      panel(talkBar(BS.tl.length));
-      talk(BS.tl.length, i => { BS.tlN = i + 1; BS.tlT = T; sfx('pop'); }, i => beat(BS.tl[i].line || BS.tl[i].text || ''), close);
-    } else if (c.kind === 'trivia') {
-      BS.mode = 'trivia'; BS.t0 = T; sfx('pop'); if (BS.rv) fire(BS.rv, 'bartender');
-      bsLater(900, () => { BS.say = { x: 195, y: 262, txt: c.text, sm: 1 }; sfx('bell'); panel(''); close(); });
-      panel('');
     } else {                                                                     // tips and hands without replay data: a regular tells it, line by line
       const lines = c.dialog && c.dialog.length ? c.dialog : sentences(c.text);
-      const txtOf = L => typeof L === 'string' ? L : L.line || L.text;
+      const txtOf = L => nick(typeof L === 'string' ? L : L.line || L.text);
       panel(talkBar(lines.length));
       talk(lines.length, i => {
         const L = lines[i], mine = typeof L === 'object' && /hero|you/i.test(L.who || '');
@@ -888,7 +870,7 @@
       if (!barFree()) store.set({ barLeft: 1 });
       const names = Object.keys(LINES).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 2));   // who's in tonight
       title.textContent = '';
-      body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${n}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
+      body.innerHTML = `<div id="barStage"><canvas id="barRv"></canvas><canvas id="barCv"></canvas><div class="plBar">${names.map(n => `<div data-n="${n}"><canvas width="200" height="200"></canvas><b>${nick(n)}</b></div>`).join('')}</div></div><div id="barCard"></div>`;
       $$('#barStage .plBar div').forEach((d, i) => { d.style.left = [-2, 76, 17][i] + '%'; });
       BS.rv = null; startStage();
       makeRive($('#barRv'), 'N_Bar', 'State Machine 1', true).then(r => { if (r && document.body.contains($('#barRv'))) { BS.rv = r; openPlace.rv.push(r); } });
@@ -905,7 +887,7 @@
     }
   }
 
-  // ---------- home: Bluff City street (portrait), swipe between the places ----------
+  // ---------- home: Fruit Flop street (portrait), swipe between the places ----------
   const SKY = { dawn: ['#F6B38E', '#FBE3C0'], day: ['#8CC8F0', '#DDF0FA'], dusk: ['#5B4A8B', '#F49C7A'], night: ['#141B33', '#2C2A4A'] };
   function mood() {                                                     // local time of day + a rainy day now and then (same all day)
     const d = new Date(), h = d.getHours(), t = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
@@ -934,16 +916,6 @@
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) windowGlow(ox + 62 + c * 72, 370 + r * 70, 46, 46, lit || (r + c) % 2 === 0);
     poly([[ox + 140, 640], [ox + 140, 520], [ox + 250, 520], [ox + 250, 640]], GOLD, 3); line([[ox + 195, 520], [ox + 195, 640]], 3);
     poly([[ox + 130, 640], [ox + 260, 640], [ox + 290, 700], [ox + 100, 700]], '#C8322A', 0);   // red carpet
-    ['♠', '♥', '♦', '♣'].forEach((s, i) => label(s, ox + 80 + i * 77, 505, 24, i % 3 ? RED : PAPER));
-  }
-  function hall(ox, lit) {
-    poly([[ox + 30, 250], [ox + 360, 250], [ox + 360, 640], [ox + 30, 640]], '#2F4E7A', 3);
-    poly([[ox + 30, 250], [ox + 195, 175], [ox + 360, 250]], '#24395A', 3);
-    star(ox + 195, 222, 20, GOLD, 2.5);
-    sign('TOURNEY', ox + 195, 300, 220, GOLD, INK, 30);
-    for (let i = 0; i < 4; i++) { const x = ox + 60 + i * 80, wv = Math.sin(T * 3 + i) * 4; poly([[x, 340], [x + 34, 340], [x + 34, 420], [x + 17 + wv, 408], [x, 420]], i % 2 ? RED : PAPER, 2.5); }
-    poly([[ox + 150, 640], [ox + 150, 500], [ox + 240, 500], [ox + 240, 640]], '#B98A2E', 3);
-    label('🏆', ox + 195, 480, 40, PAPER);
   }
   function museum(ox, lit) {                                            // white stone, columns, a framed card on the banner
     poly([[ox + 20, 600], [ox + 370, 600], [ox + 370, 640], [ox + 20, 640]], '#D8D2C4', 3);
@@ -981,12 +953,17 @@
   }
   const FG = {                                                          // what the Rive street can't draw: lettering, emoji and glows
     academy: ox => label('ACADEMY', ox + 195, 296, 28, INK, 'Space Grotesk'),
-    casino: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('CASINO', ox + 195, 312, 50, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['♠', '♥', '♦', '♣'].forEach((s, i) => label(s, ox + 80 + i * 77, 505, 24, i % 3 ? RED : PAPER)); },
-    hall: ox => label('TOURNEY', ox + 195, 306, 30, INK, 'Space Grotesk'),
+    gym: ox => { ctx.save(); ctx.shadowColor = RED; ctx.shadowBlur = 16 + Math.sin(T * 5) * 6; label('GYM', ox + 195, 312, 56, '#FFE08A', 'Space Grotesk'); ctx.restore(); ['CASH', 'TOURNAMENT'].forEach((s, i) => label(s, ox + 117 + i * 156, 505, 15, PAPER, 'Space Grotesk')); },
     museum: (ox, lit) => museum(ox, lit),
     lab: (ox, lit) => { lab(ox, lit); ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 10; label('RANGE LAB', ox + 195, 300, 32, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
     bar: ox => { ctx.save(); ctx.shadowColor = '#7CF0FF'; ctx.shadowBlur = 14; label('THE BAR', ox + 195, 335, 42, '#BFF6FF', 'Space Grotesk'); ctx.restore(); },
   };
+  // where each place sits on the Rive 'Street' artboard (p.rv screens in): it still has the old first building and the
+  // Tourney Hall at 3, which the Gym replaced, so the camera skips over it between the Gym and the Bar
+  function riveCam(cam) {
+    const i = Math.max(0, Math.min(PLACES.length - 1, Math.floor(cam / W))), d = cam - i * W, a = PLACES[i].rv, b = (PLACES[i + 1] || {}).rv;
+    return (b && d > 0 ? a + (b - a) * d / W : a + d / W) * W;
+  }
   function drawStreet() {
     const M = SV.M, dark = M.t === 'night' || M.t === 'dusk', [top, bot] = M.rain ? (dark ? ['#20263A', '#3A4258'] : ['#7E8A96', '#B9C2CA']) : SKY[M.t];
     const g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -995,28 +972,32 @@
     ctx.save(); ctx.translate(-SV.cam * 0.3 % 420, 0); ctx.globalAlpha = .55; for (let r = 0; r < 2; r++) { ctx.translate(r * 420, 0); skyline(600, dark ? '#1E2240' : '#8FA3B8'); } ctx.restore();
     ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
-    if (SV.rv) { SV.rv.night.value !== dark && (SV.rv.night.value = dark); SV.rv.cam.value !== SV.cam + W && (SV.rv.cam.value = SV.cam + W); ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }   // buildings come from Rive; text, lamps and the hero go on the layer above
+    if (SV.rv) { SV.rv.night.value !== dark && (SV.rv.night.value = dark); { const rc = riveCam(SV.cam); SV.rv.cam.value !== rc && (SV.rv.cam.value = rc); } ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }   // buildings come from Rive; text, lamps and the hero go on the layer above
     ctx.save(); ctx.translate(-SV.cam, 0);
     PLACES.forEach((p, i) => { if (Math.abs(i * W - SV.cam) < W * 1.2) { (SV.rv ? p.fg : p.draw)(i * W, dark); if (i) lamp(i * W - 12, dark); } });
     ctx.restore();
     label('Fruit Flop', 195, 120, 40, dark ? '#FFE08A' : INK);
     // hero: stands mid-sidewalk, walks while the street scrolls or toward a door
     const moving = Math.abs(SV.vel) > 0.5 || SV.drag, w = SV.walk;
-    if (w) { const t = Math.min(1, (T - w.t0) / 0.7); hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
-    else hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
+    // the fruit hero (Rive F_Hero) is its own canvas under the text layer; the stick figure is the fallback when Rive is missing
+    const fruit = (t, walk) => { const ph = walk ? T * (w ? 10 : 8) : 0, bob = walk ? Math.abs(Math.sin(ph)) * 5 : 0;
+      SV.hero.style.transform = `translateY(${lerp(560, 520, t) - 560 - bob}px) scale(${lerp(1, 78 / 110, t)}) rotate(${walk ? Math.sin(ph) * 4 : 0}deg)`;
+      SV.hero.style.opacity = SV.rv ? 1 : 1 - t; };
+    if (w) { const t = Math.min(1, (T - w.t0) / 0.7); SV.hero ? fruit(t, 1) : hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
+    else SV.hero ? fruit(0, moving) : hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
     if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
   }
   const PLACES = [
-    { name: 'Academy', ri: 'academy', ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
-    { name: 'Casino', ri: 'casino', ic: '🎰', draw: casino, fg: FG.casino, go: () => { window.LOBBY = 'cash'; $('#play').click(); } },
-    { name: 'Tourney Hall', ri: 'tourney', ic: '🏆', draw: hall, fg: FG.hall, go: () => { window.LOBBY = 'tourney'; $('#play').click(); } },
-    { name: 'The Bar', ri: 'bar', ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
-    { name: 'Museum', ri: 'museum', ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') },
-    { name: 'Range Lab', short: 'Lab', ic: '🧪', draw: (ox, lit) => FG.lab(ox, lit), fg: FG.lab, go: () => window.BC_LAB && BC_LAB.open() }
+    { name: 'Academy', ri: 'academy', rv: 1, ic: '🎓', draw: academy, fg: FG.academy, go: () => $('#acad').click() },
+    { name: 'Gym', ri: 'casino', ic: '🏋️', rv: 2, draw: (ox, lit) => { casino(ox, lit); FG.gym(ox); }, fg: FG.gym, go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables (user 12-17)
+    { name: 'The Bar', ri: 'bar', rv: 4, ic: '🍺', draw: bar, fg: FG.bar, go: () => openPlace('bar') },
+    { name: 'Museum', ri: 'museum', rv: 5, ic: '🖼', draw: museum, fg: FG.museum, go: () => openPlace('museum') },
+    { name: 'Range Lab', short: 'Lab', ic: '🧪', rv: 6, draw: (ox, lit) => FG.lab(ox, lit), fg: FG.lab, go: () => window.BC_LAB && BC_LAB.open() }
   ];
   function enterPlace(i) {
     if (SV.walk) return; sfx('tap'); buzz(10);
     SV.walk = { t0: T, cb: () => { SV.walk = null; PLACES[i].go(); } };
+    if (SV.heroR) window.fire && fire(SV.heroR, 'correct');
   }
   function paintDots() { $$('#streetNav button').forEach((b, k) => { b.classList.toggle('on', k === SV.idx); if (b.sel) b.sel.value = k === SV.idx; }); }
   (function initStreet() {
@@ -1026,6 +1007,8 @@
     if (rc && fc && window.makeRive) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr;
       makeRive(rc, 'Street', 'State Machine 1', true).then(r => { const vm = r && r.viewModelInstance, cam = vm && vm.number('cam'), night = vm && vm.boolean('night');
         if (cam && night) { SV.fg = fc.getContext('2d'); SV.rv = { r, cam, night }; rc.style.visibility = fc.style.visibility = 'visible'; } }); }
+    const hc = $('#streetHero');
+    if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; });
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
@@ -1047,7 +1030,8 @@
         if (!SV.drag) { const tgt = SV.idx * W, v = (tgt - SV.cam) * Math.min(1, dt * 9); SV.vel = v; SV.cam += v; }
         if (now % 60000 < 20) SV.M = mood();
         c.setTransform(dpr, 0, 0, dpr, 0, 0); drawStreet();
-      } else last = now;
+        if (SV.heroR && SV.heroOff) { SV.heroOff = 0; SV.heroR.play(); }
+      } else { last = now; if (SV.heroR && !SV.heroOff) { SV.heroOff = 1; SV.heroR.pause(); } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
