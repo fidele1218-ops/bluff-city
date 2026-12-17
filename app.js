@@ -651,31 +651,53 @@ const flopKind = l => /^(Check|Call)/.test(l) ? 'call' : /^Fold/.test(l) ? 'fold
 function flopLine() { const { s } = G.q.fl; return `${s.pre} ${s.now}`; }
 async function newFlopHand() {
   G.timers.forEach(clearTimeout); G.timers = [];
-  const st = G.st, q = await BC_FLOP.pickQ(G.T), { sp, b, hand, s } = q, vil = s.hero === sp.oop ? sp.ip : sp.oop;
-  G.q = { sp: { hero: s.hero, st: q.st || sp.stack }, h: q.h, fl: q, vil };
-  Object.assign(st, { pick: -1, cut: -1, step: 0, peek: false, prem: 1, inv: {}, acts: {}, last: null, thinking: null }); st.deal++;
+  const st = G.st, q = await BC_FLOP.pickQ(G.T), { sp, b, hand, s } = q, vil = s.hero === sp.oop ? sp.ip : sp.oop, hero = s.hero;
+  // preflop money: each player in the pot put in x; folded blinds are dead money (srp: open = x; 3bp: open 2.5, 3-bet to x)
+  const dead = (hero !== 'SB' && vil !== 'SB' ? 0.5 : 0) + (hero !== 'BB' && vil !== 'BB' ? 1 : 0), x = +((sp.pot - dead) / 2).toFixed(1), depth = +(sp.stack + x).toFixed(1);
+  G.q = { sp: { hero, st: q.st || depth }, h: q.h, fl: q, vil, depth };
+  Object.assign(st, { pick: -1, cut: -1, step: 0, peek: false, prem: 1, inv: {}, acts: {}, last: null, thinking: null, pre: { SB: 0.5, BB: 1 } }); st.deal++;
   $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden'); $('#hand').classList.remove('prem');
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN;
-  $('#stackTag').innerHTML = `<b>${+sp.stack.toFixed(1)}</b>BB left`;
-  $('#spotTag').textContent = s.hero + ' vs ' + vil + ' · ' + (sp.kind === '3bp' ? '3-bet pot' : 'Raised pot');
-  POS.forEach(p => { if (p !== s.hero && p !== vil) st.acts[p] = { kind: 'fold' }; });
-  GEO.forEach((g, k) => { g.out = false; if (g.hero) return; fire(g.rive, 'reset'); const p = POS[(POS.indexOf(s.hero) + k) % 6]; if (g.canvas) g.canvas.style.opacity = p === vil ? 1 : 0.45; });
+  $('#stackTag').innerHTML = `<b>${depth}</b>BB`;
+  $('#spotTag').textContent = hero + ' vs ' + vil + ' · ' + (sp.kind === '3bp' ? '3-bet pot' : 'Raised pot');
+  GEO.forEach(g => { g.out = false; if (g.hero) return; fire(g.rive, 'reset'); if (g.canvas) g.canvas.style.opacity = 1; });
   cam(null);
   const cc = $('#cards'); cc.className = 'shut'; void cc.offsetWidth; cc.classList.add('deal');
   [['#c1', hand[0]], ['#c2', hand[1]]].forEach(([id, c]) => {
     const el = $(id); el.querySelector('b').textContent = c[0] === 'T' ? '10' : c[0]; el.querySelector('i').textContent = SYM[c[1]]; el.style.color = /[hd]/.test(c[1]) ? '#D3122F' : '#1B1A17';
   });
-  const bd = $('#board'); bd.innerHTML = b.match(/../g).map(bcard).join(''); bd.classList.remove('hidden');
-  [...bd.children].forEach((e, i) => { e.style.animationDelay = (0.25 + i * 0.18) + 's'; });
-  drawFlopActs(); drawFlopTable(); prompt('Dealing the flop…'); sfx(st.runN === 0 ? 'bell' : 'deal');
-  [0.25, 0.43, 0.61].forEach(t => later(t * 1000, () => sfx('flip')));
-  let t = 1100; const g = GEO[seatOf(vil)];
+  const bd = $('#board'); bd.innerHTML = ''; bd.classList.remove('hidden');
+  drawFlopActs(); drawFlopTable(); prompt('Preflop…'); sfx(st.runN === 0 ? 'bell' : 'deal');
+  // 1) preflop, seat by seat
+  const opener = sp.opener, other = opener === hero ? vil : hero, three = sp.kind === '3bp';
+  const steps = POS.map(p => p === opener ? [p, 'Raise ' + (three ? 2.5 : x), 'raise', three ? 2.5 : x] : p === other ? [p, three ? '3-bet ' + x : 'Call', three ? 'raise' : 'call', x] : [p, 'Fold', 'fold', 0]);
+  if (three) steps.push([opener, 'Call', 'call', x]);
+  let t = 500;
+  steps.forEach(([pos, say, kind, amt]) => {
+    const g = GEO[seatOf(pos)], fold = kind === 'fold', me = pos === hero;
+    if (!fold && !me) later(t, () => { fire(g.rive, 'think'); cam(g); sfx('think'); prompt(g.name + ' is thinking…'); st.thinking = pos; drawFlopTable(); });
+    if (!fold && !me) t += 550;
+    later(t, () => {
+      st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : /3-bet/.test(say) ? 'raise3' : 'raise');
+      if (me) prompt('You ' + (kind === 'call' ? 'call ' + amt : say.toLowerCase()) + '.');
+      else { fire(g.rive, fold ? 'fold' : 'raise'); if (fold) later(350, () => { if (g.canvas) g.canvas.style.opacity = 0.45; }); }
+      st.acts[pos] = { kind, say: kind === 'call' ? 'Call ' + amt : say }; st.last = pos; if (amt) st.pre[pos] = amt; drawFlopTable();
+    });
+    t += fold ? 230 : me ? 700 : 600;
+  });
+  // 2) chips into the pot, the flop comes
+  later(t, () => { cam(null); st.pre = null; st.last = null; POS.forEach(p => { st.acts[p] = p === hero || p === vil ? null : { kind: 'fold' }; }); drawFlopTable(); prompt('Flop'); sfx('call'); });
+  t += 450;
+  later(t, () => { bd.innerHTML = b.match(/../g).map(bcard).join(''); [...bd.children].forEach((e, i) => { e.style.animationDelay = (i * 0.18) + 's'; }); [0, 0.18, 0.36].forEach(d => later(d * 1000, () => sfx('flip'))); });
+  t += 1000;
+  // 3) flop action before the hero
+  const g = GEO[seatOf(vil)];
   const act = (pos, say, kind, amt) => { st.acts[pos] = { kind, say, amt }; st.last = pos; if (amt) st.inv[pos] = amt; drawFlopTable(); };
   if (q.nk === 'Check') {
     later(t, () => { fire(g.rive, 'think'); cam(g); prompt(g.name + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
     later(t, () => { st.thinking = null; sfx('call'); act(vil, 'Check', 'call'); }); t += 500;
   } else if (s.bet) {
-    later(t, () => { sfx('call'); act(s.hero, 'Check', 'call'); }); t += 500;
+    later(t, () => { sfx('call'); prompt('You check.'); act(hero, 'Check', 'call'); }); t += 500;
     later(t, () => { fire(g.rive, 'think'); cam(g); prompt(g.name + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 700;
     later(t, () => { st.thinking = null; sfx('raise'); fire(g.rive, 'raise'); act(vil, 'Bet ' + s.bet, 'raise', s.bet);
       if (Math.random() < (g.name === 'Theo' ? 0.5 : 0.25)) chat(g, sayLine(g.name, 'raise')); }); t += 650;
@@ -683,20 +705,20 @@ async function newFlopHand() {
   later(t, () => { sfx('turn'); st.step = 1; cam(null); punch(0); drawFlopActs(); drawFlopTable(); prompt('🎩 ' + flopLine() + ' Tap your cards.'); });
 }
 function drawFlopTable() {
-  const st = G.st, { fl, vil } = G.q, hero = G.q.sp.hero, sp = fl.sp;
-  const pot = sp.pot + Object.values(st.inv).reduce((a, x) => a + x, 0);
+  const st = G.st, { fl, vil, depth } = G.q, hero = G.q.sp.hero, sp = fl.sp, pre = st.pre;
+  const money = pre || st.inv, pot = (pre ? 0 : sp.pot) + Object.values(money).reduce((a, x) => a + x, 0);
   $('#potTxt').textContent = +pot.toFixed(1) + 'bb';
-  $('#potChips').innerHTML = `<div style="position:relative;width:22px;margin:0 auto">${chipStack(sp.kind === '3bp' ? 6 : 4, 1)}</div>`;
+  $('#potChips').innerHTML = pre ? '' : `<div style="position:relative;width:22px;margin:0 auto">${chipStack(sp.kind === '3bp' ? 6 : 4, 1)}</div>`;
   let bets = '', tags = '';
   GEO.forEach((g, k) => {
-    const pos = POS[(POS.indexOf(hero) + k) % 6], a = st.acts[pos], live = pos === hero || pos === vil;
-    if (live && st.inv[pos]) bets += `<div class="bet${st.last === pos ? ' in' : ''}" style="left:${g.bx}px;top:${g.by - 14}px"><div class="stk">${chipStack(st.inv[pos] >= 10 ? 3 : 2)}</div><span class="amt">${st.inv[pos]}</span></div>`;
+    const pos = POS[(POS.indexOf(hero) + k) % 6], a = st.acts[pos], folded = a && a.kind === 'fold', live = pre ? !folded : pos === hero || pos === vil;
+    if (money[pos]) bets += `<div class="bet${st.last === pos ? ' in' : ''}" style="left:${g.bx}px;top:${g.by - 14}px"><div class="stk">${chipStack(money[pos] >= 10 ? 3 : 2)}</div><span class="amt">${money[pos]}</span></div>`;
     if (pos === 'BTN') bets += `<div class="dbtn" style="left:${g.bx + (g.bx < 195 ? 30 : g.bx > 195 ? -30 : 36)}px;top:${g.by + (g.hero ? -4 : 12)}px">D</div>`;
-    const left = live ? +(sp.stack - (st.inv[pos] || 0)).toFixed(1) : '';
+    const left = +((pre ? depth : sp.stack) - (money[pos] || 0)).toFixed(1);
     if (g.hero) { tags += `<div class="ntag me" style="left:195px;top:492px">You<em>${pos}</em><b class="stk">${left}bb</b></div>`; return; }
     const ty = g.head - 46 * g.S / 400 - 40;
     tags += `<div class="ntag${live ? '' : ' fold'}" style="left:${g.x}px;top:${ty}px">${g.name}<em>${pos}</em>${live ? `<b class="stk">${left}bb</b>` : ''}</div>`;
-    if (live && (st.thinking === pos || (a && st.last === pos))) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
+    if (st.thinking === pos || (a && st.last === pos && !folded)) tags += `<div class="bub ${st.thinking === pos ? '' : a.kind}" style="left:${Math.min(350, Math.max(40, g.x))}px;top:${ty - 28}px">${st.thinking === pos ? '…' : a.say}</div>`;
   });
   $('#bets').innerHTML = bets; $('#tagsLayer').innerHTML = tags;
 }
