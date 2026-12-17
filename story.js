@@ -88,7 +88,6 @@
     poly(p, fill, w);
   }
   function label(txt, x, y, size = 22, col = PAPER, font = 'Caveat') {
-    txt = L(txt);
     ctx.fillStyle = col; ctx.font = `700 ${size}px '${font}',cursive`; ctx.textAlign = 'center'; ctx.fillText(txt, x, y);
   }
   function skyline(base = 640, col = '#1E2240') {
@@ -610,7 +609,6 @@
     ctx.restore();
   }
   function bubble(x, y, txt, o = {}) {                                   // speech bubble pointing down at (x, y)
-    txt = L(txt);
     ctx.font = `700 ${o.size || 14}px 'Space Grotesk',sans-serif`;
     const words = txt.split(' '), lines = [], maxW = o.w || 200; let cur = '';
     words.forEach(w => { if (ctx.measureText(cur + ' ' + w).width > maxW && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });

@@ -277,8 +277,6 @@ addEventListener('popstate', () => {
 $('#play').onclick = () => go('lobby');
 $('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classList.remove('hidden'); };
 $('#closeSet').onclick = () => { sfx('tap'); $('#settings').classList.add('hidden'); };
-$('#langBtn').textContent = LANG === 'ko' ? '한국어' : 'English';
-$('#langBtn').onclick = () => { sfx('tap'); store.set({ lang: LANG === 'ko' ? 'en' : 'ko' }); location.reload(); };
 function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', togOn(t.dataset.k))); }
 $$('.tog').forEach(t => t.onclick = () => {
   const k = t.dataset.k, v = !togOn(k); store.set({ [k]: v }); sfx('tap');
@@ -309,12 +307,12 @@ function drawLobby() {
     const b = document.createElement('button');
     b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
     b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
-      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? `<span>Best ${best}%</span>` : `<span>${L(need.name)} ${PASS}%</span>`}</div></div>
+      <div class="ch">${T.soon ? '<span>Soon</span>' : open ? `<span>Best ${best}%</span>` : `<span>${need.name} ${PASS}%</span>`}</div></div>
       ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
     b.onclick = () => {
       if (T.soon) { sfx('nope'); return; }
       if (open) return startTable(T);
-      sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Score ${PASS}% at ${L(need.name)}`);
+      sfx('nope'); buzz([20, 30, 20]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); flash(`Score ${PASS}% at ${need.name}`);
     };
     box.appendChild(b);
   });
@@ -325,21 +323,7 @@ function flash(t) { const n = $('#lobbyNote'); if (n) { n.textContent = t; clear
 // ---------- table ----------
 const DATA = {};
 const getJSON = f => fetch('data/' + f + '.json').then(r => r.json());
-const OVER = { bar: 1, museum: 1, academy: 1 };   // files with a translated overlay <name>.<lang>.json (text only, merged in place)
-const loadData = k => DATA[k] || (DATA[k] = (LANG !== 'en' && OVER[k] ? Promise.all([getJSON(k), getJSON(k + '.' + LANG).catch(() => null)]).then(([d, o]) => o ? overlay(k, d, o) : d) : getJSON(k)).catch(e => { delete DATA[k]; throw e; }));
-function overlay(k, d, o) {
-  if (k === 'bar') d.cards.forEach(c => { const t = o[c.id]; if (!t) return; ['title', 'text', 'take', 'dialog', 'timeline'].forEach(f => { if (t[f] != null) c[f] = t[f]; });
-    const r = c.replay; if (r) { if (t.result != null) r.result = t.result; if (t.game != null) r.game = t.game; if (r.ask) { if (t.q != null) r.ask.q = t.q; if (t.opts) r.ask.opts = t.opts; } } });
-  else if (k === 'museum') { if (o.tabs) d.tabs = o.tabs; d.frames.forEach((f, i) => { const t = o.frames && o.frames[i]; if (t) Object.assign(f, t); }); }
-  else if (k === 'academy' && o._t) {   // English templates -> text; numbers are masked as {0}, {1}... (tools/app/i18n/build_academy_ko.py)
-    const SKIP = { id: 1, src: 1, type: 1, hero: 1, h: 1, f: 1, st: 1, tab: 1, fl: 1, rg: 1, ring: 1, ans: 1, pick: 1, pot: 1 }, NUM = /\d+(?:\.\d+)?/g;
-    const tr = s => { const ns = s.match(NUM) || []; let i = 0; const v = o._t[s.replace(NUM, () => '{' + i++ + '}')]; return v ? v.replace(/\{(\d+)\}/g, (m, j) => ns[j]) : s; };
-    const walk = x => { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') x[i] = tr(v); else walk(v); });
-      else if (x && typeof x === 'object') for (const key in x) { if (SKIP[key]) continue; const v = x[key]; if (typeof v === 'string') x[key] = tr(v); else walk(v); } };
-    walk(d);
-  }
-  return d;
-}   // one request per file, shared by every caller
+const loadData = k => DATA[k] || (DATA[k] = getJSON(k).catch(e => { delete DATA[k]; throw e; }));   // one request per file, shared by every caller
 const G = { T: null, spots: [], byKey: {}, rives: [], timers: [], st: null };
 const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
 const kindOf = l => /^Fold/.test(l) ? 'fold' : /^(Call|Check|Limp)/.test(l) ? 'call' : /^All-in/.test(l) ? 'jam' : 'raise';
@@ -665,7 +649,7 @@ $('#next').onclick = () => {
     { const S = Object.assign({}, store.get().stats || {}); S.runs = (S.runs || 0) + 1; S.bestRun = Math.max(S.bestRun || 0, pct); store.set({ stats: S }); }
     $('#score').textContent = pct + '%';
     const nx = TABLES[TABLES.indexOf(G.T) + 1], opened = pass && was < PASS && nx && !nx.soon && (nx.kind || 'cash') === (G.T.kind || 'cash');
-    const e = $('#earned'); e.textContent = opened ? '🔓 ' + L(nx.name) : pass ? (rec ? 'New best' : 'Pass') : `${PASS}% to pass`;
+    const e = $('#earned'); e.textContent = opened ? '🔓 ' + nx.name : pass ? (rec ? 'New best' : 'Pass') : `${PASS}% to pass`;
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runBest').textContent = Math.max(was, pct) + '%';
     if (opened) sfx('unlock');
