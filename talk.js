@@ -65,6 +65,7 @@
     $('#table').insertBefore(el, $('#hand'));
     later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
     later(1800, () => cam(null));
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => fire(o.rive, 'wow'), i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -79,12 +80,14 @@
       if (kind === 'jam') return jam(g, lab);
       if (/^Check/.test(lab)) return say(g, 'check', 0.4);
       if (kind === 'call') return say(g, 'call', 0.5 + loud);
-      return /3-bet|4-bet/.test(lab) ? say(g, 'big', 0.7 + loud) : say(g, 'raise', 0.45 + loud);
+      if (!/3-bet|4-bet/.test(lab)) return say(g, 'raise', 0.45 + loud);
+      const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, 'smug'); });   // pleased with the big raise
+      return say(g, 'big', 0.7 + loud);
     },
     board(b) {   // b = 'AhKd4c'
       const c = b.match(/../g), r = c.map(x => x[0]), s = new Set(c.map(x => x[1])).size;
       const k = s === 1 ? 'mono' : new Set(r).size < 3 ? 'pair' : r.includes('A') ? 'ace' : r.filter(x => 'KQJT'.includes(x)).length > 1 ? 'high' : r.every(x => '23456789'.includes(x)) ? 'low' : '';
-      if (k) say(any(inHand()), k, 0.6);
+      if (k) { const g = any(inHand()); if (say(g, k, 0.6) && (k === 'mono' || k === 'pair')) fire(g.rive, 'wow'); }
     },
     turn() {   // your turn: somebody gets impatient
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) say(any(seated()), 'idle', 1); };
@@ -92,9 +95,9 @@
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
-      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'correct'); }); return; }
+      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); }); return; }
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
-      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? 'wrong' : 'correct'); });
+      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : 'wrong') : Math.random() < 0.5 ? 'smug' : 'correct'); });
     }
   };
 

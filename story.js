@@ -645,9 +645,9 @@
     circ(0, -6, 10, o.col || '#E6E1D6'); circ(-3.5, -8, 1.4, INK, 0); circ(3.5, -8, 1.4, INK, 0);
     line([[-3, -1], [3, -1 + (o.smile ? -1 : 0)]], 1.6);
     ctx.restore();
-    if (nm) { const L = [].concat(nm), ty = y + s * .55; ctx.font = "800 14px 'Space Grotesk',sans-serif"; const w = Math.min(104, Math.max(...L.map(t => ctx.measureText(t).width)) + 12), h = 4 + L.length * 16;
+    if (nm) { const L = [].concat(nm), ty = y + s * .55; ctx.font = "800 14px 'Space Grotesk',sans-serif"; const w = Math.min(o.tw || 104, Math.max(...L.map(t => ctx.measureText(t).width)) + 12), h = 4 + L.length * 16;
       poly([[x - w / 2, ty], [x + w / 2, ty], [x + w / 2, ty + h], [x - w / 2, ty + h]], GOLD, 2); ctx.fillStyle = INK; ctx.textAlign = 'center';
-      L.forEach((t, i) => { ctx.font = i ? "700 13px 'Space Grotesk',sans-serif" : "800 14px 'Space Grotesk',sans-serif"; let u = t; while (ctx.measureText(u).width > w - 8 && u.length > 3) u = u.slice(0, -2) + '…'; ctx.fillText(u, x, ty + 15 + i * 16); }); }
+      const fs = o.tw && o.tw < 104 ? 12 : 14; L.forEach((t, i) => { ctx.font = i ? `700 ${fs - 1}px 'Space Grotesk',sans-serif` : `800 ${fs}px 'Space Grotesk',sans-serif`; let u = t; while (ctx.measureText(u).width > w - 8 && u.length > 3) u = u.slice(0, -2) + '…'; ctx.fillText(u, x, ty + 15 + i * 16); }); }
   }
   function drawBar() {
     if (BS.rv) ctx.clearRect(0, 0, W, 560); else {
@@ -668,7 +668,7 @@
       if (BS.pot) { label('Pot ' + fmtC(BS.pot), 195, 534, 18, GOLD, 'Space Grotesk'); }
       BS.ps.forEach(p => {
         if (p.out) ctx.globalAlpha = 0.45;
-        stick(p.x, p.y, 60, [[p.seat, p.name].filter(Boolean).join(' '), fmtC(p.stack)], { lean: p.lean || 0, col: p.col });
+        stick(p.x, p.y, 60, [[p.seat, p.name].filter(Boolean).join(' '), fmtC(p.stack)], { lean: p.lean || 0, col: p.col, tw: BS.ps.length > 3 ? 88 : 104 });   // 4 seats are 94px apart: tags stay apart
         (p.cards || [null, null]).forEach((c, i) => pcard(p.x - 14 + i * 28, p.y + 86, c, p.show && c, 0.8));
         if (p.bet) { const bx = p.x + (p.x < 195 ? 6 : -6), by = p.y + 108; circ(bx, by, 7, RED, 2); poly([[bx - 24, by + 9], [bx + 24, by + 9], [bx + 24, by + 25], [bx - 24, by + 25]], INK, 0); label(fmtC(p.bet), bx, by + 22, 15, GOLD, 'Space Grotesk'); }
         ctx.globalAlpha = 1;
@@ -717,7 +717,8 @@
         const word = { raise: 'Raise to ', bet: 'Bet ', call: 'Call ', check: 'Check', allin: 'All-in ', fold: 'Fold', uncalled_returned: 'Back ' }[a.a] || a.a + ' ';
         const amt = a.a === 'raise' || a.a === 'bet' ? a.to : a.a === 'call' || a.a === 'allin' ? a.add : a.a === 'uncalled_returned' ? -a.add : null;
         const txt = (p ? '' : a.pos + ' ') + word + (amt ? fmt(amt) : '');
-        snap({ note: head, bub: [{ x: p ? p.x : 195, y: p ? p.y - 22 : 402, txt: txt.trim(), size: 15, w: 160, fill: a.a === 'allin' ? '#FF9B9B' : a.a === 'fold' ? '#E6E1D6' : PAPER }],
+        snap({ note: head, bub: [{ x: p ? p.x : 195, y: p ? p.y - 22 : 262,   // players not on stage talk from the back of the room, clear of the name tags
+           txt: txt.trim(), size: 15, w: 160, fill: a.a === 'allin' ? '#FF9B9B' : a.a === 'fold' ? '#E6E1D6' : PAPER }],
           sfx: a.a === 'fold' ? 'fold' : a.a === 'allin' ? 'allin' : a.a === 'call' ? 'call' : a.a === 'check' ? 'check' : a.a === 'uncalled_returned' ? 'call' : 'raise' });
       });
       if (R.ask && st.street === R.ask.street && R.ask.before_action_index >= (st.actions || []).length) snap({ ask: 1, note: 'Pot ' + fmt(R.ask.pot) + ' · to call ' + fmt(R.ask.to_call) + ' · stack ' + fmt(R.ask.stack) });

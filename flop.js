@@ -1,4 +1,4 @@
-// Flop tables: heads-up flop decisions from our own postflop solves (data/flop/<spot>.json for cash, data/tflop for tourney 40/25bb; built by
+// Flop tables: heads-up flop decisions from our own postflop solves (data/flop/<spot>.json for cash, data/tflop for tourney 40/25/20/15bb; built by
 // tools/app/build_flop.py), played on the same table screen as the preflop tables (app.js: newFlopHand / chooseFlop).
 // The answer is graded against the solver's mix for that exact hand class.
 (() => {
