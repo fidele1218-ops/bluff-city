@@ -71,7 +71,8 @@
     el.innerHTML = `<div class="dk"></div><div class="sp"></div><div class="bn"><small>${nick(g.name)} is</small>ALL IN<b>${lab.split(' ').pop()}bb</b></div><div class="ln"></div>`;
     el.querySelector('.ln').textContent = line(g.name, 'jam');
     $('#table').insertBefore(el, $('#hand'));
-    later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
+    later(350, () => voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]));
+    later(780, () => fire(g.rive, { Theo: 'smug', Jun: 'nervous', Mika: 'wink', Dex: 'nod', Rosa: 'laugh' }[g.name] || 'smug'));   // after the slam, each in their own way
     later(1800, () => cam(null));
     later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus'])); }, i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
@@ -135,6 +136,9 @@
 #prem .bn{position:absolute;left:50%;top:468px;transform:translate(-50%,-50%) rotate(-3deg);white-space:nowrap;padding:4px 22px 7px;border:3px solid #1B1A17;border-radius:16px;background:#FFD04A;color:#1B1A17;box-shadow:4px 4px 0 #1B1A17;font:700 38px/1 'Caveat',cursive;animation:pmPop .45s cubic-bezier(.2,1.7,.4,1) both}
 #prem.top .bn{background:#FF5A36;color:#FFFDF8;font-size:46px}
 #prem i{position:absolute;left:195px;top:640px;width:24px;height:24px;margin:-12px;font:700 26px/24px system-ui;text-align:center;color:#FFD04A;-webkit-text-stroke:1.5px #1B1A17;animation:pmFly var(--d) var(--w) cubic-bezier(.15,.7,.5,1) both}
+#premRv{position:absolute;left:262px;top:352px;width:118px;height:118px;z-index:4;pointer-events:none;opacity:0}
+#premRv.on{animation:pmPeach 2.45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pmPeach{0%{opacity:0;transform:translateY(70px)}12%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(50px)}}
 #hand{z-index:5}#acts{z-index:10}
 #hand.prem .card{animation:tremble .08s linear 8;box-shadow:0 0 0 4px #FFD04A,0 0 30px 10px rgba(255,208,74,.95);overflow:hidden}
 #hand.prem .card::after{content:'';position:absolute;inset:-30%;background:linear-gradient(105deg,transparent 42%,rgba(255,208,74,.75) 50%,transparent 58%);animation:pmShine 1.6s .3s ease-in-out 2 both}
@@ -152,7 +156,7 @@
 @keyframes pmPop{from{opacity:0;transform:translate(-50%,-50%) rotate(-3deg) scale(.2)}}
 @keyframes pmFly{0%{opacity:0;transform:scale(.3)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.1)}}
 @keyframes pmShine{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
-@media (prefers-reduced-motion:reduce){#jam .sp{animation:none}#jam .bn,#jam .ln{animation:pmIn .2s both}#prem .ry,#prem .bn{animation:none}#prem i{display:none}#hand.prem .card,#hand.prem .card::after{animation:none}#hand.prem .card::after{display:none}}`;
+@media (prefers-reduced-motion:reduce){#jam .sp{animation:none}#jam .bn,#jam .ln{animation:pmIn .2s both}#prem .ry,#prem .bn{animation:none}#premRv.on{animation:none;opacity:1}#prem i{display:none}#hand.prem .card,#hand.prem .card::after{animation:none}#hand.prem .card::after{display:none}}`;
   document.head.appendChild(css);
   window.premium = function () {
     const h = G.q.h, top = h === 'AA' || h === 'KK', old = $('#prem'); if (old) old.remove();
@@ -163,6 +167,12 @@
       return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r * 1.25)}px;--r:${(i * 97) % 360 - 180}deg;--d:${(1 + (i % 4) * .18).toFixed(2)}s;--w:${((i % 5) * .06).toFixed(2)}s">${'♠♥♣♦★'[i % 5]}</i>`;
     }).join('')}<div class="bn">${NAME[h] || h}!</div>`;
     $('#table').insertBefore(el, $('#hand')); $('#hand').classList.add('prem');
+    // your peach pops up beside the banner: eyes wide for aces and kings, a sly grin for the rest
+    let pc = $('#premRv'); if (!pc) { pc = document.createElement('canvas'); pc.id = 'premRv'; $('#table').insertBefore(pc, $('#hand')); }
+    pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on');
+    reactRv('premRv', 'F_Hero', top ? 'wow' : 'smug'); const pr = REACT.premRv;
+    pr.then(r => r && r.play()); if (top) later(1150, () => pr.then(r => r && fire(r, 'laugh')));
+    setTimeout(() => { pc.classList.remove('on'); pr.then(r => r && r.pause()); }, 2500);
     punch(top ? 2 : 1); sfx('unlock'); if (top) later(250, () => sfx('coin')); buzz([35, 45, 35, 45, 35, 45, 180]);
     setTimeout(() => el.remove(), 2400);
     later(1300, () => { if (G.st.pick < 0) say(any(seated()), 'prem', 0.8); });

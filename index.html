@@ -22,7 +22,7 @@
   </section>
   <section id="tut" class="screen hidden paper">
     <div class="tTop"><div id="tutDots"></div><button id="tutSkip">Skip</button></div>
-    <div class="tMaster"><canvas id="tutFig"></canvas><div class="tBubble" id="tutSay"></div></div>
+    <div class="tMaster"><div class="tFig"><canvas id="tutRv"></canvas><canvas id="tutFig"></canvas></div><div class="tBubble" id="tutSay"></div></div>
     <div id="tutBody"></div>
     <button class="big" id="tutNext">NEXT</button>
   </section>
@@ -105,7 +105,7 @@
       <div class="resBtns"><button class="pill" id="rangeBtn">Range</button><button class="pill hidden" id="labBtn">🧪 Lab</button><button class="pill hot" id="next">Next hand</button></div>
     </div>
     <div id="range" class="sheet hidden"><div class="sheetBox"><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
-    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>EV lost</span><b id="runLoss"></b></div><div class="row"><span>Best</span><b id="runBest"></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
+    <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="runHeroRv" class="reactRv"></canvas><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>EV lost</span><b id="runLoss"></b></div><div class="row"><span>Best</span><b id="runBest"></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
     <div id="curtain"><div>Dealing…</div></div>
   </section>
 </div>

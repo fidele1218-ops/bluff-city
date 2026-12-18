@@ -224,7 +224,7 @@
     $$('#tutBody .act').forEach(b => b.onclick = () => pick(sp, st, +b.dataset.k));
   }
   function verdict(ok, why, extra = '') {
-    sfx(ok ? 'good' : 'bad'); buzz(ok ? 15 : 60);
+    sfx(ok ? 'good' : 'bad'); buzz(ok ? 15 : 60); tutFire(ok ? ['correct', 'nod', 'wink'][score[1] % 3] : ['shake', 'wrong', 'sus'][score[1] % 3], 150);
     $('#tutRes').innerHTML = `<div class="tVerdict ${ok ? 'g' : 'b'}">${ok ? 'Correct!' : 'Not quite.'}</div>${extra}`;
     if (why) { sayTut(why); $('#tutSay').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }   // the dealer explains, in his bubble
     $('#tutRes').classList.remove('hidden'); $('#tutNext').classList.remove('hidden'); $('#tutNext').textContent = 'NEXT';
@@ -252,17 +252,31 @@
     verdict(ok, (k < 0 ? 'Too slow! ' : '') + (st.why || autoWhy(sp, st, f)), od + `<div class="tBars">${sp.acts.map((a, i) => { const v = sp.e[HANDS.indexOf(st.hand) * sp.acts.length + i] / 100; return `<span><em>${a.split(' ')[0]}</em><s style="width:${f[i]}%"></s>${f[i]}%<b>${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b></span>`; }).join('')}<small>EV vs fold/check, bb</small></div>`);
   }
   function endTut() { const first = !store.get().tut; store.set({ tut: 1 }); go(first ? 'lobby' : 'home'); }
-  // the master's little portrait on the tutorial screen
+  // the teacher's portrait on the lesson screen: the watermelon dealer (Rive). The secret stays: now and then a hat and a white beard
+  // flicker over him, and after the eighth lesson he wears them for good. Without Rive the old drawn dealer shows instead.
+  let tutR = null;
+  const tutFire = (t, ms) => tutR && setTimeout(() => current === 'tut' && fire(tutR, t), ms || 0);
+  function disguise() {   // hat, beard and cane, drawn over the watermelon (92 x 110 box)
+    line([[86, 40], [90, 108]], 3); line([[86, 40], [80, 38]], 3);
+    poly([[24, 20], [66, 20], [59, 14], [31, 14]], '#2E2A40', 2.5); poly([[34, 14], [56, 14], [53, 1], [37, 1]], '#2E2A40', 2.5);
+    poly([[33, 77], [57, 77], [54, 95], [45, 103], [36, 95]], PAPER, 2.5);
+  }
   function portrait() {
     const cv = $('#tutFig'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 92 * dpr; cv.height = 110 * dpr;
+    let was = false;
     const c = cv.getContext('2d'); const loop = now => {
-      if (current === 'tut') { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); const bob = 6 + Math.sin(T * 2) * 1.5;
-        if (REVEAL) master(4, bob, 100, {}); else { const f = T % 11 < .14; dealer(-2, bob, 92, { hat: f, beard: f }); } }
+      const on = current === 'tut';
+      if (on && !was && !tutR && window.makeRive) makeRive($('#tutRv'), 'F_Dealer', 'State Machine 1', true).then(r => { tutR = r; if (r && current !== 'tut') r.pause(); });
+      if (on !== was && tutR) { if (on) { tutR.play(); fire(tutR, 'reset'); tutFire('wave', 300); } else tutR.pause(); }
+      was = on;
+      if (on) { ctx = c; T = now / 1000; boil(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 92, 110); const bob = 6 + Math.sin(T * 2) * 1.5, f = T % 11 < .14;
+        if (tutR) { if (REVEAL || f) disguise(); }
+        else if (REVEAL) master(4, bob, 100, {}); else dealer(-2, bob, 92, { hat: f, beard: f }); }
       requestAnimationFrame(loop);
     }; requestAnimationFrame(loop);
   }
   portrait();
-  $('#tutFig').onclick = () => { if (REVEAL) return; sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); };   // poke the dealer
+  $('#tutFig').onclick = () => { if (REVEAL) return tutFire('wink'); sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); tutFire(['sus', 'lookL', 'shake', 'nervous'][(figTaps - 1) % 4]); };   // poke the dealer
   function sayTut(t) { const b = $('#tutSay'); b.innerHTML = t; b.classList.toggle('long', b.textContent.length > 70); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
 
 
@@ -575,9 +589,11 @@
   function finishChapter() {
     const pct = score[1] ? Math.round(score[0] / score[1] * 100) : 100, p = prog(), firstTime = !p[CH.id];
     p[CH.id] = Math.max(p[CH.id] || 0, pct); store.set({ acad: p, tut: 1 });
+    tutFire(pct >= 80 ? 'laugh' : pct >= 60 ? 'nod' : 'yawn', 200);
     sayTut(pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`);
     if (!REVEAL && Object.keys(p).length >= 8) {                       // the twist: the dealer was the old master all along
       REVEAL = true; store.set({ reveal: 1 });
+      tutFire('wink', 1700);
       setTimeout(() => { sfx('good'); sayTut('Eight lessons. Time you knew. That chart I slid you, the first night? I wrote it, forty years ago.'); }, 1600);
     }
     $('#tutBody').innerHTML = `<div class="acDone"><b>${pct}%</b><span>${Math.round(score[0] * 10) / 10} / ${score[1]} correct</span></div>`;

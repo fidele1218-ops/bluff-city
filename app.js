@@ -784,7 +784,9 @@ $('#next').onclick = () => {
     const e = $('#earned'); e.textContent = rec && was ? 'New best' : pass ? 'Great run' : 'Keep training';
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop && !st.runLoss); $('#runBest').textContent = Math.max(was, pct) + '%';
-    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'F_Dealer', pass ? 'correct' : 'cry');
+    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); const top = rec && was, low = pct < 50, two = (id, ab, a, b) => { reactRv(id, ab, a); later(1500, () => REACT[id].then(r => r && !$('#runEnd').classList.contains('hidden') && fire(r, b))); };
+    two('dealerRv', 'F_Dealer', pass ? 'correct' : low ? 'cry' : 'shake', pass ? 'wave' : 'nod');   // the dealer and your peach on the sheet: two beats each, by grade
+    two('runHeroRv', 'F_Hero', top ? 'laugh' : pass ? 'correct' : low ? 'cry' : 'nervous', top ? 'wave' : pass ? 'wink' : low ? 'yawn' : 'nod');
     GEO.forEach((g, i) => g.rive && !g.hero && setTimeout(() => fire(g.rive, pass ? ['correct', 'wave', 'wow'][i % 3] : ['laugh', 'smug', 'nod'][i % 3]), 200 + i * 120)); return;   // the table cheers a pass, teases a miss
   }
   G.T.flop ? newFlopHand() : newHand();
