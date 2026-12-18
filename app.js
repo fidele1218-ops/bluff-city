@@ -36,7 +36,7 @@ const TABLES = [   // Casino > Cash rows by street (Preflop now; Flop/Turn/River
   { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', data: 'tourney', dead: 1, filter: s => s.st === 40 },
   { id: 'tmid', kind: 'tourney', name: 'Tourney 25', sub: '20-25bb · open, limp, call, 3-bet, all-in', mark: '25', felt: '#FFD3A0', data: 'tourney', dead: 1, filter: s => s.st === 20 || s.st === 25 },
   { id: 't15', kind: 'tourney', name: 'Tourney 15', sub: '15bb · open, limp, call, 3-bet, all-in', mark: '15', felt: '#FFC4A0', data: 'tourney', dead: 1, filter: s => s.st === 15 },
-  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · all-in, call', mark: '10', felt: '#FFB8A0', data: 'tourney', dead: 1, filter: s => s.st <= 10 },
+  { id: 'tpush', kind: 'tourney', name: 'Push/Fold 10', sub: '4-10bb · all-in, call, SB limp', mark: '10', felt: '#FFB8A0', data: 'tourney', dead: 1, filter: s => s.st <= 10 },
   { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', data: 'tourney', dead: 1 },
   { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · all-in, call (ICM)', mark: 'ICM', felt: '#FFC9B8', data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
   { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
