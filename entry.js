@@ -33,23 +33,23 @@
   const bubbles = Array.from({ length: 9 }, (_, i) => { const s = 30 + (i * 17) % 44; return `<div class="p bb" style="left:${(i * 71) % 350}px;bottom:${60 + (i * 31) % 90}px;width:${s}px;height:${s}px;--a:${(i * .19).toFixed(2)}s"></div>`; }).join('');
   // table: room artboard (hue turns the shared room into a different one), dealer entrance and mood, guests [name, side, y, size], prop, line
   const S = {
-    starter: { d: 'roll', g: [['F_Hero', R, 420, 170]], p: cards(['A♠', '', '7♦']), say: 'Welcome! Open or fold?' },
-    cash: { d: 'roll', g: [['Theo', R, 410, 180]], p: chips(100), say: 'Deep stacks tonight.' },
-    short: { d: 'rollR', g: [['Dex', L, 410, 180]], p: chips(60), say: 'Sixty blinds each.' },
+    starter: { d: 'roll', g: [['F_Hero', R, 420, 170, 'wow']], p: cards(['A♠', '', '7♦']), say: 'Welcome! Open or fold?' },
+    cash: { d: 'roll', g: [['Theo', R, 410, 180, 'smug']], p: chips(100), say: 'Deep stacks tonight.' },
+    short: { d: 'rollR', g: [['Dex', L, 410, 180, 'lookR']], p: chips(60), say: 'Sixty blinds each.' },
     c40: { d: 'rise', g: [['Mika', R, 400, 180]], p: chips(40), say: 'Pick your spots.' },
-    c20: { d: 'drop', g: [['Rosa', L, 410, 180]], p: chips(20), say: 'Short and sharp.' },
+    c20: { d: 'drop', m: 'wow', g: [['Rosa', L, 410, 180, 'nervous']], p: chips(20), say: 'Short and sharp.' },
     alley: { d: 'pop', dark: 1, g: [['Theo', L, 400, 170], ['Mika', R, 400, 170]], p: cards(['', '', '', '']), say: 'Keep your voice down…' },
-    f100: { d: 'pop', hue: 0, g: [['Dex', R, 410, 175]], p: cards(['A♥', '9♦', '4♣'], 78), say: 'Here comes the flop!' },
+    f100: { d: 'pop', hue: 0, g: [['Dex', R, 410, 175, 'wow']], p: cards(['A♥', '9♦', '4♣'], 78), say: 'Here comes the flop!' },
     f60: { d: 'rise', hue: 70, g: [['Jun', L, 400, 185]], p: cards(['K♠', 'Q♥', '7♥'], 78), say: 'Hit it or miss it?' },
-    f40: { d: 'rollR', hue: 150, g: [['Rosa', R, 410, 180]], p: cards(['J♦', '10♣', '2♦'], 78), say: 'Read the board.' },
-    f20: { d: 'drop', hue: 230, g: [['Theo', L, 410, 175]], p: cards(['8♥', '8♠', '3♦'], 78), say: 'Paired. Careful!' },
-    t100: { d: 'rise', g: [['Jun', L, 400, 185]], p: clock(1, '50 / 100'), say: 'Shuffle up and deal!' },
+    f40: { d: 'rollR', hue: 150, g: [['Rosa', R, 410, 180, 'smug']], p: cards(['J♦', '10♣', '2♦'], 78), say: 'Read the board.' },
+    f20: { d: 'drop', hue: 230, g: [['Theo', L, 410, 175, 'wow']], p: cards(['8♥', '8♠', '3♦'], 78), say: 'Paired. Careful!' },
+    t100: { d: 'rise', g: [['Jun', L, 400, 185, 'yawn']], p: clock(1, '50 / 100'), say: 'Shuffle up and deal!' },
     tourney: { d: 'roll', g: [['Rosa', R, 410, 180]], p: clock(8, '400 / 800'), say: 'Blinds are up!' },
-    tmid: { d: 'rollR', g: [['Dex', L, 410, 180]], p: clock(12, '1K / 2K'), say: 'Halfway there.' },
-    t15: { d: 'drop', g: [['Mika', R, 400, 180]], p: clock(16, '3K / 6K'), say: 'The clock is ticking.' },
-    tpush: { d: 'drop', g: [['Theo', L, 410, 180, 'raise']], p: `<div class="p jam" style="inset:0">${chips(50)}</div>`, say: 'All-in or nothing!' },
+    tmid: { d: 'rollR', g: [['Dex', L, 410, 180, 'smug']], p: clock(12, '1K / 2K'), say: 'Halfway there.' },
+    t15: { d: 'drop', m: 'wow', g: [['Mika', R, 400, 180, 'nervous']], p: clock(16, '3K / 6K'), say: 'The clock is ticking.' },
+    tpush: { d: 'drop', m: 'wow', g: [['Theo', L, 410, 180, 'raise']], p: `<div class="p jam" style="inset:0">${chips(50)}</div>`, say: 'All-in or nothing!' },
     tmain: { d: 'rise', m: 'correct', g: [['Theo', L, 300, 140], ['Rosa', R, 300, 140], ['Jun', L, 440, 165], ['Dex', R, 440, 165]], p: cup + conf, say: 'The Main Event!' },
-    bubble: { d: 'pop', hue: 300, m: 'wrong', g: [['Mika', L, 410, 175, 'wrong'], ['Dex', R, 410, 175, 'wrong']], p: bubbles, say: 'One from the money…' },
+    bubble: { d: 'pop', hue: 300, m: 'wrong', g: [['Mika', L, 410, 175, 'nervous'], ['Dex', R, 410, 175, 'nervous']], p: bubbles, say: 'One from the money…' },
     ftable: { d: 'rise', hue: 40, m: 'correct', g: [['Jun', L, 410, 175, 'correct'], ['Rosa', R, 410, 175, 'correct']], p: cup, say: 'Final six. Good luck!' }
   };
   const ROOMS = { starter: 'starter', cash: 'cash100', short: 'cash60', c40: 'cash40', c20: 'cash20', alley: 'alley', t100: 't100', tourney: 'tourney', tmid: 'tmid', t15: 't15', tpush: 'tpush', tmain: 'tmain' };

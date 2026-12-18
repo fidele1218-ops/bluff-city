@@ -65,7 +65,7 @@
     $('#table').insertBefore(el, $('#hand'));
     later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
     later(1800, () => cam(null));
-    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => fire(o.rive, 'wow'), i * 90)));   // the table jumps
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, i % 2 ? 'nervous' : 'wow'); }, i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -73,8 +73,14 @@
   const any = a => a[Math.floor(Math.random() * a.length)];
   const seated = () => GEO.filter(g => !g.hero && !g.out && g.name);
 
+  const stamp = new WeakMap();   // when a seat last started a move of its own, so a glance does not cut it short
   window.BC_TALK = {
+    watch(g) {   // somebody starts thinking (g, or you when g is null): the others still in the hand glance over
+      const now = Date.now(), x = g ? g.x : 195; if (g) stamp.set(g, now + 600);
+      inHand().forEach(o => { if (o !== g && now - (stamp.get(o) || 0) > 1400) fire(o.rive, o.x < x ? 'lookR' : 'lookL'); });
+    },
     act(g, kind, lab) {
+      stamp.set(g, Date.now());
       const loud = g.name === 'Theo' || g.name === 'Rosa' ? 0.15 : 0;
       if (kind === 'fold') return say(g, 'fold', g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : '');
       if (kind === 'jam') return jam(g, lab);
@@ -91,13 +97,15 @@
     },
     turn() {   // your turn: somebody gets impatient
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) say(any(seated()), 'idle', 1); };
-      later(8000, idle); later(19000, idle);
+      BC_TALK.watch(null); later(8000, idle); later(19000, idle);
+      later(13500, () => { const g = any(inHand()); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'yawn'); });   // and somebody yawns
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
       if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); }); return; }
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
       if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : 'wrong') : Math.random() < 0.5 ? 'smug' : 'correct'); });
+      else if (good && hot >= 3 && who && Math.random() < 0.4) later(500, () => fire(who.rive, 'nervous'));   // you are on a roll
     }
   };
 

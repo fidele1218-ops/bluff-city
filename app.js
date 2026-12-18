@@ -492,7 +492,7 @@ function newHand() {
     const pos = x.slice(0, x.indexOf(':')), lab = x.slice(x.indexOf(':') + 1), kind = kindOf(lab), fold = kind === 'fold';
     const g = GEO[seatOf(pos)];
     if (g.out) return;
-    later(t, () => { if (!fold) { fire(g.rive, 'think'); cam(g); sfx('think'); } prompt(g.hero ? 'Your first move…' : nick(g.name) + ' is thinking…'); st.thinking = pos; drawTable(); });
+    later(t, () => { if (!fold) { fire(g.rive, 'think'); BC_TALK.watch(g); cam(g); sfx('think'); } prompt(g.hero ? 'Your first move…' : nick(g.name) + ' is thinking…'); st.thinking = pos; drawTable(); });
     t += fold ? 260 : 700;
     later(t, () => {
       st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise'); if (!fold && g.name === 'Theo') later(200, () => sfx('theo'));
@@ -680,7 +680,7 @@ async function newFlopHand() {
   let t = 300;   // timings kept short: the first decision comes ~4s after the deal (was ~6-10s)
   steps.forEach(([pos, say, kind, amt]) => {
     const g = GEO[seatOf(pos)], fold = kind === 'fold', me = pos === hero;
-    if (!fold && !me) later(t, () => { fire(g.rive, 'think'); cam(g); sfx('think'); prompt(nick(g.name) + ' is thinking…'); st.thinking = pos; drawFlopTable(); });
+    if (!fold && !me) later(t, () => { fire(g.rive, 'think'); BC_TALK.watch(g); cam(g); sfx('think'); prompt(nick(g.name) + ' is thinking…'); st.thinking = pos; drawFlopTable(); });
     if (!fold && !me) t += 350;
     later(t, () => {
       st.thinking = null; sfx(fold ? 'fold' : kind === 'call' ? 'call' : /3-bet/.test(say) ? 'raise3' : 'raise');
@@ -699,11 +699,11 @@ async function newFlopHand() {
   const g = GEO[seatOf(vil)];
   const act = (pos, say, kind, amt) => { st.acts[pos] = { kind, say, amt }; st.last = pos; if (amt) st.inv[pos] = amt; drawFlopTable(); };
   if (q.nk === 'Check') {
-    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 400;
+    later(t, () => { fire(g.rive, 'think'); BC_TALK.watch(g); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 400;
     later(t, () => { st.thinking = null; sfx('call'); act(vil, 'Check', 'call'); BC_TALK.act(g, 'call', 'Check'); }); t += 350;
   } else if (s.bet) {
     later(t, () => { sfx('call'); prompt('You check.'); act(hero, 'Check', 'call'); }); t += 350;
-    later(t, () => { fire(g.rive, 'think'); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 400;
+    later(t, () => { fire(g.rive, 'think'); BC_TALK.watch(g); cam(g); prompt(nick(g.name) + ' is thinking…'); st.thinking = vil; drawFlopTable(); }); t += 400;
     later(t, () => { st.thinking = null; sfx('raise'); fire(g.rive, 'raise'); act(vil, 'Bet ' + s.bet, 'raise', s.bet); BC_TALK.act(g, 'raise', 'Bet'); }); t += 500;
   }
   later(t, () => { sfx('turn'); st.step = 1; cam(null); punch(0); drawFlopActs(); drawFlopTable(); prompt('🎩 ' + flopLine() + ' Tap your cards.'); BC_TALK.turn(); });
