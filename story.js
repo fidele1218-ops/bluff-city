@@ -933,7 +933,8 @@
     const fc = $('#streetFg');                                        // text, the hero and rain go on this layer above the village
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
-    if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; });
+    if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !document.hidden) fire(r, ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'][Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));

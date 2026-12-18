@@ -55,7 +55,7 @@
   function jam(g, lab) {
     if (!g || g.hero || g.out) return;
     const k = 340 / g.S, sc = $('#scene'), c = $('#cam'), old = $('#jam'); if (old) old.remove();
-    $('#chat').classList.remove('show'); last = Date.now() + 1500;
+    $('#chat').classList.remove('show'); last = Date.now() + 1500; setTimeout(() => fire(g.rive, 'slam'), 80);   // both fists on the table
     c.style.transformOrigin = g.x + 'px ' + g.head + 'px';
     c.style.transform = `translate(${195 - g.x}px,${262 - g.head}px) scale(${k})`; sc.classList.add('jam');
     const dpr = window.devicePixelRatio || 1; try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr * k); } catch (e) {}   // redraw the face sharp at close-up size
@@ -65,7 +65,7 @@
     $('#table').insertBefore(el, $('#hand'));
     later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
     later(1800, () => cam(null));
-    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, i % 2 ? 'nervous' : 'wow'); }, i * 90)));   // the table jumps
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous'])); }, i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -73,6 +73,12 @@
   const any = a => a[Math.floor(Math.random() * a.length)];
   const seated = () => GEO.filter(g => !g.hero && !g.out && g.name);
 
+  // each fruit leans towards its own moves (weight 1 when not listed): Theo is loud, Jun sleepy and kind, Mika proud, Dex jumpy, Rosa soft-hearted
+  const TASTE = { Theo: { laugh: 2.5, slam: 3, smug: 2, cry: 0.2, nervous: 0.3, doze: 0.3, nod: 0.5 }, Jun: { yawn: 3, doze: 4, nod: 2.5, laugh: 0.6, slam: 0.1, smug: 0.4, shake: 0.5 },
+    Mika: { smug: 3, shake: 2.5, nod: 1.5, laugh: 0.4, cry: 0.3, doze: 0.2, yawn: 0.5, wow: 0.6 }, Dex: { nervous: 3, wow: 2, nod: 1.5, slam: 0.2, laugh: 0.5, smug: 0.6 }, Rosa: { laugh: 2, cry: 3, wow: 1.5, slam: 0.1, smug: 0.5, shake: 0.4 } };
+  const w = (g, m) => (TASTE[g.name] || {})[m] || 1;
+  const mood = (g, ms) => { let r = Math.random() * ms.reduce((a, m) => a + w(g, m), 0); return ms.find(m => (r -= w(g, m)) < 0) || ms[0]; };   // one of ms, by this fruit's taste
+  const fan = (gs, m) => { let r = Math.random() * gs.reduce((a, g) => a + w(g, m), 0); return gs.find(g => (r -= w(g, m)) < 0) || gs[0]; };   // the seat most likely to do m
   const stamp = new WeakMap();   // when a seat last started a move of its own, so a glance does not cut it short
   window.BC_TALK = {
     watch(g) {   // somebody starts thinking (g, or you when g is null): the others still in the hand glance over
@@ -82,10 +88,11 @@
     act(g, kind, lab) {
       stamp.set(g, Date.now());
       const loud = g.name === 'Theo' || g.name === 'Rosa' ? 0.15 : 0;
-      if (kind === 'fold') return say(g, 'fold', g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : '');
+      const then = t => setTimeout(() => g.out && t !== 'shake' || fire(g.rive, t), 80);   // after the move app.js starts
+      if (kind === 'fold') { if (Math.random() < 0.25 * w(g, 'shake')) setTimeout(() => fire(g.rive, 'shake'), 80); return say(g, 'fold', g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : ''); }
       if (kind === 'jam') return jam(g, lab);
-      if (/^Check/.test(lab)) return say(g, 'check', 0.4);
-      if (kind === 'call') return say(g, 'call', 0.5 + loud);
+      if (/^Check/.test(lab)) { then('nod'); return say(g, 'check', 0.4); }
+      if (kind === 'call') { then('nod'); return say(g, 'call', 0.5 + loud); }
       if (!/3-bet|4-bet/.test(lab)) return say(g, 'raise', 0.45 + loud);
       const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, 'smug'); });   // pleased with the big raise
       return say(g, 'big', 0.7 + loud);
@@ -98,13 +105,14 @@
     turn() {   // your turn: somebody gets impatient
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) say(any(seated()), 'idle', 1); };
       BC_TALK.watch(null); later(8000, idle); later(19000, idle);
-      later(13500, () => { const g = any(inHand()); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'yawn'); });   // and somebody yawns
+      later(24000, () => { const g = fan(seated(), 'doze'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'doze'); });   // somebody nods off
+      later(13500, () => { const g = fan(inHand(), 'yawn'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'yawn'); });   // and somebody yawns
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
       if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); }); return; }
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
-      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : 'wrong') : Math.random() < 0.5 ? 'smug' : 'correct'); });
+      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : mood(who, hot >= 4 ? ['cry', 'wrong', 'slam'] : ['wrong', 'nod', 'slam'])) : mood(who, ['smug', 'correct', 'laugh'])); });
       else if (good && hot >= 3 && who && Math.random() < 0.4) later(500, () => fire(who.rive, 'nervous'));   // you are on a roll
     }
   };

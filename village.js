@@ -61,12 +61,17 @@
       return makeRive(cv, n, 'State Machine 1', true).then(q => { if (q && !s.on) q.pause(); return q; }); }); return; }
     s.r.forEach(q => q.then(v => v && (s.on ? v.play() : v.pause())));
   }
+  // life at home: every few seconds whoever is in view does something of their own
+  const LIFE = { academy: [['nod', 'lookL', 'lookR', 'smug']], gym: [['slam', 'smug', 'raise', 'lookR']], bar: [['lookR', 'smug', 'nod', 'laugh'], ['lookL', 'laugh', 'yawn', 'nod']], museum: [['wow', 'lookL', 'lookR', 'smug']], lab: [['think', 'nod', 'lookL', 'nervous']] };
+  let beat = 0;
+  setInterval(() => { const s = L[at]; if (!s || !s.on || !s.r || document.hidden) return; beat++;
+    const n = s.r.length, j = beat % n, m = LIFE[HOME[at][0]][j]; s.r[j].then(v => v && s.on && fire(v, m[Math.floor(beat / n) % m.length])); }, 4300);
   window.BC_VILLAGE = {
     tick(cam, dark) {
       if (cam !== lastCam) { lastCam = cam; tr.style.transform = `translate3d(${-cam}px,0,0)`; }
       if (dark !== lastDark) { lastDark = dark; box.classList.toggle('dark', dark); }
       HOME.forEach((_, i) => show(i, Math.abs(i * W - cam) < W - 2));
-      const k = Math.round(cam / W); if (Math.abs(k * W - cam) < 6 && k !== at && L[k]) { at = k; (L[k].r || []).forEach(q => q.then(v => v && at === k && fire(v, 'correct'))); }   // they wave when you arrive
+      const k = Math.round(cam / W); if (Math.abs(k * W - cam) < 6 && k !== at && L[k]) { at = k; (L[k].r || []).forEach(q => q.then(v => v && at === k && fire(v, 'wave'))); }   // they wave when you arrive
     },
     pause() { HOME.forEach((_, i) => show(i, false)); }
   };

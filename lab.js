@@ -212,7 +212,7 @@
     }
     L.say = say[0].toUpperCase() + say.slice(1);
     if (!quiet) {
-      const r = step.who === L.me ? null : L.oppR; if (r) fire(r, kind === 'fold' ? 'fold' : kind === 'raise' ? 'raise' : 'think');
+      const r = step.who === L.me ? L.meR : L.oppR; if (r) fire(r, kind === 'fold' ? 'fold' : kind === 'raise' ? 'raise' : 'nod');   // whoever moves shows it; a call or check is a nod
       draw();
     }
   }
@@ -258,7 +258,7 @@
       <div class="lbPl"><div class="lbP" id="lbPo"><canvas id="lbCvO"></canvas><div class="t"></div></div><div class="lbP me" id="lbPm"><div class="t"></div><canvas id="lbCvM"></canvas></div></div>
       <div id="lbMain"></div></div>`;
     L = Object.assign(L || {}, { oppName: null, oppR: null, edit: false });
-    window.makeRive && makeRive($('#lbCvM'), 'F_Hero', 'State Machine 1', true);
+    L.meR = null; window.makeRive && makeRive($('#lbCvM'), 'F_Hero', 'State Machine 1', true).then(r => { if (L) L.meR = r; });
     L.idx = await loadData('flop/index');
     if (ctx) { L.st = L.idx[ctx.spot].st; L.kind = L.idx[ctx.spot] && /3bp$/.test(ctx.spot) ? '3bp' : 'srp'; return load(ctx.spot, ctx.board, ctx); }
     pick(L.st || 100, L.kind || 'srp');

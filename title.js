@@ -59,15 +59,17 @@
     const o = ORDER.map((_, i) => ORDER[(i + hand * 2) % 6]), [a, f1, b, f2, f3, c] = o, win = [c, a, b][hand % 3], cards = {}, pot = [], X = 195, Y = 440; let t = 350;
     at(t, () => act('Dealer', 'raise'));
     for (let k = 0; k < 2; k++) o.forEach((n, i) => at(t + (k * 6 + i) * 95, () => { const e = bit('tlC', X - 13, Y - 20); put(e, SEATS[n].c[0] + k * 12 - 10, SEATS[n].c[1] - 18, k ? 8 : -6); (cards[n] = cards[n] || []).push(e); }));
-    const bet = (n, k) => { act(n, 'raise'); for (let i = 0; i < k; i++) at(140 + i * 70, () => { const s = SEATS[n], e = bit('tlChip', s.c[0], s.c[1]); e.style.background = CH[(i + hand) % 3]; put(e, s.d[0] - 10, s.d[1] - i * 5); pot.push(e); }); };
-    const fold = n => { act(n, 'fold'); (cards[n] || []).forEach(e => { put(e, X - 13, Y - 14, 90); gone(e); }); };
+    const out = new Set(), mid = n => SEATS[n].b[0] + SEATS[n].b[2] / 2, watch = n => o.forEach(m => m !== n && !out.has(m) && act(m, mid(m) < mid(n) ? 'lookR' : 'lookL'));   // the ones still in glance at whoever moves
+    const bet = (n, k) => { watch(n); act(n, 'raise'); for (let i = 0; i < k; i++) at(140 + i * 70, () => { const s = SEATS[n], e = bit('tlChip', s.c[0], s.c[1]); e.style.background = CH[(i + hand) % 3]; put(e, s.d[0] - 10, s.d[1] - i * 5); pot.push(e); }); };
+    const fold = n => { out.add(n); act(n, 'fold'); (cards[n] || []).forEach(e => { put(e, X - 13, Y - 14, 90); gone(e); }); };
     const pull = () => pot.forEach((e, i) => put(e, 172 + (i % 3) * 17, 584 - Math.floor(i / 3) * 5 - 14));
     t += 1500; at(t, () => act(a, 'think')); at(t += 900, () => bet(a, 3)); at(t += 800, () => fold(f1));
     at(t += 600, () => act(b, 'think')); at(t += 900, () => bet(b, 3)); at(t += 750, () => fold(f2)); at(t += 450, () => fold(f3)); at(t += 450, () => bet(c, 3));
     at(t += 1000, () => { pull(); act('Dealer', 'reset'); at(60, () => act('Dealer', 'raise')); });
+    at(t + 1150, () => { act(a, hand % 2 ? 'wow' : 'smug'); act(c, hand % 2 ? 'nervous' : 'wow'); });   // the flop lands
     FLOPS[hand % 4].forEach((s, i) => at(t + 450 + i * 190, () => { const e = bit('tlC up', X - 18, Y - 30); e.textContent = s.replace('T', '10'); e.style.color = /[♥♦]/.test(s) ? '#E5304C' : '#1B1A17'; put(e, 136 + i * 41, 500, (i - 1) * 3); }));
-    at(t += 1900, () => act(b, 'think')); at(t += 800, () => bet(c, 5)); at(t += 900, () => fold(win === b ? a : b)); at(t += 600, () => bet(win === c ? (win === b ? a : a) : win, 5));
-    at(t += 1100, () => { pull(); o.forEach(n => n === win ? act(n, 'correct') : cards[n] && n !== f1 && n !== f2 && n !== f3 && act(n, 'wrong')); act('Dealer', 'correct'); });
+    at(t += 1900, () => act(b, 'think')); at(t += 800, () => bet(c, 5)); at(t += 900, () => fold(win === b ? a : b)); at(t += 600, () => bet(win === c ? (win === b ? a : a) : win, 5)); at(t + 500, () => o.forEach(n => !out.has(n) && act(n, n === win ? 'smug' : 'nervous')));
+    at(t += 1100, () => { pull(); o.forEach(n => n === win ? act(n, 'correct') : act(n, out.has(n) && n !== a && n !== b && n !== c ? 'wow' : 'wrong')); act('Dealer', 'correct'); });
     at(t += 500, () => pot.forEach((e, i) => { const s = SEATS[win]; put(e, s.c[0] - 14 + (i % 3) * 14, s.c[1] + 8 - Math.floor(i / 3) * 4); }));
     at(t += 2100, () => bits.forEach(gone)); at(t += 500, () => { hand++; play(); });
   }
