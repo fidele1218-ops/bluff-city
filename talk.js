@@ -46,10 +46,13 @@
   };
   let last = 0;
   // p = chance to speak; a bubble stays readable for at least 1.7 s before another one replaces it
+  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'] };
   function say(g, k, p, v) {
     const now = Date.now(); if (!g || g.hero || g.out || !g.name || Math.random() > p || now - last < 1700) return false;
     const t = line(g.name, k); if (!t) return false;
-    last = now; chat(g, t); if (v) voice(g.name, v); return true;
+    last = now; chat(g, t); if (v) voice(g.name, v); if (FACE[k]) setTimeout(() => fire(g.rive, mood(g, FACE[k])), 120);
+    setTimeout(() => { const o = any(seated().filter(x => x !== g)); if (o && Date.now() - (stamp.get(o) || 0) > 1400) fire(o.rive, o.x < g.x ? 'lookR' : 'lookL'); }, 380);   // somebody looks over at whoever spoke
+    return true;   // the face goes with the line
   }
   // an opponent goes all-in: the camera flies to the face, the room goes dark, one big line
   function jam(g, lab) {
@@ -65,7 +68,7 @@
     $('#table').insertBefore(el, $('#hand'));
     later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
     later(1800, () => cam(null));
-    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous'])); }, i * 90)));   // the table jumps
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus'])); }, i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -74,8 +77,8 @@
   const seated = () => GEO.filter(g => !g.hero && !g.out && g.name);
 
   // each fruit leans towards its own moves (weight 1 when not listed): Theo is loud, Jun sleepy and kind, Mika proud, Dex jumpy, Rosa soft-hearted
-  const TASTE = { Theo: { laugh: 2.5, slam: 3, smug: 2, cry: 0.2, nervous: 0.3, doze: 0.3, nod: 0.5 }, Jun: { yawn: 3, doze: 4, nod: 2.5, laugh: 0.6, slam: 0.1, smug: 0.4, shake: 0.5 },
-    Mika: { smug: 3, shake: 2.5, nod: 1.5, laugh: 0.4, cry: 0.3, doze: 0.2, yawn: 0.5, wow: 0.6 }, Dex: { nervous: 3, wow: 2, nod: 1.5, slam: 0.2, laugh: 0.5, smug: 0.6 }, Rosa: { laugh: 2, cry: 3, wow: 1.5, slam: 0.1, smug: 0.5, shake: 0.4 } };
+  const TASTE = { Theo: { wink: 1.5, laugh: 2.5, slam: 3, smug: 2, cry: 0.2, nervous: 0.3, doze: 0.3, nod: 0.5 }, Jun: { sus: 0.4, yawn: 3, doze: 4, nod: 2.5, laugh: 0.6, slam: 0.1, smug: 0.4, shake: 0.5 },
+    Mika: { sus: 3, smug: 3, shake: 2.5, nod: 1.5, laugh: 0.4, cry: 0.3, doze: 0.2, yawn: 0.5, wow: 0.6 }, Dex: { sus: 2, nervous: 3, wow: 2, nod: 1.5, slam: 0.2, laugh: 0.5, smug: 0.6 }, Rosa: { wink: 2.5, sus: 0.5, laugh: 2, cry: 3, wow: 1.5, slam: 0.1, smug: 0.5, shake: 0.4 } };
   const w = (g, m) => (TASTE[g.name] || {})[m] || 1;
   const mood = (g, ms) => { let r = Math.random() * ms.reduce((a, m) => a + w(g, m), 0); return ms.find(m => (r -= w(g, m)) < 0) || ms[0]; };   // one of ms, by this fruit's taste
   const fan = (gs, m) => { let r = Math.random() * gs.reduce((a, g) => a + w(g, m), 0); return gs.find(g => (r -= w(g, m)) < 0) || gs[0]; };   // the seat most likely to do m
@@ -83,7 +86,7 @@
   window.BC_TALK = {
     watch(g) {   // somebody starts thinking (g, or you when g is null): the others still in the hand glance over
       const now = Date.now(), x = g ? g.x : 195; if (g) stamp.set(g, now + 600);
-      inHand().forEach(o => { if (o !== g && now - (stamp.get(o) || 0) > 1400) fire(o.rive, o.x < x ? 'lookR' : 'lookL'); });
+      inHand().forEach(o => { if (o !== g && now - (stamp.get(o) || 0) > 1400) fire(o.rive, g && Math.random() < 0.12 * w(o, 'sus') ? 'sus' : o.x < x ? 'lookR' : 'lookL'); });   // now and then a doubtful squint instead
     },
     act(g, kind, lab) {
       stamp.set(g, Date.now());
@@ -94,7 +97,7 @@
       if (/^Check/.test(lab)) { then('nod'); return say(g, 'check', 0.4); }
       if (kind === 'call') { then('nod'); return say(g, 'call', 0.5 + loud); }
       if (!/3-bet|4-bet/.test(lab)) return say(g, 'raise', 0.45 + loud);
-      const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, 'smug'); });   // pleased with the big raise
+      const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, mood(g, ['smug', 'wink'])); });   // pleased with the big raise
       return say(g, 'big', 0.7 + loud);
     },
     board(b) {   // b = 'AhKd4c'

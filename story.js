@@ -907,8 +907,8 @@
     // hero: stands mid-sidewalk, walks while the street scrolls or toward a door
     const moving = Math.abs(SV.vel) > 0.5 || SV.drag, w = SV.walk;
     // the fruit hero (Rive F_Hero) is its own canvas under the text layer; the stick figure is the fallback when Rive is missing
-    const fruit = (t, walk) => { const ph = walk ? T * (w ? 10 : 8) : 0, bob = walk ? Math.abs(Math.sin(ph)) * 5 : 0;
-      SV.hero.style.transform = `translateY(${lerp(560, 520, t) - 560 - bob}px) scale(${lerp(1, 78 / 110, t)}) rotate(${walk ? Math.sin(ph) * 4 : 0}deg)`;
+    const fruit = (t, walk) => { walk = !!walk; if (walk !== SV.heroWalk && SV.heroR) { SV.heroWalk = walk; fire(SV.heroR, walk ? 'walk' : 'reset'); }   // the step cycle is in the Rive file (Walk)
+      SV.hero.style.transform = `translateY(${lerp(560, 520, t) - 560}px) scale(${lerp(1, 78 / 110, t)})`;
       SV.hero.style.opacity = vil ? 1 : 1 - t; };
     if (w) { const t = Math.min(1, (T - w.t0) / 0.7); SV.hero ? fruit(t, 1) : hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
     else SV.hero ? fruit(0, moving) : hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
@@ -924,7 +924,7 @@
   function enterPlace(i) {
     if (SV.walk) return; sfx('tap'); buzz(10);
     SV.walk = { t0: T, cb: () => { SV.walk = null; PLACES[i].go(); } };
-    if (SV.heroR) window.fire && fire(SV.heroR, 'correct');
+    if (SV.heroR && !SV.hero) window.fire && fire(SV.heroR, 'correct');
   }
   function paintDots() { $$('#streetNav button').forEach((b, k) => { b.classList.toggle('on', k === SV.idx); if (b.sel) b.sel.value = k === SV.idx; }); }
   (function initStreet() {
@@ -934,7 +934,7 @@
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
-      setInterval(() => { if (!SV.heroOff && !SV.walk && !document.hidden) fire(r, ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'][Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'][Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));

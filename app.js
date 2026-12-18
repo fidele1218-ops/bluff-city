@@ -286,7 +286,7 @@ function voice(name, kind) {
 }
 
 // hero / dealer reactions (Rive F_Hero, F_Dealer: Fruit VM think|correct|wrong|reset), built on first use
-const heroMood = v => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? 'smug' : 'correct') : v === 'bad' ? 'wrong' : 'nervous';   // every third in a row is a smug one; a close call sweats
+const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? (G.st.streak % 2 ? 'smug' : 'wink') : 'correct') : v === 'bad' ? (loss > 1.5 ? 'cry' : 'wrong') : 'nervous';   // every third in a row is a smug one; a close call sweats; a big mistake (over 1.5 bb) cries
 const REACT = {};
 function reactRv(id, ab, trig) {
   const cv = $('#' + id); if (!cv) return;
@@ -642,7 +642,7 @@ function choose(k) {
   $('#rows').innerHTML = sp.acts.map((l, j) => `<div class="rrow${j === k ? ' me' : ''}"><span class="lb">${l.split(' ')[0]}</span><span class="bar"><div style="width:${f[j]}%;background:${COL[kindOf(l)]}"></div></span><span class="pc">${f[j]}%</span><span class="ev" style="color:${e[j] === best ? '#1E8C4E' : '#6E695E'};font-weight:${e[j] === best ? 800 : 500}">${sg(e[j])}</span></div>`).join('');
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
   labLink(v === 'bad' && G.T.data === 'cash' && window.BC_LAB ? BC_LAB.forPre(sp, h) : null);
-  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', heroMood(v)); });
+  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', heroMood(v, loss)); });
 }
 
 // ---------- flop tables: the same table screen, heads-up on a flop (data + grading in flop.js) ----------
@@ -772,7 +772,7 @@ function chooseFlop(k) {
   $('#next').textContent = st.runN >= RUN ? 'See results' : 'Next hand';
   labLink(v === 'bad' && window.BC_LAB && !G.T.dir ? BC_LAB.forFlop(G.q.fl) : null);   // the Lab reads cash flops only
   if (st.runN < RUN) { const p = BC_FLOP.pickQ(G.T); p.catch(() => {}); G.nextQ = { T: G.T, p }; }
-  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', heroMood(v)); });
+  later(500, () => { $('#result').classList.remove('hidden'); reactRv('heroRv', 'F_Hero', heroMood(v, loss)); });
 }
 $('#next').onclick = () => {
   sfx('tap'); const st = G.st;
@@ -784,7 +784,8 @@ $('#next').onclick = () => {
     const e = $('#earned'); e.textContent = rec && was ? 'New best' : pass ? 'Great run' : 'Keep training';
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop && !st.runLoss); $('#runBest').textContent = Math.max(was, pct) + '%';
-    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'F_Dealer', pass ? 'correct' : 'cry'); return;
+    $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); reactRv('dealerRv', 'F_Dealer', pass ? 'correct' : 'cry');
+    GEO.forEach((g, i) => g.rive && !g.hero && setTimeout(() => fire(g.rive, pass ? ['correct', 'wave', 'wow'][i % 3] : ['laugh', 'smug', 'nod'][i % 3]), 200 + i * 120)); return;   // the table cheers a pass, teases a miss
   }
   G.T.flop ? newFlopHand() : newHand();
 };
