@@ -251,13 +251,7 @@
     let od = ''; if (st.odds) { const r = villainRange(sp, st.src); if (r) od = oddsHTML(potOdds(sp, st.src), st.hand, eqVs(st.hand, r)); }
     verdict(ok, (k < 0 ? 'Too slow! ' : '') + (st.why || autoWhy(sp, st, f)), od + `<div class="tBars">${sp.acts.map((a, i) => { const v = sp.e[HANDS.indexOf(st.hand) * sp.acts.length + i] / 100; return `<span><em>${a.split(' ')[0]}</em><s style="width:${f[i]}%"></s>${f[i]}%<b>${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</b></span>`; }).join('')}<small>EV vs fold/check, bb</small></div>`);
   }
-  function startTut() {
-    TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut';
-    Promise.all([loadData('cash'), loadData('tourney')]).then(([d, e]) => { spots = d; tspots = e; paintTut(); });
-  }
   function endTut() { const first = !store.get().tut; store.set({ tut: 1 }); go(first ? 'lobby' : 'home'); }
-  $('#tutNext').onclick = () => { sfx('tap'); if (TS + 1 < STEPS.length) { TS++; paintTut(); } else endTut(); };
-  $('#tutSkip').onclick = () => endTut();
   // the master's little portrait on the tutorial screen
   function portrait() {
     const cv = $('#tutFig'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 92 * dpr; cv.height = 110 * dpr;
@@ -962,7 +956,7 @@
     };
     requestAnimationFrame(loop);
   })();
-  window.BC_STORY = { startTut, openPlace, clearPlace, setMood: m => { SV.M = m; } };
+  window.BC_STORY = { openPlace, clearPlace, setMood: m => { SV.M = m; } };
   const play = $('#play'), old = play.onclick;
   play.onclick = () => store.get().tut ? old() : startChapter(0);
 })();
