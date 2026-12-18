@@ -58,14 +58,14 @@
   function show(i, on) {   // fruits are built the first time their building comes into view and stop drawing when it leaves
     const s = L[i]; if (s.on === on) return; s.on = on;
     if (!s.r) { if (on) s.r = HOME[i][3].map(([n, x, y, z]) => { const cv = document.createElement('canvas'); cv.style.cssText = `left:${x}px;top:${y}px;width:${z}px;height:${z}px`; wins[i].appendChild(cv);
-      return makeRive(cv, n, 'State Machine 1', true).then(q => { if (q && !s.on) q.pause(); return q; }); }); return; }
+      return makeRive(cv, n, 'State Machine 1', true).then(q => { if (q) stand(q); if (q && !s.on) q.pause(); return q; }); }); return; }
     s.r.forEach(q => q.then(v => v && (s.on ? v.play() : v.pause())));
   }
   // life at home: every few seconds whoever is in view does something of their own
   const LIFE = { academy: [['nod', 'lookL', 'wink', 'lookR', 'smug']], gym: [['slam', 'smug', 'raise', 'lookR']], bar: [['lookR', 'sus', 'nod', 'laugh'], ['lookL', 'laugh', 'yawn', 'nod']], museum: [['wow', 'lookL', 'wink', 'lookR', 'smug']], lab: [['think', 'nod', 'lookL', 'nervous']] };
   let beat = 0;
   setInterval(() => { const s = L[at]; if (!s || !s.on || !s.r || document.hidden) return; beat++;
-    const n = s.r.length, j = beat % n, m = LIFE[HOME[at][0]][j]; s.r[j].then(v => v && s.on && fire(v, m[Math.floor(beat / n) % m.length])); }, 4300);
+    const n = s.r.length, j = beat % n, m = LIFE[HOME[at][0]][j]; s.r[j].then(v => v && s.on && fire(v, lastDark && beat % 3 === 0 ? (beat % 2 ? 'yawn' : 'doze') : m[Math.floor(beat / n) % m.length])); }, 4300);   // after dark they get sleepy
   window.BC_VILLAGE = {
     tick(cam, dark) {
       if (cam !== lastCam) { lastCam = cam; tr.style.transform = `translate3d(${-cam}px,0,0)`; }

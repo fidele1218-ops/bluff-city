@@ -278,5 +278,7 @@
     const nk = q.nk, flop = nk === 'root' ? [] : nk === 'Check' ? ['Check'] : ['Check', nk.split('/')[1]];
     return { spot: q.sp.spot, board: q.b, upto: 9, flop, me: q.s.hero, mark: q.h };
   }
+  // the two portraits stop drawing while the Lab is not on screen
+  new MutationObserver(() => { if (!L) return; const on = !$('#place').classList.contains('hidden'); [L.oppR, L.meR].forEach(r => { try { r && (on ? r.play() : r.pause()); } catch (e) {} }); }).observe($('#place'), { attributes: true, attributeFilter: ['class'] });
   window.BC_LAB = { open, forPre, forFlop };
 })();

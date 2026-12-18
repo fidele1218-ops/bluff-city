@@ -94,7 +94,7 @@ function showPro(why) {
   $('#proWhy').textContent = { juice: 'Out of Juice. It refills 1 every hour, or go Pro and never wait.', lab: 'Each Range Lab spot costs 1 Juice after your free visit. Pro keeps it open.', flop: 'Flop tables are part of Pro.' }[why] || 'Train without limits.';
   $('#proJ').innerHTML = isPro() ? 'Pro is on' : `🧃 ${n}/${JUICE_MAX}${n < JUICE_MAX ? ` · next in ${nextJuice()}` : ''}`;
   $('#proNote').textContent = 'Juice refills 1 every hour, up to 10.';
-  $('#proSheet').classList.remove('hidden');
+  $('#proSheet').classList.remove('hidden'); reactRv('proRv', 'F_Hero', why === 'juice' ? 'cry' : 'wave');   // your peach peeks over the sheet
 }
 setInterval(paintJuice, 30000);
 function saveBest(id, pct) { const b = Object.assign({}, store.get().best || {}); if (pct > (b[id] || 0)) { b[id] = pct; store.set({ best: b }); return true; } return false; }
@@ -290,7 +290,7 @@ const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 
 const REACT = {};
 function reactRv(id, ab, trig) {
   const cv = $('#' + id); if (!cv) return;
-  const go = r => { r.resizeDrawingSurfaceToCanvas(); fire(r, 'reset'); setTimeout(() => fire(r, trig), 60); };
+  const go = r => { r.play(); r.resizeDrawingSurfaceToCanvas(); fire(r, 'reset'); setTimeout(() => fire(r, trig), 60); };
   if (REACT[id]) return REACT[id].then(r => r && go(r));
   REACT[id] = makeRive(cv, ab, 'State Machine 1', true).then(r => (r && go(r), r));
 }
@@ -299,6 +299,8 @@ function fx(win) {
   const cv = document.createElement('canvas'); cv.className = 'fxRv'; $('#table').appendChild(cv);
   makeRive(cv, win ? 'FX_Win' : 'FX_Lose', 'State Machine 1', false).then(r => setTimeout(() => { if (r) r.cleanup(); cv.remove(); }, 1200));
 }
+// a fruit on its feet: the chair fades out (view model number 'stand', 0 = seated, 100 = no chair)
+function stand(r, on) { try { r.viewModelInstance.number('stand').value = on === false ? 0 : 100; } catch (e) {} }
 function fire(r, name) { try { r && r.viewModelInstance && r.viewModelInstance.trigger(name).trigger(); } catch (e) {} }
 
 // ---------- navigation ----------
@@ -794,6 +796,15 @@ $('#next').onclick = () => {
 $('#again').onclick = () => { sfx('tap'); spendJuice(() => { Object.assign(G.st, { runN: 0, runPts: 0, runLoss: 0 }); G.T.flop ? newFlopHand() : newHand(); }); };   // a new run = a new entry
 $('#toLobby').onclick = () => { leave(); };
 $('#leave').onclick = () => leave();
+// Rive draws only what is on screen: the seats and the room stop when you leave the table, the faces on a sheet stop when it closes
+{
+  const sw = (r, on) => { try { r && (on ? r.play() : r.pause()); } catch (e) {} };
+  const watch = (sel, list) => { const el = $(sel); new MutationObserver(() => { const on = !el.classList.contains('hidden'); list().forEach(r => r && r.then ? r.then(v => sw(v, on && !el.classList.contains('hidden'))) : sw(r, on)); }).observe(el, { attributes: true, attributeFilter: ['class'] }); };
+  watch('#table', () => [roomR, ...Object.values(CHARS).map(c => c.rive)]);
+  watch('#result', () => [REACT.heroRv]);
+  watch('#runEnd', () => [REACT.dealerRv, REACT.runHeroRv]);
+  watch('#proSheet', () => [REACT.proRv]);
+}
 function leave() { G.timers.forEach(clearTimeout); go('lobby'); }
 $('#mute').onclick = () => { const on = !(opt('sfx') || opt('music')); store.set({ sfx: on, music: on }); $('#mute').textContent = on ? '🔊' : '🔇'; bgm(); };
 function paintReview() {}
@@ -835,7 +846,7 @@ function labLink(p) {
 $('#labBtn').onclick = () => { sfx('tap'); if ($('#labBtn').ctx) BC_LAB.open('table', $('#labBtn').ctx); };
 $('#juice').onclick = () => { sfx('tap'); showPro(); };
 $('#proClose').onclick = () => { sfx('tap'); $('#proSheet').classList.add('hidden'); };
-$$('#proSheet .proPlans button').forEach(b => b.onclick = () => { sfx('tap'); $('#proNote').textContent = window.Capacitor ? 'Connecting to the store…' : 'Pro is bought in the Fruit Flop app (Play Store / App Store). The web version cannot take payments.'; });
+$$('#proSheet .proPlans button').forEach(b => b.onclick = () => { sfx('tap'); REACT.proRv && REACT.proRv.then(r => fire(r, b.dataset.p === 'y' ? 'wow' : 'correct')); $('#proNote').textContent = window.Capacitor ? 'Connecting to the store…' : 'Pro is bought in the Fruit Flop app (Play Store / App Store). The web version cannot take payments.'; });
 $('#rangeBtn').onclick = () => G.T.flop ? showFlopRange() : showRange(false);
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 

@@ -582,7 +582,7 @@
   const hostFire = (k, t) => { const h = HOST[k]; if (h.r && h.r.play) fire(h.r, t); };
   setInterval(() => { for (const k in HOST) { const h = HOST[k], on = current === k; if (on === !!h.on) continue; h.on = on;
     const hi = r => setTimeout(() => current === k && fire(r, 'wave'), 300);
-    if (on && !h.r && window.makeRive) { h.r = 1; makeRive($('#' + h.cv), h.ab, 'State Machine 1', true).then(r => { h.r = r; if (r) current === k ? hi(r) : r.pause(); }); }
+    if (on && !h.r && window.makeRive) { h.r = 1; makeRive($('#' + h.cv), h.ab, 'State Machine 1', true).then(r => { h.r = r; if (r) { stand(r); current === k ? hi(r) : r.pause(); } }); }
     else if (h.r && h.r.play) { if (on) { h.r.play(); fire(h.r, 'reset'); hi(h.r); } else h.r.pause(); } } }, 300);
   $('#gymTabs').addEventListener('click', () => hostFire('lobby', ['nod', 'lookL', 'wink'][Date.now() % 3]));
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
@@ -747,9 +747,10 @@
   }
   function playReplay(c, panel, done) {
     const R = c.replay, { frames, asker } = replayFrames(R), sents = sentences(c.text);
-    let k = 0, playing = true, quizzed = false, timer = 0;
+    let k = 0, playing = true, quizzed = false, timer = 0, bar = null;   // bar = this story's control bar: timers of an older story stop once it is gone
     BS.mode = 'table';
     const show = i => {                                                     // draw frame i
+      if (bar && !bar.isConnected) return stop();
       const f = frames[i], end = i === frames.length - 1;
       BS.ps = f.ps.map(p => Object.assign(p, { show: !!p.cards && (end || p.full === (asker && asker.full) || !asker) }));
       BS.board = f.board; BS.pot = f.pot; BS.bub = f.bub || []; BS.say = null;
@@ -770,9 +771,9 @@
       $('#rpPlay').onclick = () => { sfx('tap'); if (playing) stop(); else { playing = true; $('#rpPlay').textContent = '❚❚'; tick(); } };
       $('#rpAgain').onclick = () => { sfx('tap'); stop(); k = 0; show(0); playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, 900); };
     };
-    const stop = () => { playing = false; clearTimeout(timer); const b = $('#rpPlay'); if (b) b.textContent = '▶'; };
+    const stop = () => { playing = false; clearTimeout(timer); const b = bar && bar.isConnected && $('#rpPlay'); if (b) b.textContent = '▶'; };
     const tick = () => {
-      if (!playing || !document.body.contains($('#rpBar'))) return;
+      if (!playing || !bar || !bar.isConnected) return;
       const f = frames[k];
       if (f.ask && !quizzed) return ask();
       if (k >= frames.length - 1) { stop(); return finish(); }
@@ -792,7 +793,7 @@
     let finished = false;
     const finish = () => { if (finished) return; finished = true; sfx('flip'); if (R.result && $('#rpQ')) $('#rpQ').insertAdjacentHTML('beforeend', `<div class="bAsk sm">${R.result}</div>`); done(); };
     panel(`<div class="bAsk sm" id="rpCap"></div>${ctrl()}<div id="rpQ"></div>`, bindCtrl);
-    show(0); timer = setTimeout(tick, 1500);
+    bar = $('#rpBar'); show(0); timer = setTimeout(tick, 1500);
     BS.timers.push(timer);
   }
   const sentences = t => (t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t]).map(x => x.trim()).filter(Boolean);
@@ -800,10 +801,11 @@
   const talkBar = n => `<div id="rpBar"><button id="rpBack" aria-label="Back">◀</button><button id="rpPlay">❚❚</button><button id="rpFwd" aria-label="Next">▶</button><button id="rpAgain">↺</button><span>${'<i class="dot"></i>'.repeat(n)}</span></div>`;
   function talk(n, show, dur, done) {                                            // step through n beats: auto-advance, ◀ ▶▶ ↺, pause
     let k = 0, playing = true, timer = 0, ended = false;
-    const paint = () => { show(k); $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= k)); };
+    const bar = $('#rpBar');                                                     // timers of an older story stop once its bar is gone
+    const paint = () => { if (!bar.isConnected) return stop(); show(k); $$('#rpBar .dot').forEach((d, j) => d.classList.toggle('on', j <= k)); };
     const end = () => { if (!ended) { ended = true; done(); } };
-    const stop = () => { playing = false; clearTimeout(timer); const b = $('#rpPlay'); if (b) b.textContent = '▶'; };
-    const tick = () => { if (!playing || !document.body.contains($('#rpBar'))) return; if (k >= n - 1) { stop(); return end(); } k++; paint(); timer = setTimeout(tick, dur(k)); BS.timers.push(timer); };
+    const stop = () => { playing = false; clearTimeout(timer); const b = bar && bar.isConnected && $('#rpPlay'); if (b) b.textContent = '▶'; };
+    const tick = () => { if (!playing || !bar.isConnected) return; if (k >= n - 1) { stop(); return end(); } k++; paint(); timer = setTimeout(tick, dur(k)); BS.timers.push(timer); };
     const go2 = i => { stop(); k = Math.max(0, Math.min(n - 1, i)); paint(); if (k === n - 1) end(); };
     $('#rpBack').onclick = () => { sfx('tap'); go2(k - 1); };
     $('#rpFwd').onclick = () => { sfx('tap'); const was = playing; go2(k + 1); if (was && k < n - 1) { playing = true; $('#rpPlay').textContent = '❚❚'; timer = setTimeout(tick, dur(k)); BS.timers.push(timer); } };   // skipping ahead keeps auto-play going
@@ -849,6 +851,8 @@
     }
   }
   function clearPlace() { (openPlace.rv || []).forEach(r => { try { r && r.cleanup(); } catch (e) {} }); openPlace.rv = []; $$('#place > .bgCv').forEach(c => c.remove()); }   // Rive rooms of the last place
+  // the Rive rooms and characters of a place stop drawing while the place screen is hidden (they used to run on after you left)
+  new MutationObserver(() => { const on = !$('#place').classList.contains('hidden'); (openPlace.rv || []).forEach(r => { try { r && (on ? r.play() : r.pause()); } catch (e) {} }); }).observe($('#place'), { attributes: true, attributeFilter: ['class'] });
   function openPlace(kind, from = 'home') {
     $('#place .topbar .icon').dataset.go = from;   // ‹ goes back where you came from (Range book -> Academy)
     $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'place')); current = 'place';
@@ -864,7 +868,7 @@
         layout: new rive.Layout({ fit: rive.Fit.FitWidth, alignment: rive.Alignment.TopCenter }), onLoad: () => r.resizeDrawingSurfaceToCanvas() }); openPlace.rv.push(r); });
       // the curator: the strawberry stands by the sign, greets you and reacts to each piece you open
       const cu = document.createElement('canvas'); cu.className = 'bgCv plHost'; $('#place').prepend(cu); let cuR = null; body.onscroll = () => { if (document.body.contains(cu)) cu.style.transform = `translateY(${-body.scrollTop}px)`; };   // she scrolls away with the sign
-      makeRive(cu, 'F_Rosa', 'State Machine 1', true).then(r => { if (!r) return; if (!document.body.contains(cu)) return r.cleanup(); cuR = r; openPlace.rv.push(r); setTimeout(() => fire(r, 'wave'), 400); });
+      makeRive(cu, 'F_Rosa', 'State Machine 1', true).then(r => { if (!r) return; if (!document.body.contains(cu)) return r.cleanup(); cuR = r; stand(r); openPlace.rv.push(r); setTimeout(() => fire(r, 'wave'), 400); });
       const mc = c => c ? `<i class="mc${/[hd]/.test(c[1]) ? ' r' : ''}">${c[0].replace('T', '10')}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}</i>` : '';
       const hand = f => `<div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}${f.board.length ? '<em>on</em>' + f.board.map(mc).join('') : ''}</div>`;
       loadData('museum').then(M => {
@@ -920,6 +924,11 @@
     const g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (M.t === 'night' && !M.rain) for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,253,248,${0.4 + 0.4 * Math.sin(T * 2 + i)})`; ctx.fillRect((i * 97 - SV.cam * 0.05) % W + (i * 97 - SV.cam * 0.05 < 0 ? W : 0), (i * 53) % 260, 2, 2); }
     if (!M.rain) { const sx = M.t === 'day' ? 320 : M.t === 'dawn' ? 60 : 300; circ(sx, M.t === 'day' ? 90 : 160, 26, M.t === 'night' ? '#F2EBD3' : M.t === 'dusk' ? '#FF9B6B' : '#FFE08A', 0); }
+    // clouds drift slowly behind the skyline (plain shapes, no ink line: background stays clean)
+    ctx.fillStyle = M.rain ? (dark ? '#3D4560' : '#DCE2E7') : dark ? (M.t === 'dusk' ? '#FFC9A8' : '#3A4266') : '#FFFDF8'; ctx.globalAlpha = M.t === 'night' && !M.rain ? .5 : .85;
+    for (let i = 0; i < (M.rain ? 5 : 3); i++) { const s = 1 + (i % 3) * .28, span = W + 220, x = (((i * 173 + T * (5 + i * 2.2) - SV.cam * 0.12) % span) + span) % span - 110, y = 168 + (i * 61) % 150;
+      ctx.beginPath(); [[0, 0, 22], [24, -11, 27], [52, -2, 23], [26, 8, 25]].forEach(([dx, dy, r]) => { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }); ctx.fill(); }
+    ctx.globalAlpha = 1;
     ctx.save(); ctx.translate(-SV.cam * 0.3 % 420, 0); ctx.globalAlpha = .55; for (let r = 0; r < 2; r++) { ctx.translate(r * 420, 0); skyline(600, dark ? '#1E2240' : '#8FA3B8'); } ctx.restore();
     ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
@@ -956,7 +965,7 @@
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
-      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'][Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.rain ? ['lookL', 'nervous', 'lookR', 'nervous', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
@@ -973,7 +982,7 @@
     };
     paintDots();
     const loop = now => {
-      if (current === 'home') {
+      if (current === 'home' && !(window.BC_TITLE && BC_TITLE.on)) {   // nothing to draw under the title screen
         const dt = Math.min(0.05, (now - last) / 1000); last = now; T = now / 1000; ctx = c; boil();
         if (!SV.drag) { const tgt = SV.idx * W, v = (tgt - SV.cam) * Math.min(1, dt * 9); SV.vel = v; SV.cam += v; }
         if (now % 60000 < 20) SV.M = mood();

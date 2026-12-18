@@ -77,5 +77,5 @@
   el.querySelector('.tlPlay').onclick = () => { sfx('tap'); close(); };
   // paused while the app is in the background
   document.addEventListener('visibilitychange', () => { if (on) all.forEach(r => document.hidden ? r.pause() : r.play()); });
-  window.BC_TITLE = { close };
+  window.BC_TITLE = { close, get on() { return on; } };
 })();
