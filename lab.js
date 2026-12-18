@@ -173,7 +173,7 @@
     $('#lbBack').onclick = () => { sfx('tap'); const h = L.hist.pop(); if (h) { L.w = h.w; L.k = h.kk; L.steps = h.steps; L.say = h.say; draw(); } };
     if (L.more) $('#lbSwap').onclick = () => { sfx('tap'); L.me = o; L.cache = null; L.say = `Now you are ${L.me}. ${ON(o)} plays ${o}.`; draw(); };
     if (L.more) $('#lbReset').onclick = () => { sfx('tap'); load(L.spot, L.board); };
-    const nb = $('#lbNew'); if (nb) nb.onclick = () => pay(() => { sfx('flip'); load(L.spot); });
+    const nb = $('#lbNew'); if (nb) nb.onclick = () => pay(() => { sfx('flip'); load(L.spot); if (L.oppR) fire(L.oppR, 'lean'); if (L.meR) setTimeout(() => L && L.meR && fire(L.meR, 'tilt'), 240); });   // both look at the new cards
   }
   // spot picker: a handful of common spots instead of dropdowns (user 12-17 "too complex")
   const PICKS = [['100bb_BTN_BB_srp', 'BTN opens, BB calls'], ['100bb_CO_BB_srp', 'CO opens, BB calls'], ['100bb_SB_BB_srp', 'SB opens, BB calls'], ['100bb_UTG_BTN_srp', 'UTG opens, BTN calls'],

@@ -54,7 +54,15 @@
     bubble: ['One from the money…', 'Do not bust now.', 'Fold into the cash?'], ftable: ['Final table. Every chip counts.', 'Mind the pay jumps.', 'Ladder up, kid.'],
     flop: ['Check the texture.', 'Who has the range edge?', 'Small bet, big fold?']
   };
+  // lines that belong to the seat or the move, whoever sits there (about a third of the time instead of the fruit's own line)
+  const SEATSAY = { rUTG: ['Early seat. Real hand.', 'Under the gun. Believe me.'], rHJ: ['Hijack. Still honest.'], rCO: ['Cutoff. Close enough.', 'Late seat, light hand?'], rBTN: ['Button is mine.', 'Stealing. Sorry.', 'Best seat in the house.'],
+    rSB: ['Small blind, big plans.', 'Just you and me, big blind.'], cBB: ['My blind. I defend.', 'Not giving it up.', 'Already paid for it.'], fBlind: ['There goes my blind.', 'Take it. This time.'],
+    limp: ['Just a peek.', 'Limping in.', 'Cheap flop, please.'], bet: ['I like this board.', 'Your turn to sweat.', 'Betting. Any questions?'] };
+  // first, middle and last hand of a run: each in their own voice
+  const MILE = { Theo: ['Sit down, kid.', 'Halfway. Still breathing?', 'Last hand. No mercy.'], Jun: ['Welcome, dude.', 'Ten more, man.', 'Last one, dude.'], Mika: ['Do try to keep up.', 'Halfway. Hm.', 'Final hand. Impress me.'],
+    Dex: ['New sample. Hand one.', 'Fifty percent complete.', 'Final data point.'], Rosa: ['Hello, dear! Good luck!', 'Halfway, sweetie!', 'Last one! You got this!'] };
   const line = (n, k) => {
+    if (SEATSAY[k]) { if (!bag[k] || !bag[k].length) bag[k] = SEATSAY[k].slice().sort(() => Math.random() - .5); return bag[k].pop(); }
     const rs = k === 'idle' && G.T && (ROOMSAY[G.T.id] || (G.T.flop && ROOMSAY.flop));
     if (rs && Math.random() < .34) { if (!bag[G.T.id] || !bag[G.T.id].length) bag[G.T.id] = rs.slice().sort(() => Math.random() - .5); return bag[G.T.id].pop(); }
     const id = n + k, a = LINES[n] && LINES[n][k]; if (!a) return '';
@@ -63,7 +71,7 @@
   };
   let last = 0;
   // p = chance to speak; a bubble stays readable for at least 1.7 s before another one replaces it
-  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'], reply: ['sus', 'nod', 'smug', 'shake'] };
+  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug', 'tilt'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'], reply: ['sus', 'nod', 'smug', 'shake', 'tilt'] };
   function say(g, k, p, v) {
     const now = Date.now(); if (!g || g.hero || g.out || !g.name || Math.random() > p || now - last < 1700) return false;
     const t = line(g.name, k); if (!t) return false;
@@ -86,7 +94,7 @@
     later(350, () => voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]));
     later(780, () => fire(g.rive, { Theo: 'smug', Jun: 'nervous', Mika: 'wink', Dex: 'nod', Rosa: 'laugh' }[g.name] || 'smug'));   // after the slam, each in their own way
     later(1800, () => cam(null));
-    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus', 'sink'])); }, i * 90)));   // the table jumps
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus', 'sink', 'jump'])); }, i * 90)));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -101,19 +109,20 @@
     ['Rosa', 'Snack after this, Avo?', 'wave', 'Jun', 'Always, dude.', 'nod'], ['Dex', 'Your tell is showing.', 'lean', 'Mika', 'I have no tells.', 'smug'],
     ['Jun', 'Chill, little dude.', 'shrug', 'Dex', 'I am chill. Statistically.', 'nervous'], ['Mika', 'You call too much, Berry.', 'shake', 'Rosa', 'I just love flops!', 'shrug'],
     ['Theo', 'Who brought the chart kid?', 'laugh', 'Dex', 'The chart brought me.', 'nod'], ['Rosa', 'Grapey, you look sour.', 'lean', 'Mika', 'I am a grape.', 'shrug']];
+  const VO = { laugh: 'laugh', slam: 'grunt', shake: 'sigh', yawn: 'sigh', wave: 'gasp', wink: 'laugh' };   // the little voice that goes with a face
   let duoBag = [];
   function duo(n) {
     const S = seated(), by = x => S.find(g => g.name === x), now = Date.now(); if (now - last < 1700) return false;
     if (!duoBag.length) duoBag = DUO.slice().sort(() => Math.random() - .5);
     const i = duoBag.findIndex(d => by(d[0]) && by(d[3])); if (i < 0) return false;
     const d = duoBag.splice(i, 1)[0], a = by(d[0]), b = by(d[3]), live = () => G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden');
-    last = now + 1900; chat(a, d[1]); stamp.set(a, now); stamp.set(b, now + 2000); fire(a.rive, d[2]); setTimeout(() => live() && fire(b.rive, b.x < a.x ? 'lookR' : 'lookL'), 350);
-    later(1900, () => { if (!live()) return; last = Date.now(); chat(b, d[4]); fire(b.rive, d[5]); setTimeout(() => live() && fire(a.rive, a.x < b.x ? 'lookR' : 'lookL'), 350); });
+    last = now + 1900; chat(a, d[1]); voice(a.name, VO[d[2]] || 'hmm'); stamp.set(a, now); stamp.set(b, now + 2000); fire(a.rive, d[2]); setTimeout(() => live() && fire(b.rive, b.x < a.x ? 'lookR' : 'lookL'), 350);
+    later(1900, () => { if (!live()) return; last = Date.now(); chat(b, d[4]); voice(b.name, VO[d[5]] || 'hmm'); fire(b.rive, d[5]); setTimeout(() => live() && fire(a.rive, a.x < b.x ? 'lookR' : 'lookL'), 350); });
     return true;
   }
   // each fruit leans towards its own moves (weight 1 when not listed): Theo is loud, Jun sleepy and kind, Mika proud, Dex jumpy, Rosa soft-hearted
-  const TASTE = { Theo: { tap: 3, lean: 1.5, sink: 0.2, shrug: 0.6, wink: 1.5, laugh: 2.5, slam: 3, smug: 2, cry: 0.2, nervous: 0.3, doze: 0.3, nod: 0.5 }, Jun: { shrug: 3, tap: 0.2, lean: 0.4, sus: 0.4, yawn: 3, doze: 4, nod: 2.5, laugh: 0.6, slam: 0.1, smug: 0.4, shake: 0.5 },
-    Mika: { lean: 2.5, tap: 1.5, shrug: 0.5, sink: 0.3, sus: 3, smug: 3, shake: 2.5, nod: 1.5, laugh: 0.4, cry: 0.3, doze: 0.2, yawn: 0.5, wow: 0.6 }, Dex: { sink: 3, lean: 2, tap: 0.6, sus: 2, nervous: 3, wow: 2, nod: 1.5, slam: 0.2, laugh: 0.5, smug: 0.6 }, Rosa: { shrug: 1.5, sink: 1.5, tap: 0.3, wink: 2.5, sus: 0.5, laugh: 2, cry: 3, wow: 1.5, slam: 0.1, smug: 0.5, shake: 0.4 } };
+  const TASTE = { Theo: { cheer: 2, jump: 1.5, tilt: 0.4, tap: 3, lean: 1.5, sink: 0.2, shrug: 0.6, wink: 1.5, laugh: 2.5, slam: 3, smug: 2, cry: 0.2, nervous: 0.3, doze: 0.3, nod: 0.5 }, Jun: { tilt: 2, jump: 0.3, shrug: 3, tap: 0.2, lean: 0.4, sus: 0.4, yawn: 3, doze: 4, nod: 2.5, laugh: 0.6, slam: 0.1, smug: 0.4, shake: 0.5 },
+    Mika: { tilt: 1.5, cheer: 0.3, jump: 0.2, lean: 2.5, tap: 1.5, shrug: 0.5, sink: 0.3, sus: 3, smug: 3, shake: 2.5, nod: 1.5, laugh: 0.4, cry: 0.3, doze: 0.2, yawn: 0.5, wow: 0.6 }, Dex: { jump: 2.5, tilt: 2, cheer: 0.6, sink: 3, lean: 2, tap: 0.6, sus: 2, nervous: 3, wow: 2, nod: 1.5, slam: 0.2, laugh: 0.5, smug: 0.6 }, Rosa: { cheer: 3, jump: 1.5, shrug: 1.5, sink: 1.5, tap: 0.3, wink: 2.5, sus: 0.5, laugh: 2, cry: 3, wow: 1.5, slam: 0.1, smug: 0.5, shake: 0.4 } };
   const w = (g, m) => (TASTE[g.name] || {})[m] || 1;
   const mood = (g, ms) => { let r = Math.random() * ms.reduce((a, m) => a + w(g, m), 0); return ms.find(m => (r -= w(g, m)) < 0) || ms[0]; };   // one of ms, by this fruit's taste
   const fan = (gs, m) => { let r = Math.random() * gs.reduce((a, g) => a + w(g, m), 0); return gs.find(g => (r -= w(g, m)) < 0) || gs[0]; };   // the seat most likely to do m
@@ -127,12 +136,14 @@
       stamp.set(g, Date.now());
       const loud = g.name === 'Theo' || g.name === 'Rosa' ? 0.15 : 0;
       const then = t => setTimeout(() => g.out && t !== 'shake' || fire(g.rive, t), 80);   // after the move app.js starts
-      if (kind === 'fold') { if (Math.random() < 0.25 * w(g, 'shake')) setTimeout(() => fire(g.rive, 'shake'), 80); return say(g, 'fold', g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : ''); }
+      const pos = posOf(g), sk = lab === 'Bet' ? 'bet' : /^Limp/.test(lab) ? 'limp' : kind === 'raise' && !/3-bet|4-bet|5-bet/.test(lab) && !Object.values(G.st.acts).some(a => a && a !== G.st.acts[pos] && a.kind === 'raise') ? 'r' + pos : kind === 'call' && pos === 'BB' ? 'cBB' : kind === 'fold' && /B$/.test(pos) ? 'fBlind' : '';
+      const K = k => SEATSAY[sk] && Math.random() < .35 ? sk : k;   // the seat speaks now and then
+      if (kind === 'fold') { if (Math.random() < 0.25 * w(g, 'shake')) setTimeout(() => fire(g.rive, 'shake'), 80); return say(g, K('fold'), g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : ''); }
       if (kind === 'jam') return jam(g, lab);
       if (/^Check/.test(lab)) { then(Math.random() < 0.2 * w(g, 'shrug') ? 'shrug' : 'nod'); return say(g, 'check', 0.4); }
-      if (kind === 'call') { then('nod'); return say(g, 'call', 0.5 + loud); }
+      if (kind === 'call') { then('nod'); return say(g, K('call'), 0.5 + loud); }
       const reply = ok => { const n = G.st.deal, t0 = last; if (ok) later(1900, () => { if (G.st.deal === n && last === t0) say(any(inHand().filter(o => o !== g)), 'reply', 0.4); }); return ok; };   // somebody answers the raise
-      if (!/3-bet|4-bet/.test(lab)) return reply(say(g, 'raise', 0.45 + loud));
+      if (!/3-bet|4-bet/.test(lab)) return reply(say(g, K('raise'), 0.45 + loud));
       const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, mood(g, ['smug', 'wink'])); });   // pleased with the big raise
       return reply(say(g, 'big', 0.7 + loud));
     },
@@ -141,11 +152,18 @@
       const k = s === 1 ? 'mono' : new Set(r).size < 3 ? 'pair' : r.includes('A') ? 'ace' : r.filter(x => 'KQJT'.includes(x)).length > 1 ? 'high' : r.every(x => '23456789'.includes(x)) ? 'low' : '';
       const g = any(inHand()); if (!g) return;
       if (!k) { setTimeout(() => fire(g.rive, mood(g, ['lookL', 'lookR', 'nod'])), 200); return; }   // a plain board still gets a glance
-      const said = say(g, k, 0.6), f = { mono: ['wow', 'nervous'], pair: ['wow', 'sus'], ace: ['smug', 'nervous', 'nod'], high: ['smug', 'nod', 'sus'], low: ['shake', 'yawn', 'lookL'] }[k];
+      const said = say(g, k, 0.6), f = { mono: ['wow', 'nervous', 'jump'], pair: ['wow', 'sus', 'tilt'], ace: ['smug', 'nervous', 'nod'], high: ['smug', 'nod', 'sus'], low: ['shake', 'yawn', 'lookL'] }[k];
       if (said ? k === 'mono' || k === 'pair' : true) setTimeout(() => fire(g.rive, said ? 'wow' : mood(g, f)), said ? 0 : 200);   // every flop shows on the face of whoever is still in, line or no line
+    },
+    nosy() {   // you lift your cards: now and then the seat beside you leans over for a look
+      const g = GEO.find(o => !o.hero && !o.out && o.name && o.x < 60) , h = GEO.find(o => !o.hero && !o.out && o.name && o.x > 330), o = Math.random() < .5 ? g || h : h || g;
+      if (!o || Math.random() > .22 * w(o, 'lean') || Date.now() - last < 1700) return;
+      stamp.set(o, Date.now()); fire(o.rive, 'lean'); if (Math.random() < .6) { last = Date.now(); chat(o, { Theo: 'Show me those!', Jun: 'Anything good, dude?', Mika: 'Hm. You blinked.', Dex: 'Estimating your range…', Rosa: 'Ooh, what did you get?' }[o.name]); }
     },
     turn() {   // your turn: somebody gets impatient
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) { if (Math.random() < .3 && duo(n)) return; say(any(seated()), 'idle', 1); } };
+      const mi = G.st.runN === 0 ? 0 : G.st.runN === RUN / 2 ? 1 : G.st.runN === RUN - 1 ? 2 : -1;
+      if (mi >= 0) later(2400, () => { const g = any(seated()); if (g && MILE[g.name] && G.st.deal === n && G.st.pick < 0 && Date.now() - last > 1700 && !$('#table').classList.contains('hidden')) { last = Date.now(); chat(g, MILE[g.name][mi]); voice(g.name, 'tell'); fire(g.rive, ['wave', 'nod', 'lean'][mi]); } });
       BC_TALK.watch(null); later(8000, idle); later(19000, idle);
       later(5200, () => { const g = fan(inHand(), 'tap'); if (g && Math.random() < 0.5 && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'tap'); });   // fingers drum while you think
       later(24000, () => { const g = fan(seated(), 'doze'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'doze'); });   // somebody nods off
@@ -153,9 +171,9 @@
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
-      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous'])); }, 150 + i * 90)); }); return; }   // five in a row: the whole table notices
+      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous', 'tilt'])); }, 150 + i * 90)); }); return; }   // five in a row: the whole table notices
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
-      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : mood(who, hot >= 4 ? ['cry', 'wrong', 'slam', 'sink'] : ['wrong', 'nod', 'slam', 'shrug'])) : mood(who, ['smug', 'correct', 'laugh'])); });
+      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : mood(who, hot >= 4 ? ['cry', 'wrong', 'slam', 'sink'] : ['wrong', 'nod', 'slam', 'shrug'])) : mood(who, ['smug', 'correct', 'laugh', 'cheer'])); });
       else if (good && hot >= 3 && who && Math.random() < 0.4) later(500, () => fire(who.rive, 'nervous'));   // you are on a roll
     }
   };
@@ -210,4 +228,15 @@
     setTimeout(() => el.remove(), 2400);
     later(1300, () => { if (G.st.pick < 0) say(any(seated()), 'prem', 0.8); });
   };
+  // poke a fruit: tap one at the table and it answers in its own way (nothing else changes)
+  const POKE = { Theo: [['Hands off, kid!', 'slam'], ['Hey! Prickly!', 'sus'], ['Want a fight?', 'laugh']], Jun: [['Whoa, dude.', 'tilt'], ['That tickles, man.', 'laugh'], ['Easy on the pit.', 'shrug']],
+    Mika: [['Do not touch.', 'shake'], ['Excuse you.', 'sus'], ['I bruise easily.', 'bow']], Dex: [['Personal space!', 'jump'], ['Contact logged.', 'nervous'], ['Please stop.', 'sink']],
+    Rosa: [['Oh! Hello, dear!', 'wave'], ['Hee hee!', 'laugh'], ['Careful, sweetie.', 'wink']] };
+  let pokeAt = 0, pokeN = 0;
+  $('#scene').addEventListener('click', e => {
+    const c = $('#cam'), rc = c.getBoundingClientRect(), now = Date.now(); if (!rc.width || now - pokeAt < 900 || $('#scene').classList.contains('jam')) return;
+    const x = (e.clientX - rc.left) / rc.width * c.offsetWidth, y = (e.clientY - rc.top) / rc.height * c.offsetHeight;
+    const g = GEO.find(o => !o.hero && o.name && o.rive && POKE[o.name] && Math.abs(x - o.x) < o.S * .3 && y > o.head - o.S * .1 && y < o.head + o.S * .5); if (!g) return;
+    const k = POKE[g.name][pokeN++ % 3]; pokeAt = now; last = now; stamp.set(g, now); chat(g, k[0]); voice(g.name, VO[k[1]] || 'hmm'); fire(g.rive, k[1]); buzz(8);
+  });
 })();

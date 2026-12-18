@@ -219,6 +219,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tDraw i.on{background:#FF5A36;color:#FFFDF8}.tDraw i.miss{outline:2px dashed #D7261E;outline-offset:-2px;background:#FFE08A}.tDraw i.xtra{outline:2px solid #1B1A17;outline-offset:-2px;opacity:.5}
 /* street home */
 #street{position:absolute;inset:0;width:390px;height:844px;touch-action:none}
+#streetPass{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;pointer-events:none}#streetPass canvas{position:absolute;left:0;top:548px;width:104px;height:104px;visibility:hidden;will-change:transform}
 #streetHero{position:absolute;left:125px;top:540px;width:130px;height:130px;pointer-events:none;visibility:hidden;transform-origin:50% 100%}
 #streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
 #home .topbar{position:relative;z-index:2;left:0;right:0;top:0;margin:12px 12px 0}
@@ -402,6 +403,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #place>.bgCv.plHost{inset:auto;right:-6px;top:70px;width:100px;height:100px;z-index:2}
 #lbRv{position:absolute;right:2px;top:30px;width:104px;height:104px;pointer-events:none}
 #proSheet .sheetBox{position:relative}
-#runEnd .cf{position:absolute;top:-16px;width:9px;height:13px;border:1.5px solid #1B1A17;pointer-events:none;opacity:0;animation:cfFall 2.2s cubic-bezier(.3,.1,.7,1) both}
+#runEnd .cf,#tut .cf{position:absolute;top:-16px;width:9px;height:13px;border:1.5px solid #1B1A17;pointer-events:none;opacity:0;animation:cfFall 2.2s cubic-bezier(.3,.1,.7,1) both}
 @keyframes cfFall{0%{opacity:1;transform:translate(0,0) rotate(var(--r))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),620px) rotate(calc(var(--r) + 540deg))}}
-@media (prefers-reduced-motion:reduce){#runEnd .cf{display:none}}
+@media (prefers-reduced-motion:reduce){#runEnd .cf,#tut .cf{display:none}}

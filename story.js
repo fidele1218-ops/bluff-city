@@ -182,6 +182,7 @@
   function paintTut() {
     const st = STEPS[TS], body = $('#tutBody');
     sayTut(st.say || st.q || st.choice || (st.rg ? `${st.label}. Red squares are the hands played, half-red ones sometimes.` : ''));
+    if (TS) tutFire(st.hand || st.q || st.choice ? (TS % 2 ? 'lean' : 'tilt') : /\?\s*$/.test(st.say || '') ? 'sus' : /!/.test(st.say || '') ? ['wow', 'raise', 'laugh'][TS % 3] : ['nod', 'lookR', 'smug', 'nod', 'lookL', 'wink'][TS % 6], 260);   // the teacher acts each line: leans in for a question, livens up on a '!'
     $('#tutDots').innerHTML = `<i style="width:${Math.round((TS + 1) / STEPS.length * 100)}%"></i>`;
     $('#tutNext').classList.toggle('hidden', !!(st.hand || st.q || st.choice)); $('#tutNext').textContent = 'NEXT';
     if (st.grid) {
@@ -554,7 +555,7 @@
   function drawAcademy() {
     const p = prog(), all = unlocked(), tab = drawAcademy.tab || 0; let num = 0, cur = -1;
     $('#acTabs').innerHTML = TABS.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
-    $$('#acTabs button').forEach(b => b.onclick = () => { sfx('tap'); drawAcademy.tab = +b.dataset.t; drawAcademy(); });
+    $$('#acTabs button').forEach(b => b.onclick = () => { sfx('tap'); drawAcademy.tab = +b.dataset.t; drawAcademy(); hostFire('academy', ['lean', 'lookL', 'nod'][b.dataset.t % 3]); });
     const X = [0, 62, 0, -62];
     $('#acList').innerHTML = `<div class="acPath">${CHAPTERS.map((c, i) => {
       if ((c.tab || 0) !== tab) return '';
@@ -565,7 +566,7 @@
     }).join('')}</div>`;
     const run = (i, st) => {
       const c = CHAPTERS[i];
-      if (st === 'lock') { sfx('nope'); buzz([20, 30, 20]); const b = $(`#acList .acCh[data-i="${i}"]`); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+      if (st === 'lock') { sfx('nope'); buzz([20, 30, 20]); hostFire('academy', 'shake'); const b = $(`#acList .acCh[data-i="${i}"]`); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       if (c.open) { sfx('tap'); return c.open(); }
       if (st === 'cur') return spendJuice(() => startChapter(i));
       startChapter(i);
@@ -584,6 +585,7 @@
     const hi = r => setTimeout(() => current === k && fire(r, 'wave'), 300);
     if (on && !h.r && window.makeRive) { h.r = 1; makeRive($('#' + h.cv), h.ab, 'State Machine 1', true).then(r => { h.r = r; if (r) { stand(r); current === k ? hi(r) : r.pause(); } }); }
     else if (h.r && h.r.play) { if (on) { h.r.play(); fire(h.r, 'reset'); hi(h.r); } else h.r.pause(); } } }, 300);
+  window.BC_HOST = (k, t) => hostFire(k, t);
   $('#gymTabs').addEventListener('click', () => hostFire('lobby', ['nod', 'lookL', 'wink'][Date.now() % 3]));
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
   const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
@@ -592,13 +594,13 @@
   const loadAll = () => Promise.all([loadData('cash'), loadData('tourney'), loadData('eq'), loadData('icm'), loadData('academy')]).then(([d, e, q, i, a]) => { spots = d; tspots = e; EQ = q; ispots = i; addGen(a); });
   const loadFlop = c => Promise.all([...new Set(((c.pick || {}).fl || []).map(x => x[0]))].map(k => loadData('flop/' + k).then(d => { FLD[k] = d; })));
   function startChapter(i) {
-    sfx('tap'); CH = CHAPTERS[i]; score = [0, 0]; hostFire('academy', 'nod');
+    sfx('tap'); CH = CHAPTERS[i]; score = [0, 0]; hostFire('academy', 'bow');
     loadAll().then(() => loadFlop(CH)).then(() => { STEPS = chapterSteps(CH); TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut'; paintTut(); });
   }
   function finishChapter() {
     const pct = score[1] ? Math.round(score[0] / score[1] * 100) : 100, p = prog(), firstTime = !p[CH.id];
     p[CH.id] = Math.max(p[CH.id] || 0, pct); store.set({ acad: p, tut: 1 });
-    tutFire(pct >= 80 ? 'laugh' : pct >= 60 ? 'nod' : 'shrug', 200);
+    tutFire(pct >= 80 ? 'cheer' : pct >= 60 ? 'nod' : 'shrug', 200); confetti('#tut', pct >= 80 ? 22 : 0);
     sayTut(pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`);
     if (!REVEAL && Object.keys(p).length >= 8) {                       // the twist: the dealer was the old master all along
       REVEAL = true; store.set({ reveal: 1 });
@@ -875,7 +877,7 @@
         let tab = 'All';
         const wall = () => {
           $('#mTabs').innerHTML = ['All', ...M.tabs].map(t => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
-          $$('#mTabs button').forEach(b => b.onclick = () => { sfx('tap'); tab = b.textContent; wall(); });
+          $$('#mTabs button').forEach((b, k) => b.onclick = () => { sfx('tap'); tab = b.textContent; wall(); fire(cuR, ['lean', 'lookL', 'tilt', 'nod'][k % 4]); });
           const fs = M.frames.filter(f => tab === 'All' || f.tab === tab);
           $('#mWall').innerHTML = fs.map((f, i) => `<div class="mFr" data-i="${M.frames.indexOf(f)}"><div class="mL"><b>${f.q}</b><div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}</div>${f.board.length ? `<div class="mHand mBoard">${f.board.map(mc).join('')}</div>` : ''}</div><strong class="mQ">?</strong></div>`).join('');
           $$('#mWall .mFr').forEach(d => d.onclick = () => zoom(M.frames[+d.dataset.i]));
@@ -885,7 +887,7 @@
           $('#mZoom').innerHTML = `<div class="mStage"><canvas></canvas><div class="mBig"><b>${f.q}</b>${hand(f)}<strong>${f.big}%</strong>${f.rows.map(r => `<div class="mRow"><span>${r[0]}</span><i><u style="width:${Math.min(100, r[1])}%"></u></i><b>${r[1]}%</b></div>`).join('')}<p>${f.tip}</p></div></div>`;
           $('#mZoom').classList.remove('hidden');                       // gold frame (Rive N_Frame_L) drops in, swings and settles; the piece fades in on its mat
           let fr = null; makeRive($('#mZoom canvas'), 'N_Frame_L', 'State Machine 1', true).then(r => { if (r && $('#mZoom canvas')) { fr = r; $('#mZoom .mStage').classList.add('rv'); } else if (r) r.cleanup(); });
-          $('#mZoom').onclick = () => { sfx('back'); fire(cuR, 'wink'); if (fr) fr.cleanup(); $('#mZoom').innerHTML = ''; $('#mZoom').classList.add('hidden'); };
+          $('#mZoom').onclick = () => { sfx('back'); fire(cuR, 'bow'); if (fr) fr.cleanup(); $('#mZoom').innerHTML = ''; $('#mZoom').classList.add('hidden'); };
         };
         body.innerHTML = '<div id="mTabs"></div><div id="mWall"></div><div id="mZoom" class="hidden"></div>';
         wall();
@@ -916,11 +918,12 @@
   function mood() {                                                     // local time of day + a rainy day now and then (same all day)
     const d = new Date(), h = d.getHours(), t = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
     const k = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
-    return { t, rain: (k * 2654435761 % 1000) / 1000 < 0.25 };
+    const rain = (k * 2654435761 % 1000) / 1000 < 0.25, m = d.getMonth();
+    return { t, rain, snow: rain && (m === 11 || m < 2) };   // winter: it snows instead
   }
   const SV = { cam: W, vel: 0, drag: null, idx: 1, walk: null, M: mood() };
   function drawStreet() {
-    const M = SV.M, dark = M.t === 'night' || M.t === 'dusk', [top, bot] = M.rain ? (dark ? ['#20263A', '#3A4258'] : ['#7E8A96', '#B9C2CA']) : SKY[M.t];
+    const M = SV.M, dark = M.t === 'night' || M.t === 'dusk', [top, bot] = M.rain ? (dark ? ['#20263A', '#3A4258'] : M.snow ? ['#A9B6C4', '#E6EBF0'] : ['#7E8A96', '#B9C2CA']) : SKY[M.t];
     const g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (M.t === 'night' && !M.rain) for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,253,248,${0.4 + 0.4 * Math.sin(T * 2 + i)})`; ctx.fillRect((i * 97 - SV.cam * 0.05) % W + (i * 97 - SV.cam * 0.05 < 0 ? W : 0), (i * 53) % 260, 2, 2); }
     if (!M.rain) { const sx = M.t === 'day' ? 320 : M.t === 'dawn' ? 60 : 300; circ(sx, M.t === 'day' ? 90 : 160, 26, M.t === 'night' ? '#F2EBD3' : M.t === 'dusk' ? '#FF9B6B' : '#FFE08A', 0); }
@@ -934,7 +937,7 @@
     if (!M.rain && M.t === 'night') { const p = (T % 19) / .9; if (p < 1) { const x = 300 - p * 190 + ((T / 19 | 0) % 3) * 30, y = 50 + p * 95; const g2 = ctx.createLinearGradient(x, y, x + 44, y - 22); g2.addColorStop(0, `rgba(255,253,248,${.9 * (1 - p)})`); g2.addColorStop(1, 'rgba(255,253,248,0)');   // a shooting star
       ctx.strokeStyle = g2; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 44, y - 22); ctx.stroke(); } }
     ctx.save(); ctx.translate(-SV.cam * 0.3 % 420, 0); ctx.globalAlpha = .55; for (let r = 0; r < 2; r++) { ctx.translate(r * 420, 0); skyline(600, dark ? '#1E2240' : '#8FA3B8'); } ctx.restore();
-    ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
+    ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); if (M.snow) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 642, W, 5); ctx.fillRect(0, 694, W, 6); } /* snow settles along the pavement */ ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
     const vil = SV.fg && window.BC_VILLAGE;                              // fruit village (village.js): buildings are DOM, text and rain go on the layer above
     if (vil) { vil.tick(SV.cam, dark); ctx = SV.fg; ctx.setTransform(SV.dpr, 0, 0, SV.dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
@@ -947,7 +950,9 @@
       SV.hero.style.opacity = vil ? 1 : 1 - t; };
     if (w) { const t = Math.min(1, (T - w.t0) / 0.7); SV.hero ? fruit(t, 1) : hero(195 - 50, lerp(560, 520, t), lerp(110, 78, t), { walk: T * 10, face: 'spark', me: 1 }); ctx.fillStyle = `rgba(0,0,0,${t * 0.8})`; if (t > .6) ctx.fillRect(0, 0, W, H); if (t >= 1 && !w.done) { w.done = 1; w.cb(); } }
     else SV.hero ? fruit(0, moving) : hero(195 - 50, 560, 110, { walk: moving ? T * 8 : 0, face: 'calm', me: 1 });
-    if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
+    if (M.snow) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();   // flakes drift down
+      for (let i = 0; i < 64; i++) { const r = 1.4 + (i % 4) * .55, y = (i * 137 + T * (34 + (i % 5) * 9)) % H, x = (((i * 71 + Math.sin(T * .9 + i) * 14 - SV.cam * .2) % W) + W) % W; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } ctx.fill(); }
+    else if (M.rain) { ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 71 + T * 60) % W, y = (i * 137 + T * 700) % H; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); } ctx.stroke(); }
   }
   const PLACES = [
     { name: 'Academy', ri: 'academy', ic: '🎓', go: () => $('#acad').click() },
@@ -969,7 +974,7 @@
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
-      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.rain ? ['lookL', 'nervous', 'lookR', 'shrug', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'tap', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.snow ? ['wow', 'lookL', 'cheer', 'lookR', 'tilt'] : SV.M.rain ? ['lookL', 'nervous', 'lookR', 'shrug', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'tap', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
@@ -985,14 +990,35 @@
       if (SV.idx !== from) sfx('flip'); paintDots();
     };
     paintDots();
+    // a passer-by: one fruit at a time walks along the pavement behind the peach, stops to greet, walks on (each fruit's canvas is made once and kept paused)
+    const PS = { next: 7, pool: {}, p: null, n: 0 }, HI = { Theo: ['wave', 'wave'], Jun: ['nod', 'wave'], Mika: ['bow', 'tilt'], Dex: ['jump', 'wave'], Rosa: ['wink', 'laugh'], Dealer: ['bow', 'bow'] };
+    const passTick = (dt, dCam) => {
+      const box = $('#streetPass'); if (!box || !window.makeRive) return;
+      let p = PS.p;
+      if (!p) { if ((PS.next -= dt) > 0 || SV.walk) return;
+        const who = Object.keys(HI)[(PS.n * 5 + (Math.random() * 2 | 0)) % 6], dir = PS.n++ % 2 ? -1 : 1, e = PS.pool[who] || (PS.pool[who] = { cv: box.appendChild(document.createElement('canvas')) });
+        p = PS.p = { who, e, dir, x: dir > 0 ? -110 : W + 6, st: 0, t: 0, met: SV.M.rain && !SV.M.snow };   // in the rain nobody stops
+        if (!e.q) e.q = makeRive(e.cv, who === 'Dealer' ? 'F_Dealer' : who, 'State Machine 1', true).then(r => { e.r = r; if (r) stand(r); return r; });
+        e.q.then(r => { if (!r || PS.p !== p) return; r.play(); fire(r, 'reset'); setTimeout(() => PS.p === p && fire(r, 'walk'), 60); p.st = 1; e.cv.style.visibility = 'visible'; });
+        return; }
+      const r = p.e.r; if (!p.st) return;
+      p.x -= dCam;
+      if (p.st === 1) { p.x += p.dir * (SV.M.rain && !SV.M.snow ? 74 : 46) * dt;
+        if (!p.met && Math.abs(p.x + 52 - (195 - p.dir * 92)) < 5 && !SV.walk && !SV.heroWalk && Math.abs(SV.vel) < .5) { p.met = 1; p.st = 2; p.t = 0; fire(r, 'reset'); const h = SV.M.t === 'night' ? ['yawn', 'yawn'] : HI[p.who];
+          setTimeout(() => PS.p === p && fire(r, h[0]), 140); setTimeout(() => PS.p === p && SV.heroR && !SV.walk && !SV.heroWalk && fire(SV.heroR, h[1]), 620); }
+        if (p.x < -130 || p.x > W + 30) { p.e.cv.style.visibility = 'hidden'; fire(r, 'reset'); r.pause(); PS.p = null; PS.next = 20 + Math.random() * 18; return; } }
+      else if ((p.t += dt) > 2.1) { p.st = 1; fire(r, 'reset'); setTimeout(() => PS.p === p && fire(r, 'walk'), 60); }
+      p.e.cv.style.transform = `translateX(${p.x.toFixed(1)}px)`;
+    };
+    let camWas = SV.cam;
     const loop = now => {
       if (current === 'home' && !(window.BC_TITLE && BC_TITLE.on)) {   // nothing to draw under the title screen
         const dt = Math.min(0.05, (now - last) / 1000); last = now; T = now / 1000; ctx = c; boil();
         if (!SV.drag) { const tgt = SV.idx * W, v = (tgt - SV.cam) * Math.min(1, dt * 9); SV.vel = v; SV.cam += v; }
         if (now % 60000 < 20) SV.M = mood();
-        c.setTransform(dpr, 0, 0, dpr, 0, 0); drawStreet();
-        if (SV.heroR && SV.heroOff) { SV.heroOff = 0; SV.heroR.play(); }
-      } else { last = now; window.BC_VILLAGE && BC_VILLAGE.pause(); if (SV.heroR && !SV.heroOff) { SV.heroOff = 1; SV.heroR.pause(); } }
+        c.setTransform(dpr, 0, 0, dpr, 0, 0); drawStreet(); passTick(dt, SV.cam - camWas); camWas = SV.cam;
+        if (SV.heroR && SV.heroOff) { SV.heroOff = 0; SV.heroR.play(); if (PS.p && PS.p.e.r && PS.p.st) PS.p.e.r.play(); }
+      } else { last = now; window.BC_VILLAGE && BC_VILLAGE.pause(); if (SV.heroR && !SV.heroOff) { SV.heroOff = 1; SV.heroR.pause(); if (PS.p && PS.p.e.r) PS.p.e.r.pause(); } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);

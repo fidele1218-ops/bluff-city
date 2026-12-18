@@ -286,8 +286,13 @@ function voice(name, kind) {
 }
 
 // hero / dealer reactions (Rive F_Hero, F_Dealer: Fruit VM think|correct|wrong|reset), built on first use
-const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? (G.st.streak % 2 ? 'smug' : 'wink') : 'correct') : v === 'bad' ? (loss > 1.5 ? 'cry' : 'wrong') : (G.st.runN % 2 ? 'shrug' : 'nervous');   // every third in a row is a smug one; a close call sweats; a big mistake (over 1.5 bb) cries
+const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? (G.st.streak % 2 ? 'smug' : 'wink') : ['correct', 'correct', 'nod', 'correct', 'cheer'][G.st.runN % 5]) : v === 'bad' ? (loss > 1.5 ? 'cry' : ['wrong', 'sink', 'wrong', 'shake'][G.st.runN % 4]) : ['shrug', 'nervous', 'tilt'][G.st.runN % 3];   // every third in a row is a smug one; a close call sweats; a big mistake (over 1.5 bb) cries
 const REACT = {};
+// n pieces of paper confetti falling inside sel (0 clears): run end on a pass, a lesson finished well
+function confetti(sel, n) {
+  const host = $(sel), C = ['#FF5A36', '#FFD04A', '#5BAE5B', '#3D7BFF', '#A678DE', '#FF9FB0']; if (!host) return; host.querySelectorAll('.cf').forEach(e => host.removeChild(e));
+  if (n) host.insertAdjacentHTML('afterbegin', Array.from({ length: n }, (_, i) => `<i class="cf" style="left:${(i * 61 + 13) % 100}%;background:${C[i % 6]};--r:${(i * 97) % 360}deg;--x:${(i * 37) % 60 - 30}px;animation-delay:${((i * 53) % 90) / 100}s;animation-duration:${1.9 + (i % 5) * .22}s${i % 3 ? '' : ';border-radius:50%'}"></i>`).join(''));
+}
 function reactRv(id, ab, trig) {
   const cv = $('#' + id); if (!cv) return;
   const go = r => { r.play(); r.resizeDrawingSurfaceToCanvas(); fire(r, 'reset'); setTimeout(() => fire(r, trig), 60); };
@@ -358,9 +363,10 @@ function drawLobby() {
       <div class="ch">${T.soon ? '<span>Soon</span>' : `${best ? `<span>Best ${best}%</span>` : '<span>Not played</span>'}${open ? (isPro() ? '' : '<span class="cost">🧃 1</span>') : '<span class="cost pro">PRO</span>'}`}</div></div>
       ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
     b.onclick = () => {
-      if (T.soon) { sfx('nope'); return; }
-      if (open) return spendJuice(() => startTable(T));
-      sfx('nope'); showPro('flop');
+      const host = t => window.BC_HOST && BC_HOST('lobby', t);   // the pineapple at the top of the list reacts
+      if (T.soon) { sfx('nope'); host('shrug'); return; }
+      if (open) { host('correct'); return spendJuice(() => startTable(T)); }
+      sfx('nope'); host('shake'); showPro('flop');
     };
     box.appendChild(b);
   });
@@ -473,7 +479,7 @@ const seatOf = pos => (POS.indexOf(pos) - POS.indexOf(G.q.sp.hero) + 6) % 6;
 function newHand() {
   G.timers.forEach(clearTimeout); G.timers = [];
   const st = G.st;
-  G.q = deal(); st.pick = -1; st.cut = -1; st.step = 0; st.peek = false; st.prem = 0; $('#hand').classList.remove('prem'); st.inv = {}; st.acts = {}; st.deal++;
+  G.q = deal(); st.pick = -1; st.cut = -1; st.step = 0; st.peek = false; st.prem = 0; $('#hand').classList.remove('prem'); st.nosy = 0; st.inv = {}; st.acts = {}; st.deal++;
   const { sp } = G.q;
   $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden');
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN; paintReview();
@@ -555,6 +561,7 @@ $('#cards').onclick = () => {
   st.peek = !st.peek; sfx('flip'); buzz(8);
   $('#cards').className = st.peek ? 'lift' : 'shut';
   if (st.peek && !st.prem && PREM.has(G.q.h)) { st.prem = 1; premium(); }
+  else if (st.peek && !st.nosy) { st.nosy = 1; window.BC_TALK && BC_TALK.nosy && BC_TALK.nosy(); }   // first look at your cards: a neighbour may try to see them too
   if (st.step === 1) prompt(st.peek ? 'Your move, ' + G.q.h + '?' : '🎩 ' + (G.T.flop ? flopLine() + ' Tap your cards.' : dealerLine(G.q.sp)));
 };
 
@@ -663,7 +670,7 @@ async function newFlopHand() {
   const ante = G.T.dir === 'tflop' ? 1 : 0, open = !ante ? 2.5 : sp.opener === 'SB' ? 3 : +sp.spot.slice(1, 3) >= 40 ? 2.3 : 2;
   const dead = (hero !== 'SB' && vil !== 'SB' ? 0.5 : 0) + (hero !== 'BB' && vil !== 'BB' ? 1 : 0) + ante, x = +((sp.pot - dead) / 2).toFixed(1), depth = parseFloat(sp.spot.replace(/^t/, ''));
   G.q = { sp: { hero, st: q.st || depth }, h: q.h, fl: q, vil, depth, ante };
-  Object.assign(st, { pick: -1, cut: -1, step: 0, peek: false, prem: 0, inv: {}, acts: {}, last: null, thinking: null, pre: { SB: 0.5, BB: 1 } }); st.deal++;
+  Object.assign(st, { pick: -1, cut: -1, step: 0, peek: false, prem: 0, nosy: 0, inv: {}, acts: {}, last: null, thinking: null, pre: { SB: 0.5, BB: 1 } }); st.deal++;
   $('#result').classList.add('hidden'); $('#range').classList.add('hidden'); $('#runEnd').classList.add('hidden'); $('#hand').classList.remove('prem');
   $('#runTxt').textContent = Math.min(st.runN + 1, RUN) + '/' + RUN;
   $('#stackTag').innerHTML = `<b>${depth}</b>BB`;
@@ -787,11 +794,9 @@ $('#next').onclick = () => {
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop && !st.runLoss); $('#runBest').textContent = Math.max(was, pct) + '%';
     $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); const top = rec && was, low = pct < 50, two = (id, ab, a, b) => { reactRv(id, ab, a); later(1500, () => REACT[id].then(r => r && !$('#runEnd').classList.contains('hidden') && fire(r, b))); };
-    $$('#runEnd .cf').forEach(e => e.remove());
-    if (pass) { const N = top ? 34 : 18, C = ['#FF5A36', '#FFD04A', '#5BAE5B', '#3D7BFF', '#A678DE', '#FF9FB0'];   // confetti falls past the sheet: more for a new best
-      $('#runEnd').insertAdjacentHTML('afterbegin', Array.from({ length: N }, (_, i) => `<i class="cf" style="left:${(i * 61 + 13) % 100}%;background:${C[i % 6]};--r:${(i * 97) % 360}deg;--x:${(i * 37) % 60 - 30}px;animation-delay:${((i * 53) % 90) / 100}s;animation-duration:${1.9 + (i % 5) * .22}s${i % 3 ? '' : ';border-radius:50%'}"></i>`).join('')); }
-    two('dealerRv', 'F_Dealer', pass ? 'correct' : low ? 'cry' : 'shake', pass ? 'wave' : 'nod');   // the dealer and your peach on the sheet: two beats each, by grade
-    two('runHeroRv', 'F_Hero', top ? 'laugh' : pass ? 'correct' : low ? 'cry' : 'nervous', top ? 'wave' : pass ? 'wink' : low ? 'yawn' : 'nod');
+    confetti('#runEnd', pass ? (top ? 34 : 18) : 0);   // confetti falls past the sheet: more for a new best
+    two('dealerRv', 'F_Dealer', top ? 'cheer' : pass ? 'correct' : low ? 'cry' : 'shake', pass ? 'bow' : 'nod');   // the dealer and your peach on the sheet: two beats each, by grade
+    two('runHeroRv', 'F_Hero', top ? 'cheer' : pass ? 'correct' : low ? 'cry' : 'nervous', top ? 'jump' : pass ? 'wink' : low ? 'yawn' : 'tilt');
     GEO.forEach((g, i) => g.rive && !g.hero && setTimeout(() => fire(g.rive, pass ? ['correct', 'wave', 'wow'][i % 3] : ['laugh', 'smug', 'nod'][i % 3]), 200 + i * 120)); return;   // the table cheers a pass, teases a miss
   }
   G.T.flop ? newFlopHand() : newHand();
