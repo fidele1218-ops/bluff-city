@@ -838,7 +838,7 @@
       title.textContent = 'Range book';
       loadAll().then(() => body.innerHTML = `<div class="tGrids wrap">${['UTG', 'HJ', 'CO', 'BTN', 'SB'].map(p => { const sp = findSpot(p, POS.slice(0, POS.indexOf(p)).map(x => x + ':Fold')); return sp ? gridHTML(sp, `${p} opens ${sp.tot[1]}%`) : ''; }).join('')}</div>`);
     } else if (kind === 'museum') {
-      title.textContent = 'The Museum';
+      title.textContent = 'The Gallery';
       const mb = document.createElement('canvas'); mb.className = 'bgCv mBg'; $('#place').prepend(mb);   // dark gallery wall (Rive N_MuseumWall), spotlight + sign
       riveReady.then(() => { if (!window.rive || !riveBuf || !document.body.contains(mb)) return; const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: 'N_MuseumWall', stateMachine: 'State Machine 1', autoplay: true, canvas: mb,
         layout: new rive.Layout({ fit: rive.Fit.FitWidth, alignment: rive.Alignment.TopCenter }), onLoad: () => r.resizeDrawingSurfaceToCanvas() }); openPlace.rv.push(r); });
@@ -917,7 +917,7 @@
     { name: 'Academy', ri: 'academy', ic: '🎓', go: () => $('#acad').click() },
     { name: 'Casino', ri: 'casino', ic: '🎰', go: () => { window.LOBBY = store.get().gym || 'cash'; $('#play').click(); } },   // Cash + Tournament tables inside (user 12-17)
     { name: 'The Bar', ri: 'bar', ic: '🍺', go: () => spendJuice(() => openPlace('bar')) },
-    { name: 'Museum', ri: 'museum', ic: '🖼', go: () => openPlace('museum') },
+    { name: 'Gallery', ri: 'museum', ic: '🖼', go: () => openPlace('museum') },
     { name: 'Range Lab', short: 'Lab', ic: '🧪', go: () => window.BC_LAB && BC_LAB.open() }
   ];
   function enterPlace(i) {

@@ -304,7 +304,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #streetNav button:not(.rv) span{padding:8px 0;font-size:14px}
 /* museum: dark gallery wall behind the frames */
 #place{z-index:0}.mBg{top:56px;height:calc(100% - 56px)}
-#place:has(#mWall){background:#33221A}#place:has(#mWall) #plTitle{visibility:hidden}#place:has(#mWall) #mTabs{margin-top:44px}
+#place:has(#mWall){background:#33221A}#place:has(#mWall) #plTitle{visibility:hidden}#place:has(#mWall) #mTabs{margin-top:172px}
+/* the Rive wall still carries the old name: the title sits on it as the new neon sign */
+#place:has(#mWall) #plTitle{visibility:visible;position:absolute;left:50%;top:70px;transform:translateX(-50%);margin:0;padding:5px 18px 6px;white-space:nowrap;background:#241812;border:2px solid #8A6420;border-radius:8px;box-shadow:0 6px 14px rgba(0,0,0,.5);color:#FFE08A;font:700 20px/1 'Space Grotesk',system-ui;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 0 6px #FFC74A,0 0 16px #E0A93A;z-index:2}
 #mWall .mFr{border-color:#B8862F;outline-color:#0E0C10;box-shadow:0 0 0 2px #8A6420 inset,0 14px 30px rgba(0,0,0,.6)}
 .mBig{border-color:#B8862F;outline-color:#0E0C10}
 
