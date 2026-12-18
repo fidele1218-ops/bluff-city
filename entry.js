@@ -35,21 +35,21 @@
   const S = {
     starter: { d: 'roll', m: ['wave', 'nod'], g: [['F_Hero', R, 420, 170, ['wow', 'wave']]], p: cards(['A♠', '', '7♦']), say: 'Welcome! Open or fold?' },
     cash: { d: 'roll', g: [['Theo', R, 410, 180, ['smug', 'laugh']]], p: chips(100), say: 'Deep stacks tonight.' },
-    short: { d: 'rollR', g: [['Dex', L, 410, 180, ['lookR', 'nod']]], p: chips(60), say: 'Sixty blinds each.' },
+    short: { d: 'rollR', g: [['Dex', L, 410, 180, ['lean', 'nod']]], p: chips(60), say: 'Sixty blinds each.' },
     c40: { d: 'rise', g: [['Mika', R, 400, 180, ['wave', 'smug']]], p: chips(40), say: 'Pick your spots.' },
     c20: { d: 'drop', m: 'wow', g: [['Rosa', L, 410, 180, ['nervous', 'laugh']]], p: chips(20), say: 'Short and sharp.' },
-    alley: { d: 'pop', dark: 1, g: [['Theo', L, 400, 170, ['lookR', 'smug']], ['Mika', R, 400, 170, ['lookL', 'shake']]], p: cards(['', '', '', '']), say: 'Keep your voice down…' },
+    alley: { d: 'pop', dark: 1, g: [['Theo', L, 400, 170, ['lookR', 'lean']], ['Mika', R, 400, 170, ['lookL', 'sink']]], p: cards(['', '', '', '']), say: 'Keep your voice down…' },
     f100: { d: 'pop', hue: 0, g: [['Dex', R, 410, 175, ['wow', 'nod']]], p: cards(['A♥', '9♦', '4♣'], 78), say: 'Here comes the flop!' },
     f60: { d: 'rise', hue: 70, g: [['Jun', L, 400, 185, ['wave', 'nod']]], p: cards(['K♠', 'Q♥', '7♥'], 78), say: 'Hit it or miss it?' },
-    f40: { d: 'rollR', hue: 150, g: [['Rosa', R, 410, 180, ['smug', 'laugh']]], p: cards(['J♦', '10♣', '2♦'], 78), say: 'Read the board.' },
+    f40: { d: 'rollR', hue: 150, g: [['Rosa', R, 410, 180, ['lean', 'laugh']]], p: cards(['J♦', '10♣', '2♦'], 78), say: 'Read the board.' },
     f20: { d: 'drop', hue: 230, g: [['Theo', L, 410, 175, ['wow', 'slam']]], p: cards(['8♥', '8♠', '3♦'], 78), say: 'Paired. Careful!' },
     t100: { d: 'rise', g: [['Jun', L, 400, 185, 'yawn']], p: clock(1, '50 / 100'), say: 'Shuffle up and deal!' },
     tourney: { d: 'roll', g: [['Rosa', R, 410, 180, ['wow', 'laugh']]], p: clock(8, '400 / 800'), say: 'Blinds are up!' },
-    tmid: { d: 'rollR', g: [['Dex', L, 410, 180, ['nod', 'smug']]], p: clock(12, '1K / 2K'), say: 'Halfway there.' },
-    t15: { d: 'drop', m: 'wow', g: [['Mika', R, 400, 180, ['lookL', 'nervous']]], p: clock(16, '3K / 6K'), say: 'The clock is ticking.' },
+    tmid: { d: 'rollR', g: [['Dex', L, 410, 180, ['nod', 'shrug']]], p: clock(12, '1K / 2K'), say: 'Halfway there.' },
+    t15: { d: 'drop', m: 'wow', g: [['Mika', R, 400, 180, ['tap', 'nervous']]], p: clock(16, '3K / 6K'), say: 'The clock is ticking.' },
     tpush: { d: 'drop', m: ['wow', 'nervous'], g: [['Theo', L, 410, 180, ['slam', 'smug']]], p: `<div class="p jam" style="inset:0">${chips(50)}</div>`, say: 'All-in or nothing!' },
     tmain: { d: 'rise', m: ['wave', 'correct'], g: [['Theo', L, 300, 140, 'wave'], ['Rosa', R, 300, 140, 'laugh'], ['Jun', L, 440, 165, 'correct'], ['Dex', R, 440, 165, 'wave']], p: cup + conf, say: 'The Main Event!' },
-    bubble: { d: 'pop', hue: 300, m: ['nervous', 'wrong'], g: [['Mika', L, 410, 175, ['nervous', 'shake']], ['Dex', R, 410, 175, ['nervous', 'cry']]], p: bubbles, say: 'One from the money…' },
+    bubble: { d: 'pop', hue: 300, m: ['nervous', 'wrong'], g: [['Mika', L, 410, 175, ['nervous', 'shake']], ['Dex', R, 410, 175, ['nervous', 'sink']]], p: bubbles, say: 'One from the money…' },
     ftable: { d: 'rise', hue: 40, m: ['wave', 'correct'], g: [['Jun', L, 410, 175, ['correct', 'wave']], ['Rosa', R, 410, 175, ['wave', 'correct']]], p: cup, say: 'Final six. Good luck!' }
   };
   const ROOMS = { starter: 'starter', cash: 'cash100', short: 'cash60', c40: 'cash40', c20: 'cash20', alley: 'alley', t100: 't100', tourney: 'tourney', tmid: 'tmid', t15: 't15', tpush: 'tpush', tmain: 'tmain' };

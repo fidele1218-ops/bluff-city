@@ -64,12 +64,12 @@
     const fold = n => { out.add(n); act(n, 'fold'); (cards[n] || []).forEach(e => { put(e, X - 13, Y - 14, 90); gone(e); }); };
     const pull = () => pot.forEach((e, i) => put(e, 172 + (i % 3) * 17, 584 - Math.floor(i / 3) * 5 - 14));
     t += 1500; at(t, () => act(a, 'think')); at(t += 900, () => bet(a, 3)); at(t += 800, () => fold(f1));
-    at(t += 600, () => act(b, 'think')); at(t += 900, () => bet(b, 3)); at(t += 750, () => fold(f2)); at(t += 450, () => fold(f3)); at(t += 450, () => bet(c, 3));
+    at(t += 600, () => act(b, hand % 2 ? 'tap' : 'think')); at(t += 900, () => bet(b, 3)); at(t += 750, () => fold(f2)); at(t += 450, () => fold(f3)); at(t += 450, () => bet(c, 3));
     at(t += 1000, () => { pull(); act('Dealer', 'reset'); at(60, () => act('Dealer', 'raise')); });
-    at(t + 1150, () => { act(a, hand % 2 ? 'wow' : 'smug'); act(c, hand % 2 ? 'nervous' : 'wow'); });   // the flop lands
+    at(t + 1150, () => { act(a, hand % 2 ? 'wow' : 'smug'); act(c, hand % 2 ? 'nervous' : 'wow'); at(260, () => act(b, 'lean')); });   // the flop lands, and the third one leans in for a look
     FLOPS[hand % 4].forEach((s, i) => at(t + 450 + i * 190, () => { const e = bit('tlC up', X - 18, Y - 30); e.textContent = s.replace('T', '10'); e.style.color = /[♥♦]/.test(s) ? '#E5304C' : '#1B1A17'; put(e, 136 + i * 41, 500, (i - 1) * 3); }));
     at(t += 1900, () => act(b, 'think')); at(t += 800, () => bet(c, 5)); at(t += 900, () => fold(win === b ? a : b)); at(t += 600, () => bet(win === c ? (win === b ? a : a) : win, 5)); at(t + 500, () => o.forEach(n => !out.has(n) && act(n, n === win ? (hand % 2 ? 'wink' : 'smug') : hand % 2 ? 'sus' : 'nervous')));
-    at(t += 1100, () => { pull(); o.forEach(n => n === win ? act(n, 'correct') : act(n, out.has(n) && n !== a && n !== b && n !== c ? 'wow' : 'wrong')); act('Dealer', 'correct'); });
+    at(t += 1100, () => { pull(); o.forEach(n => n === win ? act(n, 'correct') : act(n, out.has(n) && n !== a && n !== b && n !== c ? 'wow' : hand % 3 ? 'wrong' : 'shrug')); act('Dealer', 'correct'); });
     at(t += 500, () => pot.forEach((e, i) => { const s = SEATS[win]; put(e, s.c[0] - 14 + (i % 3) * 14, s.c[1] + 8 - Math.floor(i / 3) * 4); }));
     at(t += 2100, () => bits.forEach(gone)); at(t += 500, () => { hand++; play(); });
   }

@@ -276,7 +276,7 @@
     }; requestAnimationFrame(loop);
   }
   portrait();
-  $('#tutFig').onclick = () => { if (REVEAL) return tutFire('wink'); sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); tutFire(['sus', 'lookL', 'shake', 'nervous'][(figTaps - 1) % 4]); };   // poke the dealer
+  $('#tutFig').onclick = () => { if (REVEAL) return tutFire('wink'); sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); tutFire(['sus', 'lookL', 'shrug', 'shake', 'nervous', 'lean'][(figTaps - 1) % 6]); };   // poke the dealer
   function sayTut(t) { const b = $('#tutSay'); b.innerHTML = t; b.classList.toggle('long', b.textContent.length > 70); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
 
 
@@ -598,7 +598,7 @@
   function finishChapter() {
     const pct = score[1] ? Math.round(score[0] / score[1] * 100) : 100, p = prog(), firstTime = !p[CH.id];
     p[CH.id] = Math.max(p[CH.id] || 0, pct); store.set({ acad: p, tut: 1 });
-    tutFire(pct >= 80 ? 'laugh' : pct >= 60 ? 'nod' : 'yawn', 200);
+    tutFire(pct >= 80 ? 'laugh' : pct >= 60 ? 'nod' : 'shrug', 200);
     sayTut(pct >= 80 ? `${pct}%. You are learning fast, kid.` : pct >= 60 ? `${pct}%. Not bad. Come back and beat it.` : `${pct}%. Read the cards again and retry.`);
     if (!REVEAL && Object.keys(p).length >= 8) {                       // the twist: the dealer was the old master all along
       REVEAL = true; store.set({ reveal: 1 });
@@ -929,6 +929,10 @@
     for (let i = 0; i < (M.rain ? 5 : 3); i++) { const s = 1 + (i % 3) * .28, span = W + 220, x = (((i * 173 + T * (5 + i * 2.2) - SV.cam * 0.12) % span) + span) % span - 110, y = 168 + (i * 61) % 150;
       ctx.beginPath(); [[0, 0, 22], [24, -11, 27], [52, -2, 23], [26, 8, 25]].forEach(([dx, dy, r]) => { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }); ctx.fill(); }
     ctx.globalAlpha = 1;
+    if (!M.rain && (M.t === 'day' || M.t === 'dawn')) { const p = (T % 26) / 9; if (p < 1) { ctx.strokeStyle = 'rgba(27,26,23,.55)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath();   // three birds cross now and then
+      for (let i = 0; i < 3; i++) { const x = -30 + p * (W + 80) - i * 17, y = 210 - p * 46 + (i % 2) * 11 + Math.sin(T * 2 + i) * 3, f = Math.sin(T * 9 + i * 1.7) * 3.2; ctx.moveTo(x - 6, y - f); ctx.quadraticCurveTo(x - 2, y - 2, x, y + 1); ctx.quadraticCurveTo(x + 2, y - 2, x + 6, y - f); } ctx.stroke(); } }
+    if (!M.rain && M.t === 'night') { const p = (T % 19) / .9; if (p < 1) { const x = 300 - p * 190 + ((T / 19 | 0) % 3) * 30, y = 50 + p * 95; const g2 = ctx.createLinearGradient(x, y, x + 44, y - 22); g2.addColorStop(0, `rgba(255,253,248,${.9 * (1 - p)})`); g2.addColorStop(1, 'rgba(255,253,248,0)');   // a shooting star
+      ctx.strokeStyle = g2; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 44, y - 22); ctx.stroke(); } }
     ctx.save(); ctx.translate(-SV.cam * 0.3 % 420, 0); ctx.globalAlpha = .55; for (let r = 0; r < 2; r++) { ctx.translate(r * 420, 0); skyline(600, dark ? '#1E2240' : '#8FA3B8'); } ctx.restore();
     ctx.fillStyle = '#C9C2B4'; ctx.fillRect(0, 640, W, 60); line([[0, 640], [W, 640]], 3); ctx.fillStyle = dark ? '#2A2A33' : '#55565E'; ctx.fillRect(0, 700, W, H - 700);
     for (let i = -1; i < 9; i++) { const x = i * 80 - SV.cam % 80; ctx.fillStyle = '#E6E1D6'; ctx.fillRect(x, 770, 44, 6); }
@@ -965,7 +969,7 @@
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
-      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.rain ? ['lookL', 'nervous', 'lookR', 'nervous', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'lookL', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.rain ? ['lookL', 'nervous', 'lookR', 'shrug', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'tap', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));

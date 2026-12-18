@@ -138,7 +138,7 @@
     const o = other(), S = stats();
     $('#lbPo .t').innerHTML = `<b>${ON(o)} · ${o}</b><span>${pctOf(L.w[o]).toFixed(0)}% of all hands</span>`;
     $('#lbPm .t').innerHTML = `<b>You · ${L.me}</b><span>${pctOf(L.w[L.me]).toFixed(0)}% of all hands</span>`;
-    if (L.oppName !== OPP[o]) { L.oppName = OPP[o]; if (L.oppR) L.oppR.cleanup(); L.oppR = null; const cv = $('#lbCvO'); window.makeRive && makeRive(cv, OPP[o]).then(r => { if (L && L.oppName === OPP[o]) L.oppR = r; else r && r.cleanup(); }); }
+    if (L.oppName !== OPP[o]) { L.oppName = OPP[o]; if (L.oppR) L.oppR.cleanup(); L.oppR = null; const cv = $('#lbCvO'); window.makeRive && makeRive(cv, OPP[o]).then(r => { if (L && L.oppName === OPP[o]) { L.oppR = r; r && stand(r); } else r && r.cleanup(); }); }
     return S;
   }
   function draw() {
@@ -212,7 +212,7 @@
     }
     L.say = say[0].toUpperCase() + say.slice(1);
     if (!quiet) {
-      const r = step.who === L.me ? L.meR : L.oppR; if (r) fire(r, kind === 'fold' ? 'fold' : kind === 'raise' ? 'raise' : 'nod');   // whoever moves shows it; a call or check is a nod
+      const r = step.who === L.me ? L.meR : L.oppR; if (r) fire(r, kind === 'fold' ? 'fold' : kind === 'raise' ? 'raise' : 'nod'); const w = step.who === L.me ? L.oppR : L.meR; if (w) setTimeout(() => L && fire(w, kind === 'raise' ? ['sus', 'nervous', 'lookL'][L.k % 3] : kind === 'fold' ? 'smug' : 'lookL'), 420);   // whoever moves shows it; a call or check is a nod
       draw();
     }
   }

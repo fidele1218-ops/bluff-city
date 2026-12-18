@@ -286,7 +286,7 @@ function voice(name, kind) {
 }
 
 // hero / dealer reactions (Rive F_Hero, F_Dealer: Fruit VM think|correct|wrong|reset), built on first use
-const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? (G.st.streak % 2 ? 'smug' : 'wink') : 'correct') : v === 'bad' ? (loss > 1.5 ? 'cry' : 'wrong') : 'nervous';   // every third in a row is a smug one; a close call sweats; a big mistake (over 1.5 bb) cries
+const heroMood = (v, loss) => v === 'good' ? (G.st.streak >= 3 && G.st.streak % 3 === 0 ? (G.st.streak % 2 ? 'smug' : 'wink') : 'correct') : v === 'bad' ? (loss > 1.5 ? 'cry' : 'wrong') : (G.st.runN % 2 ? 'shrug' : 'nervous');   // every third in a row is a smug one; a close call sweats; a big mistake (over 1.5 bb) cries
 const REACT = {};
 function reactRv(id, ab, trig) {
   const cv = $('#' + id); if (!cv) return;
