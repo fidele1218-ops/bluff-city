@@ -733,8 +733,8 @@ function drawFlopActs() {
     const b = document.createElement('button'); b.className = 'act';
     const w = l.split(' '), lab = w[0], size = w.length > 1 ? w[w.length - 1] : lab === 'Call' && G.q.fl.s.bet ? String(G.q.fl.s.bet) : '';
     // sizes as a share of the pot (bets) or of the bet faced (raises), then bb (user 12-17: '1.8 / 4.1 — which size?')
-    const fb = +(G.q.fl.nk.split('Bet ')[1] || 0), rel = lab === 'Bet' && size ? Math.round(+size / G.q.fl.sp.pot * 100) + '% pot · ' : lab === 'Raise' && fb ? (+size / fb).toFixed(1).replace(/\.0$/, '') + 'x · ' : '';
-    b.innerHTML = `${lab}${size ? ` <small>${rel}${size}bb</small>` : ''}`; b.style.background = PAL[flopKind(l)];
+    const fb = +(G.q.fl.nk.split('Bet ')[1] || 0), rel = lab === 'Bet' && size ? ' ' + Math.round(+size / G.q.fl.sp.pot * 100) + '%' : lab === 'Raise' && fb ? ' ' + (+size / fb).toFixed(1).replace(/\.0$/, '') + 'x' : '';
+    b.innerHTML = `${lab}${rel}${size ? ` <small>${size}bb</small>` : ''}`;   // 'Bet 33%' + 1.8bb: fits one button on a 360px phone b.style.background = PAL[flopKind(l)];
     b.disabled = st.step !== 1 || st.pick >= 0;
     b.onclick = () => chooseFlop(k); box.appendChild(b);
   });
