@@ -787,6 +787,9 @@ $('#next').onclick = () => {
     e.style.background = pass ? '#C9E8C9' : '#FFC9B8'; e.style.color = pass ? '#1E8C4E' : '#D3122F';
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop && !st.runLoss); $('#runBest').textContent = Math.max(was, pct) + '%';
     $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); const top = rec && was, low = pct < 50, two = (id, ab, a, b) => { reactRv(id, ab, a); later(1500, () => REACT[id].then(r => r && !$('#runEnd').classList.contains('hidden') && fire(r, b))); };
+    $$('#runEnd .cf').forEach(e => e.remove());
+    if (pass) { const N = top ? 34 : 18, C = ['#FF5A36', '#FFD04A', '#5BAE5B', '#3D7BFF', '#A678DE', '#FF9FB0'];   // confetti falls past the sheet: more for a new best
+      $('#runEnd').insertAdjacentHTML('afterbegin', Array.from({ length: N }, (_, i) => `<i class="cf" style="left:${(i * 61 + 13) % 100}%;background:${C[i % 6]};--r:${(i * 97) % 360}deg;--x:${(i * 37) % 60 - 30}px;animation-delay:${((i * 53) % 90) / 100}s;animation-duration:${1.9 + (i % 5) * .22}s${i % 3 ? '' : ';border-radius:50%'}"></i>`).join('')); }
     two('dealerRv', 'F_Dealer', pass ? 'correct' : low ? 'cry' : 'shake', pass ? 'wave' : 'nod');   // the dealer and your peach on the sheet: two beats each, by grade
     two('runHeroRv', 'F_Hero', top ? 'laugh' : pass ? 'correct' : low ? 'cry' : 'nervous', top ? 'wave' : pass ? 'wink' : low ? 'yawn' : 'nod');
     GEO.forEach((g, i) => g.rive && !g.hero && setTimeout(() => fire(g.rive, pass ? ['correct', 'wave', 'wow'][i % 3] : ['laugh', 'smug', 'nod'][i % 3]), 200 + i * 120)); return;   // the table cheers a pass, teases a miss

@@ -402,3 +402,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #place>.bgCv.plHost{inset:auto;right:-6px;top:70px;width:100px;height:100px;z-index:2}
 #lbRv{position:absolute;right:2px;top:30px;width:104px;height:104px;pointer-events:none}
 #proSheet .sheetBox{position:relative}
+#runEnd .cf{position:absolute;top:-16px;width:9px;height:13px;border:1.5px solid #1B1A17;pointer-events:none;opacity:0;animation:cfFall 2.2s cubic-bezier(.3,.1,.7,1) both}
+@keyframes cfFall{0%{opacity:1;transform:translate(0,0) rotate(var(--r))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),620px) rotate(calc(var(--r) + 540deg))}}
+@media (prefers-reduced-motion:reduce){#runEnd .cf{display:none}}

@@ -44,7 +44,19 @@
 
   // every line of a list is used once before any comes back
   const bag = {};
+  // small talk that belongs to the room (any fruit may say it): about a third of the idle lines at these tables
+  const ROOMSAY = {
+    starter: ['First day? Relax.', 'Nobody bites here.', 'Fold the junk. That is it.'], cash: ['Deep stacks. Careful.', 'A hundred bigs. Room to play.'],
+    short: ['Sixty bigs. A bit tighter.'], c40: ['Forty bigs. No fancy calls.'], c20: ['Twenty bigs. Shove comes soon.', 'Short stacks, short tempers.'],
+    alley: ['Keep your voice down.', 'Cash only back here.', 'You saw nothing.'], t100: ['Long way to the money.', 'Day one. Pace yourself.'],
+    tourney: ['Blinds go up soon.', 'The antes hurt.'], tmid: ['Twenty-five bigs. Getting tight.'], t15: ['Fifteen bigs. One move left.'],
+    tpush: ['Shove or fold. Simple.', 'Ten bigs. Pray.', 'No small bets here.'], tmain: ['The Main Event. Breathe.', 'Cameras are on.', 'Smile for the stream.'],
+    bubble: ['One from the money…', 'Do not bust now.', 'Fold into the cash?'], ftable: ['Final table. Every chip counts.', 'Mind the pay jumps.', 'Ladder up, kid.'],
+    flop: ['Check the texture.', 'Who has the range edge?', 'Small bet, big fold?']
+  };
   const line = (n, k) => {
+    const rs = k === 'idle' && G.T && (ROOMSAY[G.T.id] || (G.T.flop && ROOMSAY.flop));
+    if (rs && Math.random() < .34) { if (!bag[G.T.id] || !bag[G.T.id].length) bag[G.T.id] = rs.slice().sort(() => Math.random() - .5); return bag[G.T.id].pop(); }
     const id = n + k, a = LINES[n] && LINES[n][k]; if (!a) return '';
     if (!bag[id] || !bag[id].length) bag[id] = a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
     return bag[id].pop();
@@ -110,7 +122,10 @@
     board(b) {   // b = 'AhKd4c'
       const c = b.match(/../g), r = c.map(x => x[0]), s = new Set(c.map(x => x[1])).size;
       const k = s === 1 ? 'mono' : new Set(r).size < 3 ? 'pair' : r.includes('A') ? 'ace' : r.filter(x => 'KQJT'.includes(x)).length > 1 ? 'high' : r.every(x => '23456789'.includes(x)) ? 'low' : '';
-      if (k) { const g = any(inHand()); if (say(g, k, 0.6) && (k === 'mono' || k === 'pair')) fire(g.rive, 'wow'); }
+      const g = any(inHand()); if (!g) return;
+      if (!k) { setTimeout(() => fire(g.rive, mood(g, ['lookL', 'lookR', 'nod'])), 200); return; }   // a plain board still gets a glance
+      const said = say(g, k, 0.6), f = { mono: ['wow', 'nervous'], pair: ['wow', 'sus'], ace: ['smug', 'nervous', 'nod'], high: ['smug', 'nod', 'sus'], low: ['shake', 'yawn', 'lookL'] }[k];
+      if (said ? k === 'mono' || k === 'pair' : true) setTimeout(() => fire(g.rive, said ? 'wow' : mood(g, f)), said ? 0 : 200);   // every flop shows on the face of whoever is still in, line or no line
     },
     turn() {   // your turn: somebody gets impatient
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) say(any(seated()), 'idle', 1); };
@@ -120,7 +135,7 @@
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
-      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); }); return; }
+      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous'])); }, 150 + i * 90)); }); return; }   // five in a row: the whole table notices
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
       if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : mood(who, hot >= 4 ? ['cry', 'wrong', 'slam'] : ['wrong', 'nod', 'slam'])) : mood(who, ['smug', 'correct', 'laugh'])); });
       else if (good && hot >= 3 && who && Math.random() < 0.4) later(500, () => fire(who.rive, 'nervous'));   // you are on a roll
