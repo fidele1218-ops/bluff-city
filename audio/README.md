@@ -1,4 +1,4 @@
-# Bluff City audio
+# Fruit Flop audio
 
 All music is original, synthesized from scratch by `design/bgm/gen_calm.py` (music) and `design/bgm/gen_tracks.py` (jingles) (numpy, no samples,
 no third-party loops), so no license restrictions apply. Sound effects are synthesized at runtime with
