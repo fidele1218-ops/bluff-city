@@ -25,6 +25,7 @@
     if (/^Check\/Bet/.test(node)) return { hero: sp.oop, pre, now: `You check, ${sp.ip} bets ${bet}bb.`, bet: +bet };
     return null;
   }
+  // n.x = hands never dealt at that node (unconverged, docs/knowledge/20-data-bug-log.md); the range grid still shows them
   // mixed hands come up most, obvious ones rarely (same idea as the preflop tables)
   const hard = fr => { const m = Math.max(...fr); return m < 85 ? 4 : m < 95 ? 2 : 0.1; };
   // grade: an action the solver takes often is right, a rare one is close, one it never takes is wrong
@@ -37,7 +38,7 @@
     for (let tries = 0; tries < 20; tries++) {
       const sp = await loadData(dir + '/' + pick(names)), opts = [];
       for (const [b, nodes] of Object.entries(sp.boards))
-        for (const [nk, n] of Object.entries(nodes)) if (story(sp, nk)) for (const [h, fr] of Object.entries(n.h)) opts.push([[b, nk, h], hard(fr)]);
+        for (const [nk, n] of Object.entries(nodes)) if (story(sp, nk)) for (const [h, fr] of Object.entries(n.h)) if (!(n.x || []).includes(h)) opts.push([[b, nk, h], hard(fr)]);
       if (!opts.length) continue;
       const [b, nk, h] = pickW(opts), n = sp.boards[b][nk], hand = deal(h, b);
       if (hand) return { sp, b, nk, h, n, hand, fr: n.h[h], s: story(sp, nk), st: idx[sp.spot] ? idx[sp.spot].st : null };
