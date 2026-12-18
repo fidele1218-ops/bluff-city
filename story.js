@@ -576,6 +576,15 @@
     if (f) setTimeout(() => f.scrollIntoView({ block: 'center', behavior: drawAcademy.seen ? 'smooth' : 'auto' }), 30);
     drawAcademy.seen = 1;
   }
+  // hosts of the list screens: the watermelon teacher on the Academy map, the pineapple in the Casino lobby.
+  // Each waves when you come in and is paused while you are elsewhere; HOST[screen].r is the Rive instance once loaded
+  const HOST = { academy: { cv: 'acRv', ab: 'F_Dealer' }, lobby: { cv: 'lbRv', ab: 'F_Theo' } };
+  const hostFire = (k, t) => { const h = HOST[k]; if (h.r && h.r.play) fire(h.r, t); };
+  setInterval(() => { for (const k in HOST) { const h = HOST[k], on = current === k; if (on === !!h.on) continue; h.on = on;
+    const hi = r => setTimeout(() => current === k && fire(r, 'wave'), 300);
+    if (on && !h.r && window.makeRive) { h.r = 1; makeRive($('#' + h.cv), h.ab, 'State Machine 1', true).then(r => { h.r = r; if (r) current === k ? hi(r) : r.pause(); }); }
+    else if (h.r && h.r.play) { if (on) { h.r.play(); fire(h.r, 'reset'); hi(h.r); } else h.r.pause(); } } }, 300);
+  $('#gymTabs').addEventListener('click', () => hostFire('lobby', ['nod', 'lookL', 'wink'][Date.now() % 3]));
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
   const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
   // generated chapters (tools/app/build_academy.py -> data/academy.json): steps are plain data, picks are declarative
@@ -583,7 +592,7 @@
   const loadAll = () => Promise.all([loadData('cash'), loadData('tourney'), loadData('eq'), loadData('icm'), loadData('academy')]).then(([d, e, q, i, a]) => { spots = d; tspots = e; EQ = q; ispots = i; addGen(a); });
   const loadFlop = c => Promise.all([...new Set(((c.pick || {}).fl || []).map(x => x[0]))].map(k => loadData('flop/' + k).then(d => { FLD[k] = d; })));
   function startChapter(i) {
-    sfx('tap'); CH = CHAPTERS[i]; score = [0, 0];
+    sfx('tap'); CH = CHAPTERS[i]; score = [0, 0]; hostFire('academy', 'nod');
     loadAll().then(() => loadFlop(CH)).then(() => { STEPS = chapterSteps(CH); TS = 0; $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'tut')); current = 'tut'; paintTut(); });
   }
   function finishChapter() {
@@ -853,6 +862,9 @@
       const mb = document.createElement('canvas'); mb.className = 'bgCv mBg'; $('#place').prepend(mb);   // dark gallery wall (Rive N_MuseumWall), spotlight + sign
       riveReady.then(() => { if (!window.rive || !riveBuf || !document.body.contains(mb)) return; const r = new rive.Rive({ buffer: riveBuf.slice(0), artboard: 'N_MuseumWall', stateMachine: 'State Machine 1', autoplay: true, canvas: mb,
         layout: new rive.Layout({ fit: rive.Fit.FitWidth, alignment: rive.Alignment.TopCenter }), onLoad: () => r.resizeDrawingSurfaceToCanvas() }); openPlace.rv.push(r); });
+      // the curator: the strawberry stands by the sign, greets you and reacts to each piece you open
+      const cu = document.createElement('canvas'); cu.className = 'bgCv plHost'; $('#place').prepend(cu); let cuR = null; body.onscroll = () => { if (document.body.contains(cu)) cu.style.transform = `translateY(${-body.scrollTop}px)`; };   // she scrolls away with the sign
+      makeRive(cu, 'F_Rosa', 'State Machine 1', true).then(r => { if (!r) return; if (!document.body.contains(cu)) return r.cleanup(); cuR = r; openPlace.rv.push(r); setTimeout(() => fire(r, 'wave'), 400); });
       const mc = c => c ? `<i class="mc${/[hd]/.test(c[1]) ? ' r' : ''}">${c[0].replace('T', '10')}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}</i>` : '';
       const hand = f => `<div class="mHand">${f.a.map(mc).join('')}${f.b.length ? '<em>vs</em>' + f.b.map(mc).join('') : ''}${f.board.length ? '<em>on</em>' + f.board.map(mc).join('') : ''}</div>`;
       loadData('museum').then(M => {
@@ -865,11 +877,11 @@
           $$('#mWall .mFr').forEach(d => d.onclick = () => zoom(M.frames[+d.dataset.i]));
         };
         const zoom = f => {
-          sfx('pop');
+          sfx('pop'); fire(cuR, f.big >= 70 ? 'wow' : f.big <= 35 ? 'nervous' : ['nod', 'smug', 'lookL'][f.q.length % 3]);
           $('#mZoom').innerHTML = `<div class="mStage"><canvas></canvas><div class="mBig"><b>${f.q}</b>${hand(f)}<strong>${f.big}%</strong>${f.rows.map(r => `<div class="mRow"><span>${r[0]}</span><i><u style="width:${Math.min(100, r[1])}%"></u></i><b>${r[1]}%</b></div>`).join('')}<p>${f.tip}</p></div></div>`;
           $('#mZoom').classList.remove('hidden');                       // gold frame (Rive N_Frame_L) drops in, swings and settles; the piece fades in on its mat
           let fr = null; makeRive($('#mZoom canvas'), 'N_Frame_L', 'State Machine 1', true).then(r => { if (r && $('#mZoom canvas')) { fr = r; $('#mZoom .mStage').classList.add('rv'); } else if (r) r.cleanup(); });
-          $('#mZoom').onclick = () => { sfx('back'); if (fr) fr.cleanup(); $('#mZoom').innerHTML = ''; $('#mZoom').classList.add('hidden'); };
+          $('#mZoom').onclick = () => { sfx('back'); fire(cuR, 'wink'); if (fr) fr.cleanup(); $('#mZoom').innerHTML = ''; $('#mZoom').classList.add('hidden'); };
         };
         body.innerHTML = '<div id="mTabs"></div><div id="mWall"></div><div id="mZoom" class="hidden"></div>';
         wall();
