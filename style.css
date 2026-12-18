@@ -227,7 +227,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* chat bubble over a seat */
 #chat{position:absolute;z-index:30;transform:translate(-50%,-100%) scale(.6);opacity:0;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:14px;padding:4px 10px;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .15s,transform .2s;box-shadow:2px 2px 0 #1B1A17}
 #chat.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
-#chat:after{content:'';position:absolute;left:50%;bottom:-9px;border:8px solid transparent;border-top-color:#1B1A17;border-bottom:0;margin-left:-8px}
+#chat:after{content:'';position:absolute;left:calc(50% + var(--t,0px));bottom:-9px;border:8px solid transparent;border-top-color:#1B1A17;border-bottom:0;margin-left:-8px}
+#chat.up:after{bottom:auto;top:-9px;border:8px solid transparent;border-bottom-color:#1B1A17;border-top:0}
 /* places */
 #place{display:flex;flex-direction:column;padding:0 16px;box-sizing:border-box}
 #plBody{display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:24px}

@@ -1,4 +1,4 @@
-// Flop tables: heads-up flop decisions from our own postflop solves (data/flop/<spot>.json, built by
+// Flop tables: heads-up flop decisions from our own postflop solves (data/flop/<spot>.json for cash, data/tflop for tourney 40/25bb; built by
 // tools/app/build_flop.py), played on the same table screen as the preflop tables (app.js: newFlopHand / chooseFlop).
 // The answer is graded against the solver's mix for that exact hand class.
 (() => {
@@ -32,10 +32,10 @@
 
   // one question for table T: spot, board, node, hand class, its concrete cards and the solver's mix
   async function pickQ(T) {
-    const idx = await loadData('flop/index');
+    const dir = T.dir || 'flop', idx = await loadData(dir + '/index');
     const names = Object.keys(idx).filter(k => (T.st || []).includes(idx[k].st));
     for (let tries = 0; tries < 20; tries++) {
-      const sp = await loadData('flop/' + pick(names)), opts = [];
+      const sp = await loadData(dir + '/' + pick(names)), opts = [];
       for (const [b, nodes] of Object.entries(sp.boards))
         for (const [nk, n] of Object.entries(nodes)) if (story(sp, nk)) for (const [h, fr] of Object.entries(n.h)) opts.push([[b, nk, h], hard(fr)]);
       if (!opts.length) continue;

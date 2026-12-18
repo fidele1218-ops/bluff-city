@@ -1,0 +1,142 @@
+// Table talk + premium-hand effect. Loaded after app.js and flop.js; app.js calls BC_TALK.* at a few points.
+'use strict';
+(() => {
+  // k: raise | big (3-bet, 4-bet) | jam | call | fold | check | laugh (you missed) | wow (you got it) | streak | idle | prem | ace | pair | mono | high | low
+  const MORE = {
+    Theo: {
+      raise: ['Pay up.', 'My pot now.', 'Keep up, kid.', 'Feeling prickly today.'], big: ['Again. Bigger.', 'You call that a raise?', 'Spiky enough for you?'],
+      jam: ['ALL of it!', 'Crown on the line!', 'You won\'t call. Nobody does.', 'Look me in the eye, kid.', 'Got the guts?', 'I eat folds for breakfast.', 'Run, kid. Run.'], call: ['Show me.', 'I\'m not scared.', 'Fine. Cheap.'], fold: ['Boring hand.', 'You got lucky.', 'Next one\'s mine.'], check: ['Go on. Bet.', 'Your move, kid.'],
+      laugh: ['Thanks, kid!', 'Ouch. That stung.', 'Do that again!', 'I love this table.'], wow: ['Who taught you that?', 'Okay. Respect.', 'Grr. Good one.'], streak: ['Somebody stop this kid!', 'Are you reading my cards?'],
+      idle: ['Today, please!', 'I aged a year.', 'Raise. Always raise.', 'Tick tock.'], prem: ['Why are you smiling?', 'I don\'t like that face.'],
+      ace: ['Ace! I have one. Maybe.', 'Ace high. Scared?'], pair: ['Trips? Who, me?'], mono: ['All one suit. Juicy.'], high: ['Big cards. My kind.'], low: ['Baby cards. Bet!'] },
+    Jun: {
+      raise: ['I felt something.', 'Is this how you raise?', 'Oops, too many chips.'], big: ['Uh… even more?', 'My pit says go.'],
+      jam: ['Wait, all of it?', 'YOLO, dude.', 'Did I just do that?', 'My hand slipped. All in.', 'No pit, no glory!', 'Whoa. That\'s my rent, man.'], call: ['I\'m in, man.', 'Smooth call.', 'Let\'s see one more.', 'Why not.'], fold: ['I\'m toast.', 'Pass, man.', 'Not ripe yet.'], check: ['Check, dude.', 'Free card?'],
+      laugh: ['Been there, man.', 'It happens, dude.', 'Guac happens.'], wow: ['Dude. Smooth.', 'Teach me that.', 'That was ripe.'], streak: ['You\'re on fire, man!', 'Can I sit with you?'],
+      idle: ['No rush, dude.', 'I could nap here.', 'Is it my turn?', 'Anyone got chips? The salty kind.'], prem: ['Dude, you\'re glowing.', 'Good one, huh?'],
+      ace: ['Ooh, an ace.'], pair: ['Twins!'], mono: ['So pretty. One suit.'], high: ['Fancy flop.'], low: ['Tiny cards. Cute.'] },
+    Mika: {
+      raise: ['I waited an hour for this.', 'Believe me.', 'You should fold.'], big: ['I really have it.', 'This is a warning.'],
+      jam: ['Finally. My hand.', 'Goodbye, everyone.', 'I waited all night for this.', 'Fold. I\'m being kind.', 'You know what I have.', 'I never bluff. Think.'], call: ['Against my judgment.', 'Just this once.', 'Hmph. Call.'], fold: ['Too risky.', 'I\'ll wait.', 'Next.', 'Ugh, no.', 'Sour hand.'], check: ['Check. Carefully.', 'I pass.'],
+      laugh: ['I would have waited.', 'Sour, isn\'t it?', 'Predictable.'], wow: ['Acceptable.', 'You learned something.', 'Fine. Good.'], streak: ['I am almost impressed.', 'Enjoy it while it lasts.'],
+      idle: ['Patience. I like it.', 'I can wait all night.', 'Think. Then fold.', 'My wine is ageing.'], prem: ['You have it. I can tell.', 'I fold already.'],
+      ace: ['An ace. Of course.'], pair: ['I don\'t trust pairs.'], mono: ['Someone has the flush.'], high: ['Dangerous board.'], low: ['Nothing there. Good.'] },
+    Dex: {
+      raise: ['Standard.', 'The chart says raise.', 'Optimal size.'], big: ['Polarized.', 'Top of my range.', 'Blockers matter.'],
+      jam: ['Mathematically fine.', 'Fold equity: maximum.', 'The chart says shove.', 'Solve this.', 'Your move. Show your work.', 'This is in my range.'], call: ['Good price.', 'Pot odds. Call.', 'Defending.'], fold: ['Below threshold.', 'Not in my range.', 'Zero EV. Fold.'], check: ['Range check.', 'Balanced check.'],
+      laugh: ['Check the chart.', 'Minus EV, friend.', 'I\'m taking notes.', 'Error logged.'], wow: ['Textbook.', 'Solver approved.', 'Matches my notes.'], streak: ['Sample size is growing.', 'Are you a solver?'],
+      idle: ['Count your combos.', 'Think in ranges.', 'Position first.', 'Fold equity. Just saying.'], prem: ['Your pulse went up.', 'Top 3% hand. Probably.'],
+      ace: ['Ace high. Raiser\'s board.'], pair: ['Paired. Fewer hits.'], mono: ['Monotone. Bet small.'], high: ['High cards. Range bet.'], low: ['Low board. Careful.'] },
+    Rosa: {
+      raise: ['Surprise, honey!', 'Just a little raise.', 'Berry big raise!'], big: ['More sugar, honey!', 'Now it\'s a party!'],
+      jam: ['All in, sweetie!', 'Time to make some JAM!', 'Every last chip, honey!', 'Mama needs a new pie dish!', 'Call me, dear. I dare you.', 'Oopsie! All of it!'], call: ['I\'ll keep you honest.', 'I\'m staying, dear.', 'You\'re bluffing!', 'Call, call, call!'], fold: ['Just this once, dear.', 'Oh, pickles.'], check: ['After you, dear.', 'Check, sweetie.'],
+      laugh: ['Want a hint, dear?', 'Aww, so close.', 'Bless your heart.', 'Next time, sugar.'], wow: ['Look at you!', 'So proud of you!', 'Sweet move!'], streak: ['My little champion!', 'You\'re unstoppable, dear!'],
+      idle: ['Take your time, dear.', 'Anyone want pie?', 'Follow your heart!', 'I\'d call.'], prem: ['Ooh, what\'s that smile?', 'Good cards, honey?'],
+      ace: ['An ace! Lovely.'], pair: ['Two of a kind, aww.'], mono: ['They all match!'], high: ['Ooh, royalty!'], low: ['Such little ones.'] }
+  };
+  for (const n in MORE) for (const k in MORE[n]) LINES[n][k] = [...(LINES[n][k] || []), ...MORE[n][k]];
+  for (const n in LINES) LINES[n].idle.push(...LINES[n].tell.filter(t => t.length < 32));
+
+  // every line of a list is used once before any comes back
+  const bag = {};
+  const line = (n, k) => {
+    const id = n + k, a = LINES[n] && LINES[n][k]; if (!a) return '';
+    if (!bag[id] || !bag[id].length) bag[id] = a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    return bag[id].pop();
+  };
+  let last = 0;
+  // p = chance to speak; a bubble stays readable for at least 1.7 s before another one replaces it
+  function say(g, k, p, v) {
+    const now = Date.now(); if (!g || g.hero || g.out || !g.name || Math.random() > p || now - last < 1700) return false;
+    const t = line(g.name, k); if (!t) return false;
+    last = now; chat(g, t); if (v) voice(g.name, v); return true;
+  }
+  // an opponent goes all-in: the camera flies to the face, the room goes dark, one big line
+  function jam(g, lab) {
+    if (!g || g.hero || g.out) return;
+    const k = 340 / g.S, sc = $('#scene'), c = $('#cam'), old = $('#jam'); if (old) old.remove();
+    $('#chat').classList.remove('show'); last = Date.now() + 1500;
+    c.style.transformOrigin = g.x + 'px ' + g.head + 'px';
+    c.style.transform = `translate(${195 - g.x}px,${262 - g.head}px) scale(${k})`; sc.classList.add('jam');
+    const dpr = window.devicePixelRatio || 1; try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr * k); } catch (e) {}   // redraw the face sharp at close-up size
+    const el = document.createElement('div'); el.id = 'jam';
+    el.innerHTML = `<div class="dk"></div><div class="sp"></div><div class="bn"><small>${nick(g.name)} is</small>ALL IN<b>${lab.split(' ').pop()}bb</b></div><div class="ln"></div>`;
+    el.querySelector('.ln').textContent = line(g.name, 'jam');
+    $('#table').insertBefore(el, $('#hand'));
+    later(350, () => { fire(g.rive, 'raise'); voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]); });
+    later(1800, () => cam(null));
+    setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
+    setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
+  }
+  const inHand = () => GEO.filter(g => !g.hero && !g.out && g.name && !((G.st.acts[posOf(g)] || {}).kind === 'fold'));
+  const any = a => a[Math.floor(Math.random() * a.length)];
+  const seated = () => GEO.filter(g => !g.hero && !g.out && g.name);
+
+  window.BC_TALK = {
+    act(g, kind, lab) {
+      const loud = g.name === 'Theo' || g.name === 'Rosa' ? 0.15 : 0;
+      if (kind === 'fold') return say(g, 'fold', g.name === 'Mika' ? 0.35 : 0.14, g.name === 'Mika' ? 'sigh' : '');
+      if (kind === 'jam') return jam(g, lab);
+      if (/^Check/.test(lab)) return say(g, 'check', 0.4);
+      if (kind === 'call') return say(g, 'call', 0.5 + loud);
+      return /3-bet|4-bet/.test(lab) ? say(g, 'big', 0.7 + loud) : say(g, 'raise', 0.45 + loud);
+    },
+    board(b) {   // b = 'AhKd4c'
+      const c = b.match(/../g), r = c.map(x => x[0]), s = new Set(c.map(x => x[1])).size;
+      const k = s === 1 ? 'mono' : new Set(r).size < 3 ? 'pair' : r.includes('A') ? 'ace' : r.filter(x => 'KQJT'.includes(x)).length > 1 ? 'high' : r.every(x => '23456789'.includes(x)) ? 'low' : '';
+      if (k) say(any(inHand()), k, 0.6);
+    },
+    turn() {   // your turn: somebody gets impatient
+      const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) say(any(seated()), 'idle', 1); };
+      later(8000, idle); later(19000, idle);
+    },
+    react(v, f, who) {
+      const hot = G.st.streak, good = v === 'good';
+      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'correct'); }); return; }
+      const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
+      if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? 'wrong' : 'correct'); });
+    }
+  };
+
+  // ---------- premium hands: AA KK QQ JJ AK ----------
+  const NAME = { AA: 'Pocket aces', KK: 'Pocket kings', QQ: 'Pocket queens', JJ: 'Pocket jacks', AKs: 'Ace-king suited', AKo: 'Ace-king' };
+  const css = document.createElement('style'); css.textContent = `
+#prem{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;animation:pmOut .35s 2s ease-in both}
+#prem .dk{position:absolute;inset:0;background:radial-gradient(circle at 50% 640px,rgba(27,26,23,0) 110px,rgba(27,26,23,.72) 330px);animation:pmIn .2s both}
+#prem .ry{position:absolute;left:-205px;top:240px;width:800px;height:800px;border-radius:50%;background:repeating-conic-gradient(rgba(255,208,74,.85) 0 9deg,rgba(255,208,74,0) 9deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 70px,transparent 380px);mask:radial-gradient(circle,#000 70px,transparent 380px);animation:pmIn .25s both,pmSpin 14s linear infinite}
+#prem .bn{position:absolute;left:50%;top:468px;transform:translate(-50%,-50%) rotate(-3deg);white-space:nowrap;padding:4px 22px 7px;border:3px solid #1B1A17;border-radius:16px;background:#FFD04A;color:#1B1A17;box-shadow:4px 4px 0 #1B1A17;font:700 38px/1 'Caveat',cursive;animation:pmPop .45s cubic-bezier(.2,1.7,.4,1) both}
+#prem.top .bn{background:#FF5A36;color:#FFFDF8;font-size:46px}
+#prem i{position:absolute;left:195px;top:640px;width:24px;height:24px;margin:-12px;font:700 26px/24px system-ui;text-align:center;color:#FFD04A;-webkit-text-stroke:1.5px #1B1A17;animation:pmFly var(--d) var(--w) cubic-bezier(.15,.7,.5,1) both}
+#hand{z-index:5}#acts{z-index:10}
+#hand.prem .card{animation:tremble .08s linear 8;box-shadow:0 0 0 4px #FFD04A,0 0 30px 10px rgba(255,208,74,.95);overflow:hidden}
+#hand.prem .card::after{content:'';position:absolute;inset:-30%;background:linear-gradient(105deg,transparent 42%,rgba(255,208,74,.75) 50%,transparent 58%);animation:pmShine 1.6s .3s ease-in-out 2 both}
+#jam{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;transition:opacity .3s}#jam.off{opacity:0}
+#jam .dk{position:absolute;inset:0;background:radial-gradient(circle at 195px 322px,rgba(27,26,23,0) 135px,rgba(27,26,23,.85) 300px);animation:pmIn .25s both}
+#jam .sp{position:absolute;left:-305px;top:-178px;width:1000px;height:1000px;background:repeating-conic-gradient(from 3deg,rgba(255,253,248,.8) 0 1.6deg,transparent 1.6deg 7deg,rgba(255,90,54,.8) 7deg 9deg,transparent 9deg 15deg);-webkit-mask:radial-gradient(circle,transparent 185px,#000 330px);mask:radial-gradient(circle,transparent 185px,#000 330px);animation:pmIn .2s both,jmSp .24s steps(2) infinite}
+#jam .bn{position:absolute;left:50%;top:128px;transform:translate(-50%,-50%) rotate(-4deg);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:6px 18px;border:4px solid #1B1A17;border-radius:16px;background:#FF5A36;color:#FFFDF8;font:700 40px/1 'Space Grotesk',system-ui;box-shadow:5px 5px 0 #1B1A17;animation:jmBn .4s .12s cubic-bezier(.2,1.7,.4,1) both}
+#jam .bn small{font:700 25px/1 'Caveat',cursive}#jam .bn b{font-size:22px;padding:4px 9px;border:3px solid #1B1A17;border-radius:10px;background:#FFD04A;color:#1B1A17}
+#jam .ln{position:absolute;left:50%;top:500px;transform:translateX(-50%);width:max-content;max-width:330px;padding:8px 20px 10px;border:4px solid #1B1A17;border-radius:22px;background:#FFFDF8;color:#1B1A17;font:700 32px/1.05 'Caveat',cursive;text-align:center;text-wrap:balance;box-shadow:4px 4px 0 #1B1A17;animation:jmLn .35s .4s cubic-bezier(.2,1.7,.4,1) both}
+#jam .ln::before{content:'';position:absolute;left:50%;top:-20px;margin-left:-12px;border:12px solid transparent;border-top:0;border-bottom:18px solid #1B1A17}
+#scene.jam #cam{transition:transform .32s cubic-bezier(.3,1.25,.5,1)}#scene.jam #tagsLayer,#scene.jam #bets{opacity:0}
+#table:has(#scene.jam) #prompt{visibility:hidden}
+@keyframes jmSp{to{transform:rotate(7.5deg)}}@keyframes jmBn{from{opacity:0;transform:translate(-50%,-50%) rotate(-4deg) scale(2.4)}}@keyframes jmLn{from{opacity:0;transform:translateX(-50%) scale(.3)}}
+@keyframes pmIn{from{opacity:0}}@keyframes pmOut{to{opacity:0}}@keyframes pmSpin{to{transform:rotate(360deg)}}
+@keyframes pmPop{from{opacity:0;transform:translate(-50%,-50%) rotate(-3deg) scale(.2)}}
+@keyframes pmFly{0%{opacity:0;transform:scale(.3)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.1)}}
+@keyframes pmShine{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
+@media (prefers-reduced-motion:reduce){#jam .sp{animation:none}#jam .bn,#jam .ln{animation:pmIn .2s both}#prem .ry,#prem .bn{animation:none}#prem i{display:none}#hand.prem .card,#hand.prem .card::after{animation:none}#hand.prem .card::after{display:none}}`;
+  document.head.appendChild(css);
+  window.premium = function () {
+    const h = G.q.h, top = h === 'AA' || h === 'KK', old = $('#prem'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'prem'; if (top) el.className = 'top';
+    const N = top ? 26 : 16;
+    el.innerHTML = `<div class="dk"></div><div class="ry"></div>${Array.from({ length: N }, (_, i) => {
+      const a = Math.PI * (1.05 + 0.9 * i / (N - 1)), r = 190 + (i * 67) % 190;
+      return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r * 1.25)}px;--r:${(i * 97) % 360 - 180}deg;--d:${(1 + (i % 4) * .18).toFixed(2)}s;--w:${((i % 5) * .06).toFixed(2)}s">${'♠♥♣♦★'[i % 5]}</i>`;
+    }).join('')}<div class="bn">${NAME[h] || h}!</div>`;
+    $('#table').insertBefore(el, $('#hand')); $('#hand').classList.add('prem');
+    punch(top ? 2 : 1); sfx('unlock'); if (top) later(250, () => sfx('coin')); buzz([35, 45, 35, 45, 35, 45, 180]);
+    setTimeout(() => el.remove(), 2400);
+    later(1300, () => { if (G.st.pick < 0) say(any(seated()), 'prem', 0.8); });
+  };
+})();
