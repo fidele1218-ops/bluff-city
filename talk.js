@@ -1,33 +1,38 @@
 // Table talk + premium-hand effect. Loaded after app.js and flop.js; app.js calls BC_TALK.* at a few points.
 'use strict';
 (() => {
-  // k: raise | big (3-bet, 4-bet) | jam | call | fold | check | laugh (you missed) | wow (you got it) | streak | idle | prem | ace | pair | mono | high | low
+  // k: reply (to somebody else's raise) | raise | big (3-bet, 4-bet) | jam | call | fold | check | laugh (you missed) | wow (you got it) | streak | idle | prem | ace | pair | mono | high | low
   const MORE = {
     Theo: {
+      reply: ['Big talk.', 'Prove it.', 'I\'ve seen bigger.', 'Cute raise.', 'Keep talking.', 'Is that all?'],
       raise: ['Pay up.', 'My pot now.', 'Keep up, kid.', 'Feeling prickly today.'], big: ['Again. Bigger.', 'You call that a raise?', 'Spiky enough for you?'],
       jam: ['ALL of it!', 'Crown on the line!', 'You won\'t call. Nobody does.', 'Look me in the eye, kid.', 'Got the guts?', 'I eat folds for breakfast.', 'Run, kid. Run.'], call: ['Show me.', 'I\'m not scared.', 'Fine. Cheap.'], fold: ['Boring hand.', 'You got lucky.', 'Next one\'s mine.'], check: ['Go on. Bet.', 'Your move, kid.'],
       laugh: ['Thanks, kid!', 'Ouch. That stung.', 'Do that again!', 'I love this table.'], wow: ['Who taught you that?', 'Okay. Respect.', 'Grr. Good one.'], streak: ['Somebody stop this kid!', 'Are you reading my cards?'],
       idle: ['Today, please!', 'I aged a year.', 'Raise. Always raise.', 'Tick tock.'], prem: ['Why are you smiling?', 'I don\'t like that face.'],
       ace: ['Ace! I have one. Maybe.', 'Ace high. Scared?'], pair: ['Trips? Who, me?'], mono: ['All one suit. Juicy.'], high: ['Big cards. My kind.'], low: ['Baby cards. Bet!'] },
     Jun: {
+      reply: ['Whoa, easy.', 'Chill, man.', 'Bold move, dude.', 'I felt that.', 'Respect.', 'Spicy.'],
       raise: ['I felt something.', 'Is this how you raise?', 'Oops, too many chips.'], big: ['Uh… even more?', 'My pit says go.'],
       jam: ['Wait, all of it?', 'YOLO, dude.', 'Did I just do that?', 'My hand slipped. All in.', 'No pit, no glory!', 'Whoa. That\'s my rent, man.'], call: ['I\'m in, man.', 'Smooth call.', 'Let\'s see one more.', 'Why not.'], fold: ['I\'m toast.', 'Pass, man.', 'Not ripe yet.'], check: ['Check, dude.', 'Free card?'],
       laugh: ['Been there, man.', 'It happens, dude.', 'Guac happens.'], wow: ['Dude. Smooth.', 'Teach me that.', 'That was ripe.'], streak: ['You\'re on fire, man!', 'Can I sit with you?'],
       idle: ['No rush, dude.', 'I could nap here.', 'Is it my turn?', 'Anyone got chips? The salty kind.'], prem: ['Dude, you\'re glowing.', 'Good one, huh?'],
       ace: ['Ooh, an ace.'], pair: ['Twins!'], mono: ['So pretty. One suit.'], high: ['Fancy flop.'], low: ['Tiny cards. Cute.'] },
     Mika: {
+      reply: ['We shall see.', 'Noted.', 'How loud.', 'Mm-hm.', 'Patience.', 'I remember that.'],
       raise: ['I waited an hour for this.', 'Believe me.', 'You should fold.'], big: ['I really have it.', 'This is a warning.'],
       jam: ['Finally. My hand.', 'Goodbye, everyone.', 'I waited all night for this.', 'Fold. I\'m being kind.', 'You know what I have.', 'I never bluff. Think.'], call: ['Against my judgment.', 'Just this once.', 'Hmph. Call.'], fold: ['Too risky.', 'I\'ll wait.', 'Next.', 'Ugh, no.', 'Sour hand.'], check: ['Check. Carefully.', 'I pass.'],
       laugh: ['I would have waited.', 'Sour, isn\'t it?', 'Predictable.'], wow: ['Acceptable.', 'You learned something.', 'Fine. Good.'], streak: ['I am almost impressed.', 'Enjoy it while it lasts.'],
       idle: ['Patience. I like it.', 'I can wait all night.', 'Think. Then fold.', 'My wine is ageing.'], prem: ['You have it. I can tell.', 'I fold already.'],
       ace: ['An ace. Of course.'], pair: ['I don\'t trust pairs.'], mono: ['Someone has the flush.'], high: ['Dangerous board.'], low: ['Nothing there. Good.'] },
     Dex: {
+      reply: ['Sizing looks off.', 'Interesting line.', 'Logged.', 'Too polarized.', 'Recalculating.', 'Noted for later.'],
       raise: ['Standard.', 'The chart says raise.', 'Optimal size.'], big: ['Polarized.', 'Top of my range.', 'Blockers matter.'],
       jam: ['Mathematically fine.', 'Fold equity: maximum.', 'The chart says shove.', 'Solve this.', 'Your move. Show your work.', 'This is in my range.'], call: ['Good price.', 'Pot odds. Call.', 'Defending.'], fold: ['Below threshold.', 'Not in my range.', 'Zero EV. Fold.'], check: ['Range check.', 'Balanced check.'],
       laugh: ['Check the chart.', 'Minus EV, friend.', 'I\'m taking notes.', 'Error logged.'], wow: ['Textbook.', 'Solver approved.', 'Matches my notes.'], streak: ['Sample size is growing.', 'Are you a solver?'],
       idle: ['Count your combos.', 'Think in ranges.', 'Position first.', 'Fold equity. Just saying.'], prem: ['Your pulse went up.', 'Top 3% hand. Probably.'],
       ace: ['Ace high. Raiser\'s board.'], pair: ['Paired. Fewer hits.'], mono: ['Monotone. Bet small.'], high: ['High cards. Range bet.'], low: ['Low board. Careful.'] },
     Rosa: {
+      reply: ['Oh my!', 'Easy, dear.', 'Somebody\'s brave!', 'Goodness!', 'Such manners.', 'Well, well.'],
       raise: ['Surprise, honey!', 'Just a little raise.', 'Berry big raise!'], big: ['More sugar, honey!', 'Now it\'s a party!'],
       jam: ['All in, sweetie!', 'Time to make some JAM!', 'Every last chip, honey!', 'Mama needs a new pie dish!', 'Call me, dear. I dare you.', 'Oopsie! All of it!'], call: ['I\'ll keep you honest.', 'I\'m staying, dear.', 'You\'re bluffing!', 'Call, call, call!'], fold: ['Just this once, dear.', 'Oh, pickles.'], check: ['After you, dear.', 'Check, sweetie.'],
       laugh: ['Want a hint, dear?', 'Aww, so close.', 'Bless your heart.', 'Next time, sugar.'], wow: ['Look at you!', 'So proud of you!', 'Sweet move!'], streak: ['My little champion!', 'You\'re unstoppable, dear!'],
@@ -46,7 +51,7 @@
   };
   let last = 0;
   // p = chance to speak; a bubble stays readable for at least 1.7 s before another one replaces it
-  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'] };
+  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'], reply: ['sus', 'nod', 'smug', 'shake'] };
   function say(g, k, p, v) {
     const now = Date.now(); if (!g || g.hero || g.out || !g.name || Math.random() > p || now - last < 1700) return false;
     const t = line(g.name, k); if (!t) return false;
@@ -96,9 +101,10 @@
       if (kind === 'jam') return jam(g, lab);
       if (/^Check/.test(lab)) { then('nod'); return say(g, 'check', 0.4); }
       if (kind === 'call') { then('nod'); return say(g, 'call', 0.5 + loud); }
-      if (!/3-bet|4-bet/.test(lab)) return say(g, 'raise', 0.45 + loud);
+      const reply = ok => { const n = G.st.deal, t0 = last; if (ok) later(1900, () => { if (G.st.deal === n && last === t0) say(any(inHand().filter(o => o !== g)), 'reply', 0.4); }); return ok; };   // somebody answers the raise
+      if (!/3-bet|4-bet/.test(lab)) return reply(say(g, 'raise', 0.45 + loud));
       const n = G.st.deal; later(1250, () => { if (G.st.deal === n && !g.out) fire(g.rive, mood(g, ['smug', 'wink'])); });   // pleased with the big raise
-      return say(g, 'big', 0.7 + loud);
+      return reply(say(g, 'big', 0.7 + loud));
     },
     board(b) {   // b = 'AhKd4c'
       const c = b.match(/../g), r = c.map(x => x[0]), s = new Set(c.map(x => x[1])).size;
