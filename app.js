@@ -630,7 +630,7 @@ function choose(k) {
   sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15);
   const lab = sp.acts[k], kind = kindOf(lab);
   sfx(kind === 'fold' ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise');
-  if (BC_TALK.shove && (kind === 'jam' || /3-bet|4-bet/.test(lab))) BC_TALK.shove(kind !== 'jam');   /* you go all-in or re-raise: the table notices */
+  if (BC_TALK.shove && (kind === 'jam' || /3-bet|4-bet/.test(lab) || (kind === 'call' && Math.random() < .4))) BC_TALK.shove(kind !== 'jam');   /* you go all-in, re-raise or (now and then) call: the table notices */
   if (kind !== 'fold') { const amt = /^Check/.test(lab) ? String(st.inv[sp.hero] || 1) : lab.split(' ').pop(); st.inv[sp.hero] = +amt; st.acts[sp.hero] = { kind, amt }; st.last = sp.hero; }
   const id = sp.st + '|' + sp.line.join('/') + '#' + h;
   st.wrong = st.wrong.filter(x => x !== id); if (v === 'bad') st.wrong.push(id);
