@@ -247,14 +247,14 @@
     later(1300, () => { if (G.st.pick < 0) say(any(seated()), 'prem', 0.8); });
   };
   // poke a fruit: tap one at the table and it answers in its own way (nothing else changes)
-  const POKE = { Theo: [['Hands off, kid!', 'slam'], ['Hey! Prickly!', 'sus'], ['Want a fight?', 'laugh']], Jun: [['Whoa, dude.', 'tilt'], ['That tickles, man.', 'laugh'], ['Easy on the pit.', 'shrug']],
-    Mika: [['Do not touch.', 'shake'], ['Excuse you.', 'sus'], ['I bruise easily.', 'bow']], Dex: [['Personal space!', 'jump'], ['Contact logged.', 'nervous'], ['Please stop.', 'sink']],
-    Rosa: [['Oh! Hello, dear!', 'wave'], ['Hee hee!', 'laugh'], ['Careful, sweetie.', 'wink']] };
+  const POKE = { Theo: [['Hands off, kid!', 'slam'], ['Hey! Prickly!', 'sus'], ['Want a fight?', 'laugh'], ['Mind the crown!', 'jump'], ['You poke, I raise.', 'smug'], ['Ha! Again!', 'cheer']], Jun: [['Whoa, dude.', 'tilt'], ['That tickles, man.', 'laugh'], ['Easy on the pit.', 'shrug'], ['Mmm? I was napping.', 'yawn'], ['Still ripe, dude.', 'nod'], ['Gentle, man. I bruise.', 'wow']],
+    Mika: [['Do not touch.', 'shake'], ['Excuse you.', 'sus'], ['I bruise easily.', 'bow'], ['You will pop one.', 'wow'], ['Count them. All there?', 'lean'], ['Hmph. Sour hands.', 'sus']], Dex: [['Personal space!', 'jump'], ['Contact logged.', 'nervous'], ['Please stop.', 'sink'], ['My leaf! Careful!', 'wow'], ['Poke rate: too high.', 'tap'], ['That is not in my notes.', 'tilt']],
+    Rosa: [['Oh! Hello, dear!', 'wave'], ['Hee hee!', 'laugh'], ['Careful, sweetie.', 'wink'], ['Mind my seeds, dear!', 'jump'], ['Are you hungry, honey?', 'lean'], ['Oh, you little rascal!', 'cheer']] };
   let pokeAt = 0, pokeN = 0;
   $('#scene').addEventListener('click', e => {
     const c = $('#cam'), rc = c.getBoundingClientRect(), now = Date.now(); if (!rc.width || now - pokeAt < 900 || $('#scene').classList.contains('jam')) return;
     const x = (e.clientX - rc.left) / rc.width * c.offsetWidth, y = (e.clientY - rc.top) / rc.height * c.offsetHeight;
     const g = GEO.find(o => !o.hero && o.name && o.rive && POKE[o.name] && Math.abs(x - o.x) < o.S * .3 && y > o.head - o.S * .1 && y < o.head + o.S * .5); if (!g) return;
-    const k = POKE[g.name][pokeN++ % 3]; pokeAt = now; last = now; stamp.set(g, now); chat(g, k[0]); voice(g.name, VO[k[1]] || 'hmm'); fire(g.rive, k[1]); buzz(8);
+    const k = POKE[g.name][pokeN++ % POKE[g.name].length]; pokeAt = now; last = now; stamp.set(g, now); chat(g, k[0]); voice(g.name, VO[k[1]] || 'hmm'); fire(g.rive, k[1]); buzz(8);
   });
 })();
