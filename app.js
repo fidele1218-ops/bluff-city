@@ -203,9 +203,12 @@ document.addEventListener('pointerdown', () => bgm(), { once: true });
 
 // ---------- Rive cast ----------
 let riveBuf = null;
-// cast.js carries cast.riv as base64 so the app also runs where .riv files are not served
-// rive.js (760KB) loads after first paint so the page never waits on it
-const riveReady = new Promise(r => { const sc = document.createElement('script'); sc.src = 'lib/rive.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }).then(() => { const s = atob(window.CAST_RIV || ''); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); riveBuf = u.length ? u.buffer : null; });
+// the cast: cast.riv (binary, written by deploy_pages.sh; ~25% smaller gzipped, no base64 decode) or, where .riv is not served
+// (dev checkout, some hosts), cast.js, which carries the same file as base64. rive.js (760KB) loads after first paint.
+const loadJS = src => new Promise(r => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = r; document.head.appendChild(sc); });
+const castB64 = () => loadJS('cast.js').then(() => { const s = atob(window.CAST_RIV || ''); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); window.CAST_RIV = null; return u.length ? u.buffer : null; });
+const castRiv = fetch('cast.riv').then(x => x.ok && !/text|html/.test(x.headers.get('content-type') || '') ? x.arrayBuffer() : null).then(b => b && new Uint8Array(b, 0, 4).join() === '82,73,86,69' ? b : castB64()).catch(castB64);
+const riveReady = Promise.all([loadJS('lib/rive.js'), castRiv]).then(([, b]) => { riveBuf = b; });
 // names on screen; the old names stay as internal ids (Rive artboards, voices, saved rivalry, bar.json)
 const NICK = { Jun: 'Avo', Theo: 'Piney', Mika: 'Grapey', Dex: 'Blu', Rosa: 'Berry' }, nick = t => String(t).replace(/\b(Jun|Theo|Mika|Dex|Rosa)\b/g, n => NICK[n]);
 const FRUIT = /^(Jun|Theo|Mika|Dex|Rosa)$/;   // the regulars are fruits: Rive F_<name> (Fruit VM think|raise|fold|correct|wrong|reset)
