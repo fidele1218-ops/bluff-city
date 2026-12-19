@@ -665,6 +665,7 @@ function flopLine() { const { s } = G.q.fl; return `${s.pre} ${s.now}`; }
 async function newFlopHand() {
   G.timers.forEach(clearTimeout); G.timers = [];
   const st = G.st, T = G.T, pre = G.nextQ && G.nextQ.T === T ? G.nextQ.p : null; G.nextQ = null;
+  if (!T || !T.flop) return;                     // a late timer from a flop table after the player opened a preflop table
   const q = await (pre || BC_FLOP.pickQ(T));   // the next spot was picked (and its file loaded) while the player read the last result
   if (G.T !== T || G.st !== st || current !== 'table') return;   // the player left (or opened another table) while the spot loaded
   const { sp, b, hand, s } = q, vil = s.hero === sp.oop ? sp.ip : sp.oop, hero = s.hero;
