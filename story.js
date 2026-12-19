@@ -991,7 +991,10 @@
     };
     paintDots();
     // a passer-by: one fruit at a time walks along the pavement behind the peach, stops to greet, walks on (each fruit's canvas is made once and kept paused)
-    const PS = { next: 7, pool: {}, p: null, n: 0 }, HI = { Theo: ['sig', 'wave'], Jun: ['nod', 'wave'], Mika: ['bow', 'tilt'], Dex: ['jump', 'wave'], Rosa: ['sig', 'laugh'], Dealer: ['bow', 'bow'] };
+    const PS = { next: 7, pool: {}, p: null, n: 0 }, HI = { Theo: ['sig', 'wave'], Jun: ['nod', 'wave'], Mika: ['bow', 'tilt'], Dex: ['jump', 'wave'], Rosa: ['sig', 'laugh'], Dealer: ['bow', 'bow'] },
+      HEY = { Theo: ['Kid! Tables are hot!', 'Bring chips tonight!', 'Ha! There you are!'], Jun: ['Sup, dude.', 'Nice day to fold.', 'Going my way, man?'], Mika: ['Hm. You again.', 'Do not be late.', 'Good evening.'],
+        Dex: ['Studied today?', 'Position matters!', 'I made a new chart.'], Rosa: ['Hello, dear!', 'Eat something, honey.', 'Look at you!'], Dealer: ['A seat is waiting.', 'Good luck tonight.', 'Cards at eight.'] },
+      hey = (p, txt) => { let q = $('#passSay'); if (!q) { q = $('#streetPass').appendChild(document.createElement('div')); q.id = 'passSay'; } if (txt) { q.textContent = txt; q.style.left = (p.x + 52).toFixed(0) + 'px'; } q.classList.toggle('show', !!txt); };   // the passer-by says hello in a bubble
     const passTick = (dt, dCam) => {
       const box = $('#streetPass'); if (!box || !window.makeRive) return;
       let p = PS.p;
@@ -1005,10 +1008,10 @@
       p.x -= dCam;
       if (p.st === 1) { p.x += p.dir * (SV.M.rain && !SV.M.snow ? 74 : 46) * dt;
         if (!p.met && Math.abs(p.x + 52 - (195 - p.dir * 92)) < 5 && !SV.walk && !SV.heroWalk && Math.abs(SV.vel) < .5) { p.met = 1; p.st = 2; p.t = 0; fire(r, 'reset'); const h = SV.M.t === 'night' ? ['yawn', 'yawn'] : HI[p.who];
-          setTimeout(() => PS.p === p && fire(r, h[0]), 140); setTimeout(() => PS.p === p && SV.heroR && !SV.walk && !SV.heroWalk && fire(SV.heroR, h[1]), 620); }
+          setTimeout(() => { if (PS.p !== p) return; fire(r, h[0]); hey(p, SV.M.t === 'night' ? 'So sleepy…' : HEY[p.who][PS.n % 3]); fire(r, 'talk'); }, 140); setTimeout(() => PS.p === p && SV.heroR && !SV.walk && !SV.heroWalk && fire(SV.heroR, h[1]), 620); }
         if (p.x < -130 || p.x > W + 30) { p.e.cv.style.visibility = 'hidden'; fire(r, 'reset'); r.pause(); PS.p = null; PS.next = 20 + Math.random() * 18; return; } }
-      else if ((p.t += dt) > 2.1) { p.st = 1; fire(r, 'reset'); setTimeout(() => PS.p === p && fire(r, 'walk'), 60); }
-      p.e.cv.style.transform = `translateX(${p.x.toFixed(1)}px)`;
+      else if ((p.t += dt) > 2.1) { p.st = 1; hey(p); fire(r, 'reset'); setTimeout(() => PS.p === p && fire(r, 'walk'), 60); }
+      p.e.cv.style.transform = `translateX(${p.x.toFixed(1)}px)`; if (p.st === 2 && dCam) { const q = $('#passSay'); if (q) q.style.left = (p.x + 52).toFixed(0) + 'px'; }
     };
     let camWas = SV.cam;
     const loop = now => {

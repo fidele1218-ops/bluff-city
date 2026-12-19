@@ -54,10 +54,10 @@
   const bag = {};
   // small talk that belongs to the room (any fruit may say it): about a third of the idle lines at these tables
   const ROOMSAY = {
-    starter: ['First day? Relax.', 'Nobody bites here.', 'Fold the junk. That is it.'], cash: ['Deep stacks. Careful.', 'A hundred bigs. Room to play.'],
-    short: ['Sixty bigs. A bit tighter.'], c40: ['Forty bigs. No fancy calls.'], c20: ['Twenty bigs. Shove comes soon.', 'Short stacks, short tempers.'],
-    alley: ['Keep your voice down.', 'Cash only back here.', 'You saw nothing.'], t100: ['Long way to the money.', 'Day one. Pace yourself.'],
-    tourney: ['Blinds go up soon.', 'The antes hurt.'], tmid: ['Twenty-five bigs. Getting tight.'], t15: ['Fifteen bigs. One move left.'],
+    starter: ['First day? Relax.', 'Nobody bites here.', 'Fold the junk. That is it.'], cash: ['Deep stacks. Careful.', 'A hundred bigs. Room to play.', 'Deep money, slow hands.'],
+    short: ['Sixty bigs. A bit tighter.', 'Not deep, not short.', 'Sixty. Three-bets sting.'], c40: ['Forty bigs. No fancy calls.', 'Forty. One raise from all-in.', 'Mind your stack.'], c20: ['Twenty bigs. Shove comes soon.', 'Short stacks, short tempers.', 'Twenty. Open or shove.'],
+    alley: ['Keep your voice down.', 'Cash only back here.', 'You saw nothing.'], t100: ['Long way to the money.', 'Day one. Pace yourself.', 'Nobody wins it on day one.'],
+    tourney: ['Blinds go up soon.', 'The antes hurt.', 'Steal before the level ends.'], tmid: ['Twenty-five bigs. Getting tight.', 'Middle stages. Stay alive.', 'Re-shove stacks all around.'], t15: ['Fifteen bigs. One move left.', 'Fifteen. No more small raises.', 'The clock is not your friend.'],
     tpush: ['Shove or fold. Simple.', 'Ten bigs. Pray.', 'No small bets here.'], tmain: ['The Main Event. Breathe.', 'Cameras are on.', 'Smile for the stream.'],
     bubble: ['One from the money…', 'Do not bust now.', 'Fold into the cash?'], ftable: ['Final table. Every chip counts.', 'Mind the pay jumps.', 'Ladder up, kid.'],
     flop: ['Check the texture.', 'Who has the range edge?', 'Small bet, big fold?']
@@ -122,7 +122,13 @@
     ['Rosa', 'Deal me something pretty!', 'sig', 'Dex', 'Pretty is not a hand rank.', 'shake'], ['Theo', 'I never fold!', 'cheer', 'Dex', 'That explains your graph.', 'smug'],
     ['Jun', 'What beats a flush again?', 'tilt', 'Mika', 'Paying attention.', 'sus'], ['Rosa', 'Lucky seat today, Piney?', 'wink', 'Theo', 'My seat is always lucky!', 'cheer'],
     ['Dex', 'Nine percent, by the way.', 'tap', 'Jun', 'Of what, little dude?', 'tilt'], ['Mika', 'Hurry up, Avo.', 'tap', 'Jun', 'Good things ripen slowly.', 'nod'],
-    ['Theo', 'Blink if you bluff, Blu.', 'lean', 'Dex', 'I blink at a fixed rate.', 'nervous'], ['Rosa', 'Good game, everyone!', 'bow', 'Mika', 'It is hand three.', 'shrug']];
+    ['Theo', 'Blink if you bluff, Blu.', 'lean', 'Dex', 'I blink at a fixed rate.', 'nervous'], ['Rosa', 'Good game, everyone!', 'bow', 'Mika', 'It is hand three.', 'shrug'],
+    ['Theo', 'Is my crown straight?', 'wow', 'Rosa', 'Perfect, dear. Spiky.', 'nod'], ['Jun', 'Anyone seen my pit?', 'lookL', 'Dex', 'It is in your middle.', 'tap'],
+    ['Mika', 'One of me fell off.', 'cry', 'Theo', 'You have spares, Grapey!', 'laugh'], ['Dex', 'My leaf is my antenna.', 'wow', 'Jun', 'For what, little dude?', 'tilt'],
+    ['Rosa', 'I counted my seeds again.', 'cheer', 'Mika', 'Count your chips.', 'sus'], ['Theo', 'Sweet inside, you know.', 'wink', 'Mika', 'Prove it. Fold once.', 'smug'],
+    ['Jun', 'I peaked on Tuesday.', 'yawn', 'Rosa', 'You are still lovely, Avo.', 'wave'], ['Dex', 'Blueberries are superfood.', 'smug', 'Theo', 'Super small food!', 'laugh'],
+    ['Mika', 'Wine comes from me.', 'smug', 'Jun', 'Guac comes from me, man.', 'nod'], ['Rosa', 'Who wants shortcake?', 'wave', 'Dex', 'That is self-harm, Berry.', 'nervous'],
+    ['Theo', 'Pizza night after this?', 'cheer', 'Mika', 'You do not belong on it.', 'shake'], ['Jun', 'Toast night after this?', 'nod', 'Theo', 'You are obsessed, Avo.', 'shrug']];
   const VO = { laugh: 'laugh', slam: 'grunt', shake: 'sigh', yawn: 'sigh', wave: 'gasp', wink: 'laugh' };   // the little voice that goes with a face
   let duoBag = [];
   function duo(n) {
@@ -185,6 +191,9 @@
       later(24000, () => { const g = fan(seated(), 'doze'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'doze'); });   // somebody nods off
       later(13500, () => { const g = fan(inHand(), 'yawn'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'yawn'); });   // and somebody yawns
     },
+    shove(soft, all) {   // your all-in: everybody still in the hand reacts, each at their own speed; a 3-bet or 4-bet: only whoever you raised looks up
+      const L = soft && !all ? inHand().filter(o => posOf(o) === G.st.last) : inHand();
+      L.forEach(o => setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, soft ? ['sus', 'lean', 'tilt', 'nervous'] : ['wow', 'nervous', 'lean', 'sus'])); }, 60 + lag(o))); },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
       if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous', 'tilt'])); }, 150 + lag(o))); }); return; }   // five in a row: the whole table notices

@@ -52,14 +52,20 @@
     bubble: { d: 'pop', hue: 300, m: ['nervous', 'wrong'], g: [['Mika', L, 410, 175, ['nervous', 'shake']], ['Dex', R, 410, 175, ['nervous', 'sink']]], p: bubbles, say: 'One from the money…' },
     ftable: { d: 'rise', hue: 40, m: ['wave', 'correct'], g: [['Jun', L, 410, 175, ['correct', 'wave']], ['Rosa', R, 410, 175, ['wave', 'cheer']]], p: cup, say: 'Final six. Good luck!' }
   };
+  // the dealer does not say the same thing every visit: after the first time one of these may come instead
+  const ALT = { starter: ['Back again? Lovely!', 'Seat\'s still warm.'], cash: ['Big stacks, big choices.', 'Mind the pineapple.'], short: ['Sixty deep. Stay sharp.', 'Blu did the maths.'],
+    c40: ['Forty blinds. Tighten up.', 'Grapey is waiting.'], c20: ['Twenty blinds. No fluff.', 'Blink and it\'s over.'], alley: ['You saw nothing…', 'Back door. Quietly.'],
+    f100: ['Three cards coming!', 'Deep and tricky.'], f60: ['Who owns this board?', 'Avo slept through it.'], f40: ['Bet small or check?', 'Mind the texture.'], f20: ['Short stacks, big flops.', 'Trips are rare. Mostly.'],
+    t100: ['Cards in the air!', 'Level one. Easy does it.'], tourney: ['Antes are in.', 'Steal a little.'], tmid: ['Stacks are shrinking.', 'Pick on the blinds.'], t15: ['Fifteen blinds. Move!', 'Tick, tock.'],
+    tpush: ['Shove or fold.', 'No limping here.'], tmain: ['The big one again!', 'Lights, cards, action!'], bubble: ['Nobody breathe…', 'Short stacks sweat.'], ftable: ['Six left. Every chip counts.', 'Mind the pay jumps.'] };
   const ROOMS = { starter: 'starter', cash: 'cash100', short: 'cash60', c40: 'cash40', c20: 'cash20', alley: 'alley', t100: 't100', tourney: 'tourney', tmid: 'tmid', t15: 't15', tpush: 'tpush', tmain: 'tmain' };
 
   window.playCut = T => riveReady.then(() => new Promise(done => {
     const s = S[T.id]; if (!s || !riveBuf || !window.rive) return done();
-    const seen = store.get().ents || {}, ms = seen[T.id] ? 1500 : 2600, el = document.createElement('section'), all = []; let over = false, tm = 0;
+    const seen = store.get().ents || {}, ms = seen[T.id] ? 1500 : 2600, el = document.createElement('section'), all = [], opts = seen[T.id] && ALT[T.id] ? [s.say].concat(ALT[T.id]) : [s.say], line = opts[Math.floor(Math.random() * opts.length)]; let over = false, tm = 0;
     el.id = 'ent'; el.className = 'wait' + (s.dark ? ' dark' : '') + (/^#[0-3]/.test(T.felt) ? ' dkF' : ''); const own = ROOMS[T.id];
     el.style.cssText = `--felt:${T.felt};` + (own ? '--e:345px;--y:500px;--z:1.6' : '--e:234px;--y:440px;--z:1.9');   // e: far edge of the table in the room art, y: where it sits here, z: zoom
-    el.innerHTML = `<canvas class="eBg" style="${s.hue ? `filter:hue-rotate(${s.hue}deg)` : ''}"></canvas><div class="eSign"><b>${T.name}</b><span>${T.sub.split(' · ')[0]}</span></div><div class="eSay">${s.say}</div><div class="eP"></div><div class="eT">${s.p}</div>`;
+    el.innerHTML = `<canvas class="eBg" style="${s.hue ? `filter:hue-rotate(${s.hue}deg)` : ''}"></canvas><div class="eSign"><b>${T.name}</b><span>${T.sub.split(' · ')[0]}</span></div><div class="eSay">${line}</div><div class="eP"></div><div class="eT">${s.p}</div>`;
     const end = () => { if (over) return; over = true; clearTimeout(tm); store.set({ ents: Object.assign(store.get().ents || {}, { [T.id]: 1 }) }); el.classList.add('bye'); done(); setTimeout(() => { all.forEach(r => { try { r.cleanup(); } catch (e) {} }); el.remove(); }, 260); };
     const add = (ab, cls, box, trig, at, host = el) => { const c = document.createElement('canvas'); c.className = cls; if (box) c.style.cssText = box; host.appendChild(c);
       return makeRive(c, ab, 'State Machine 1', true).then(r => { if (!r) return; all.push(r); if (over) return r.cleanup(); stand(r); if (trig) [].concat(trig).forEach((t, i) => setTimeout(() => over || fire(r, t), at + i * 850)); if (ab === 'F_Dealer') setTimeout(() => over || fire(r, 'talk2'), at + 250); }); };   // a second mood is a second beat (seen on the longer first visit)

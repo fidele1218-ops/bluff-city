@@ -630,6 +630,7 @@ function choose(k) {
   sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15);
   const lab = sp.acts[k], kind = kindOf(lab);
   sfx(kind === 'fold' ? 'fold' : kind === 'call' ? 'call' : kind === 'jam' ? 'allin' : /3-bet|4-bet/.test(lab) ? 'raise3' : 'raise');
+  if (BC_TALK.shove && (kind === 'jam' || /3-bet|4-bet/.test(lab))) BC_TALK.shove(kind !== 'jam');   /* you go all-in or re-raise: the table notices */
   if (kind !== 'fold') { const amt = /^Check/.test(lab) ? String(st.inv[sp.hero] || 1) : lab.split(' ').pop(); st.inv[sp.hero] = +amt; st.acts[sp.hero] = { kind, amt }; st.last = sp.hero; }
   const id = sp.st + '|' + sp.line.join('/') + '#' + h;
   st.wrong = st.wrong.filter(x => x !== id); if (v === 'bad') st.wrong.push(id);
@@ -764,6 +765,7 @@ function chooseFlop(k) {
   const v = ev ? (evOk || often ? 'good' : 'bad') : BC_FLOP.grade(fr, k);
   st.runLoss += loss;
   sfx(v); buzz(v === 'bad' ? [30, 40, 30] : 15); sfx(kind === 'fold' ? 'fold' : kind === 'call' ? 'call' : 'raise');
+  if (kind === 'raise' && BC_TALK.shove && Math.random() < .6) BC_TALK.shove(true, true);   /* you bet or raise the flop: the other one looks up */
   const amt = kind === 'raise' ? +lab.split(' ').pop() : /^Call/.test(lab) ? G.q.fl.s.bet : 0;
   st.acts[hero] = { kind, say: lab }; if (amt) st.inv[hero] = amt; st.last = hero;
   st.pick = k; st.runN++; st.runPts += v === 'good' ? 1 : v === 'mix' ? 0.5 : 0;
@@ -799,6 +801,8 @@ $('#next').onclick = () => {
     $('#runLoss').textContent = '−' + st.runLoss.toFixed(2) + ' bb'; $('#runLoss').parentNode.classList.toggle('hidden', !!G.T.flop && !st.runLoss); $('#runBest').textContent = Math.max(was, pct) + '%';
     $('#result').classList.add('hidden'); $('#runEnd').classList.remove('hidden'); const top = rec && was, low = pct < 50, two = (id, ab, a, b) => { reactRv(id, ab, a); later(1500, () => REACT[id].then(r => r && !$('#runEnd').classList.contains('hidden') && fire(r, b))); };
     confetti('#runEnd', pass ? (top ? 34 : 18) : 0);   // confetti falls past the sheet: more for a new best
+    { const q = $('#runSay'), L = top ? ['A new best! Bravo!', 'The house salutes you.', 'Frame that one.'] : pass ? ['Clean run. Well played.', 'The chips like you.', 'Nicely dealt with.'] : low ? ['Rough shoe. Shuffle up?', 'The cards owe you one.', 'Shake it off.'] : ['So close. One more?', 'Almost there.', 'A whisker short.'];
+      q.classList.remove('show'); q.textContent = L[st.runN % 3]; later(700, () => { if ($('#runEnd').classList.contains('hidden')) return; q.classList.add('show'); REACT.dealerRv && REACT.dealerRv.then(r => r && fire(r, 'talk2')); }); }   /* the dealer says a word about the run */
     two('dealerRv', 'F_Dealer', top ? 'cheer' : pass ? 'correct' : low ? 'cry' : 'shake', pass ? 'bow' : 'nod');   // the dealer and your peach on the sheet: two beats each, by grade
     two('runHeroRv', 'F_Hero', top ? 'cheer' : pass ? 'correct' : low ? 'cry' : 'nervous', top ? 'jump' : pass ? 'wink' : low ? 'yawn' : 'tilt');
     GEO.forEach((g, i) => g.rive && !g.hero && setTimeout(() => fire(g.rive, pass ? ['correct', 'wave', 'wow'][i % 3] : ['laugh', 'smug', 'nod'][i % 3]), 200 + i * 120)); return;   // the table cheers a pass, teases a miss

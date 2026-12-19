@@ -219,7 +219,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tDraw i.on{background:#FF5A36;color:#FFFDF8}.tDraw i.miss{outline:2px dashed #D7261E;outline-offset:-2px;background:#FFE08A}.tDraw i.xtra{outline:2px solid #1B1A17;outline-offset:-2px;opacity:.5}
 /* street home */
 #street{position:absolute;inset:0;width:390px;height:844px;touch-action:none}
-#streetPass{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;pointer-events:none}#streetPass canvas{position:absolute;left:0;top:548px;width:104px;height:104px;visibility:hidden;will-change:transform}
+#streetPass{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;pointer-events:none}#passSay{position:absolute;top:562px;transform:translate(-50%,-100%) scale(.6);opacity:0;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:14px;padding:3px 9px;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:2px 2px 0 #1B1A17;transition:opacity .15s,transform .2s}#passSay.show{opacity:1;transform:translate(-50%,-100%)}#passSay:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:#1B1A17;border-bottom:0}#streetPass canvas{position:absolute;left:0;top:548px;width:104px;height:104px;visibility:hidden;will-change:transform}
 #streetHero{position:absolute;left:125px;top:540px;width:130px;height:130px;pointer-events:none;visibility:hidden;transform-origin:50% 100%}
 #streetFg{position:absolute;inset:0;width:390px;height:844px;pointer-events:none;visibility:hidden}
 #home .topbar{position:relative;z-index:2;left:0;right:0;top:0;margin:12px 12px 0}
@@ -314,6 +314,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* hero / dealer reaction peeking over the sheet edge */
 .reactRv{position:absolute;width:132px;height:132px;top:-116px;left:-18px;pointer-events:none}#runEnd .sheetBox{position:relative}#runEnd .title{position:static}#dealerRv{left:auto;right:-6px}
+#runSay{position:absolute;right:104px;top:-92px;max-width:150px;background:#FFFDF8;border:2.5px solid #1B1A17;border-radius:14px;padding:4px 10px;font-weight:800;font-size:14px;line-height:1.2;box-shadow:2px 2px 0 #1B1A17;opacity:0;transform:scale(.6);transform-origin:100% 60%;transition:opacity .15s,transform .2s;pointer-events:none}#runSay.show{opacity:1;transform:none}#runSay:after{content:'';position:absolute;right:-9px;top:50%;margin-top:-7px;border:7px solid transparent;border-left-color:#1B1A17;border-right:0}
 /* museum zoom: piece on the mat of the Rive gold frame */
 .mStage{position:relative;width:min(370px,calc(100vw - 20px));aspect-ratio:370/480}.mStage canvas{position:absolute;inset:0;width:100%;height:100%}.mStage .mBig{position:absolute;left:5.4%;right:5.4%;top:9.6%;bottom:2.9%;max-width:none;width:auto;overflow:auto}.mStage.rv .mBig{background:none;border:0;outline:0;animation:mIn .5s .75s both}@keyframes mIn{from{opacity:0;transform:translateY(-8px)}}
 .fxRv{position:absolute;left:75px;top:500px;width:240px;height:240px;pointer-events:none;z-index:25}
