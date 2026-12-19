@@ -30,7 +30,7 @@ const TABLES = [   // Casino > Cash rows by street (Preflop now; Flop/Turn/River
   { id: 'c40', name: 'Cash 40', sub: '40bb · open, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#E2E8B8', data: 'cash', filter: s => s.st === 40 },
   { id: 'c20', name: 'Cash 20', sub: '20bb · open, call, 3-bet, all-in', mark: '20', felt: '#EBDDA8', data: 'cash', filter: s => s.st === 20 },
   { id: 'alley', name: 'Back Alley', sub: '20-100bb · every spot', mark: '🌙', felt: '#3A3440', data: 'cash' },
-  ...[100, 60, 40, 20].map((st, i) => ({ id: 'f' + st, row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up flop: check, bet, call, raise', mark: st, felt: '#BFD7FF', flop: 1, st: [st] })),
+  ...[100, 60, 40, 20].map((st, i) => ({ id: 'f' + st, row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up, check, bet, call, raise', mark: st, felt: '#BFD7FF', flop: 1, st: [st] })),
   ...['Turn', 'River'].map(r => ({ id: r.toLowerCase(), row: r, name: r + ' tables', sub: '20-100bb · ' + r.toLowerCase(), mark: '♠', felt: '#BFD7FF', soon: true })),
   { id: 't100', kind: 'tourney', row: 'Preflop', name: 'Tourney 100', sub: '100bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '100', felt: '#FFF0B8', data: 't100', dead: 1 },
   { id: 'tourney', kind: 'tourney', name: 'Tourney 40', sub: '40bb · open, limp, call, 3-bet, 4-bet, all-in', mark: '40', felt: '#FFE08A', data: 'tourney', dead: 1, filter: s => s.st === 40 },
@@ -40,7 +40,7 @@ const TABLES = [   // Casino > Cash rows by street (Preflop now; Flop/Turn/River
   { id: 'tmain', kind: 'tourney', name: 'Main Event', sub: '4-40bb · every spot', mark: '🏆', felt: '#2E2A3A', data: 'tourney', dead: 1 },
   { id: 'bubble', kind: 'tourney', row: 'ICM', name: 'Bubble', sub: '10-30bb · all-in, call (ICM)', mark: 'ICM', felt: '#FFC9B8', data: 'icm', dead: 1, filter: s => s.sc.startsWith('bubble') },
   { id: 'ftable', kind: 'tourney', name: 'Final table', sub: '8-40bb · all-in, call (ICM)', mark: 'FT', felt: '#FFB0A0', data: 'icm', dead: 1, filter: s => s.sc.startsWith('final') },
-  ...[40, 25, 20, 15].map((st, i) => ({ id: 'tf' + st, kind: 'tourney', row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up flop with BB ante: check, bet, call, raise', mark: st, felt: '#BFD7FF', flop: 1, dir: 'tflop', st: [st] }))
+  ...[40, 25, 20, 15].map((st, i) => ({ id: 'tf' + st, kind: 'tourney', row: i ? undefined : 'Flop', name: 'Flop ' + st, sub: st + 'bb · heads-up, BB ante, check, bet, call, raise', mark: st, felt: '#BFD7FF', flop: 1, dir: 'tflop', st: [st] }))
 ];
 // seats clockwise from hero; x/head = scene coords of the head centre, S = canvas size, bx/by = bet spot on the felt
 const GEO = [
@@ -358,13 +358,16 @@ function drawLobby() {
   $$('#gymTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === K));
   let row = null;
   TABLES.filter(T => (T.kind || 'cash') === K).forEach(T => {
-    if (T.row && T.row !== row) { row = T.row; const h = document.createElement('div'); h.className = 'secT'; h.textContent = row; box.appendChild(h); }
+    if (T.row && T.row !== row) { row = T.row; const h = document.createElement('div'); h.className = 'secT'; h.innerHTML = `<span>${row}</span>`; box.appendChild(h); }
     const best = bestOf(T.id), pro = !!T.flop, open = !T.soon && (!pro || isPro());   // preflop tables all open; flop tables = Pro
     const b = document.createElement('button');
     b.className = 'tbl' + (T.soon ? ' soon' : open ? '' : ' locked');
-    b.innerHTML = `<div class="mk" style="background:${T.felt}">${T.mark}</div><div><div class="nm">${T.name}</div><div class="sb">${T.sub}</div>
-      <div class="ch">${T.soon ? '<span>Soon</span>' : `${best ? `<span>Best ${best}%</span>` : '<span>Not played</span>'}${open ? (isPro() ? '' : '<span class="cost">🧃 1</span>') : '<span class="cost pro">PRO</span>'}`}</div></div>
-      ${!open && !T.soon ? '<div class="lock">🔒</div>' : ''}`;
+    // a poker chip with the stack, the name with its depth, the moves you practise as one line of dots, and on the right what it costs and your best
+    const [depth, moves = ''] = T.sub.split(' · '), dark = parseInt(T.felt.slice(1, 3), 16) < 128;
+    const tag = T.soon ? '<span class="tg">Soon</span>' : !open ? '<span class="tg pro">PRO</span>' : isPro() ? '' : '<span class="tg">🧃 1</span>';
+    b.innerHTML = `<div class="mk${dark ? ' dk' : ''}${String(T.mark).length > 2 ? ' l3' : ''}" style="--f:${T.felt}"><b>${T.mark}</b></div>
+      <div class="tx"><div class="nm">${T.name} <small>${depth}</small></div><div class="sb">${moves.split(', ').map(m => `<i>${m}</i>`).join('')}</div></div>
+      <div class="rt">${tag}${best ? `<em>${best}%</em>` : ''}</div>`;
     b.onclick = () => {
       const host = t => window.BC_HOST && BC_HOST('lobby', t);   // the pineapple at the top of the list reacts
       if (T.soon) { sfx('nope'); host('shrug'); return; }

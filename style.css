@@ -407,3 +407,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 #runEnd .cf,#tut .cf{position:absolute;top:-16px;width:9px;height:13px;border:1.5px solid #1B1A17;pointer-events:none;opacity:0;animation:cfFall 2.2s cubic-bezier(.3,.1,.7,1) both}
 @keyframes cfFall{0%{opacity:1;transform:translate(0,0) rotate(var(--r))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),620px) rotate(calc(var(--r) + 540deg))}}
 @media (prefers-reduced-motion:reduce){#runEnd .cf,#tut .cf{display:none}}
+/* Casino lobby: Cash | Tournament switch and table cards (poker-chip mark, moves as one dotted line, cost + best on the right) */
+#gymTabs{gap:4px;padding:4px;border:2.5px solid #1B1A17;border-radius:22px;background:rgba(27,26,23,.55);box-shadow:0 3px 0 #1B1A17;backdrop-filter:blur(2px)}
+#gymTabs button,#gymTabs button.on{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 6px 6px;border:0;border-radius:17px;background:transparent;color:#FFF4D6;box-shadow:none;transition:background .2s,color .2s}
+#gymTabs button b{font:800 17px 'Space Grotesk',system-ui}#gymTabs button small{font:500 12px 'Space Grotesk',system-ui;opacity:.75}
+#gymTabs button.on{background:#FFE08A;color:#1B1A17;box-shadow:inset 0 -3px 0 rgba(27,26,23,.18)}
+#lobby #tables{top:192px;gap:10px}
+#lobby .secT{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#lobby .secT::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(255,244,214,.35)}
+#lobby .tbl{gap:12px;padding:10px 12px;border-radius:18px;box-shadow:0 4px 0 #1B1A17}
+#lobby .tbl .mk{width:54px;height:54px;border-radius:50%;border:2.5px solid #1B1A17;padding:5px;
+  background:repeating-conic-gradient(#1B1A17 0 20deg,#FFFDF8 20deg 40deg)}
+#lobby .tbl .mk b{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:2px dashed rgba(27,26,23,.45);background:var(--f);font-size:17px;font-weight:800;color:#1B1A17}
+#lobby .tbl .mk.l3 b{font-size:14.5px;letter-spacing:-.03em}#lobby .tbl .mk.dk b{color:#FFF4D6;border-color:rgba(255,244,214,.4)}
+#lobby .tbl .tx{flex:1;min-width:0}
+#lobby .tbl .nm{font-size:18px;line-height:1.15}#lobby .tbl .nm small{font-size:13px;font-weight:700;color:#8A8478;margin-left:2px}
+#lobby .tbl .sb{display:flex;flex-wrap:wrap;margin-top:3px;font-size:13.5px;line-height:1.35;color:#6E695E}
+#lobby .tbl .sb i{font-style:normal;white-space:nowrap}#lobby .tbl .sb i:not(:last-child)::after{content:'·';margin:0 5px;color:#B5AE9F}
+#lobby .tbl .rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+#lobby .tbl .rt .tg{font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;border:2px solid #1B1A17;background:#FFE08A;white-space:nowrap}
+#lobby .tbl .rt .tg.pro{background:#1B1A17;color:#FFE08A}
+#lobby .tbl .rt em{font-style:normal;font-size:13px;font-weight:800;color:#2F7A3E}#lobby .tbl .rt em::before{content:'Best ';font-weight:600;color:#8A8478}
+#lobby .tbl .rt .lk{font-size:14px}
+#lobby .tbl.soon{opacity:.55}#lobby .tbl.soon .rt .tg{background:#F4EFE4}
