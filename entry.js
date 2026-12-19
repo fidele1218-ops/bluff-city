@@ -62,10 +62,10 @@
     el.innerHTML = `<canvas class="eBg" style="${s.hue ? `filter:hue-rotate(${s.hue}deg)` : ''}"></canvas><div class="eSign"><b>${T.name}</b><span>${T.sub.split(' · ')[0]}</span></div><div class="eSay">${s.say}</div><div class="eP"></div><div class="eT">${s.p}</div>`;
     const end = () => { if (over) return; over = true; clearTimeout(tm); store.set({ ents: Object.assign(store.get().ents || {}, { [T.id]: 1 }) }); el.classList.add('bye'); done(); setTimeout(() => { all.forEach(r => { try { r.cleanup(); } catch (e) {} }); el.remove(); }, 260); };
     const add = (ab, cls, box, trig, at, host = el) => { const c = document.createElement('canvas'); c.className = cls; if (box) c.style.cssText = box; host.appendChild(c);
-      return makeRive(c, ab, 'State Machine 1', true).then(r => { if (!r) return; all.push(r); if (over) return r.cleanup(); stand(r); if (trig) [].concat(trig).forEach((t, i) => setTimeout(() => over || fire(r, t), at + i * 850)); }); };   // a second mood is a second beat (seen on the longer first visit)
+      return makeRive(c, ab, 'State Machine 1', true).then(r => { if (!r) return; all.push(r); if (over) return r.cleanup(); stand(r); if (trig) [].concat(trig).forEach((t, i) => setTimeout(() => over || fire(r, t), at + i * 850)); if (ab === 'F_Dealer') setTimeout(() => over || fire(r, 'talk2'), at + 250); }); };   // a second mood is a second beat (seen on the longer first visit)
     document.getElementById('stage').appendChild(el); el.onclick = end; tm = setTimeout(end, 4500);   // safety net
     const bg = el.querySelector('.eBg');
-    Promise.all([makeRive(bg, own ? 'N_BG_' + own : 'TableBG', 'State Machine 1').then(r => r && (all.push(r), over && r.cleanup())), add('F_Dealer', 'eD ' + s.d, '', s.m || ['raise', 'wink'], 800, el.querySelector('.eP')),
+    Promise.all([makeRive(bg, own ? 'N_BG_' + own : 'TableBG', 'State Machine 1').then(r => r && (all.push(r), over && r.cleanup())), add('F_Dealer', 'eD ' + s.d, '', s.m || ['sig', 'raise'], 800, el.querySelector('.eP')),
       ...s.g.map(([n, side, y, w, t], i) => add(n, 'eG ' + side, `${side === L ? 'left' : 'right'}:-22px;top:${y}px;width:${w}px;height:${w}px;--a:${.45 + i * .1}s`, ['walk'].concat(t || 'think'), 150))   // they walk in (the slide ends at about 1 s), then play
     ]).then(() => { if (over) return; el.classList.remove('wait'); clearTimeout(tm); tm = setTimeout(end, ms); setTimeout(() => over || sfx('tap'), 800); });   // everything starts together once the characters are in
   }));

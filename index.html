@@ -36,7 +36,7 @@
     <div id="streetNav"></div>
     <button class="hidden" id="play"></button><button class="hidden" id="acad"></button>
     <div id="settings" class="sheet hidden">
-      <div class="sheetBox">
+      <div class="sheetBox"><canvas id="setRv" class="reactRv"></canvas>
         <div class="row"><span id="sfxLab">Sound</span><button class="tog" data-k="sfx"></button></div>
         <div class="row"><span>Music</span><button class="tog" data-k="music"></button></div>
         <div class="row"><span>Vibration</span><button class="tog" data-k="vibe"></button></div>
@@ -105,7 +105,7 @@
       <div id="rows"></div>
       <div class="resBtns"><button class="pill" id="rangeBtn">Range</button><button class="pill hidden" id="labBtn">🧪 Lab</button><button class="pill hot" id="next">Next hand</button></div>
     </div>
-    <div id="range" class="sheet hidden"><div class="sheetBox"><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
+    <div id="range" class="sheet hidden"><div class="sheetBox"><canvas id="rangeRv" class="reactRv"></canvas><div id="rangeTitle"></div><div id="grid"></div><div id="legend"></div><button class="pill" id="closeRange">Close</button></div></div>
     <div id="runEnd" class="sheet hidden"><div class="sheetBox center"><canvas id="runHeroRv" class="reactRv"></canvas><canvas id="dealerRv" class="reactRv"></canvas><div class="title">Run over</div><div id="score"></div><div id="earned" class="earned"></div><div class="row"><span>EV lost</span><b id="runLoss"></b></div><div class="row"><span>Best</span><b id="runBest"></b></div><div class="resBtns"><button class="pill" id="toLobby">Lobby</button><button class="pill hot" id="again">Again</button></div></div></div>
     <div id="curtain"><div>Dealing…</div></div>
   </section>

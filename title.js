@@ -71,6 +71,7 @@
     at(t += 1900, () => act(b, 'think')); at(t += 800, () => bet(c, 5)); at(t += 900, () => fold(win === b ? a : b)); at(t += 600, () => bet(win === c ? (win === b ? a : a) : win, 5)); at(t + 500, () => o.forEach(n => !out.has(n) && act(n, n === win ? (hand % 2 ? 'wink' : 'smug') : hand % 2 ? 'sus' : 'nervous')));
     at(t += 1100, () => { pull(); o.forEach(n => n === win ? act(n, 'correct') : act(n, out.has(n) && n !== a && n !== b && n !== c ? 'wow' : hand % 3 ? 'wrong' : 'shrug')); act('Dealer', 'correct'); });
     at(t += 500, () => pot.forEach((e, i) => { const s = SEATS[win]; put(e, s.c[0] - 14 + (i % 3) * 14, s.c[1] + 8 - Math.floor(i / 3) * 4); }));
+    at(t + 900, () => act('Dealer', 'sig'));   // the dealer shuffles for the next hand
     at(t += 2100, () => bits.forEach(gone)); at(t += 500, () => { hand++; play(); });
   }
   function close() { if (!on) return; on = false; timers.forEach(clearTimeout); el.classList.add('bye'); setTimeout(() => { all.forEach(r => { try { r.cleanup(); } catch (e) {} }); el.remove(); css.remove(); }, 380); }

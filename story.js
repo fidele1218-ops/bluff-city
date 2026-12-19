@@ -182,7 +182,7 @@
   function paintTut() {
     const st = STEPS[TS], body = $('#tutBody');
     sayTut(st.say || st.q || st.choice || (st.rg ? `${st.label}. Red squares are the hands played, half-red ones sometimes.` : ''));
-    if (TS) tutFire(st.hand || st.q || st.choice ? (TS % 2 ? 'lean' : 'tilt') : /\?\s*$/.test(st.say || '') ? 'sus' : /!/.test(st.say || '') ? ['wow', 'raise', 'laugh'][TS % 3] : ['nod', 'lookR', 'smug', 'nod', 'lookL', 'wink'][TS % 6], 260);   // the teacher acts each line: leans in for a question, livens up on a '!'
+    if (TS) tutFire(st.hand ? ['sig', 'lean', 'tilt'][TS % 3] : st.q || st.choice ? (TS % 2 ? 'lean' : 'tilt') : /\?\s*$/.test(st.say || '') ? 'sus' : /!/.test(st.say || '') ? ['wow', 'raise', 'laugh'][TS % 3] : ['nod', 'lookR', 'smug', 'nod', 'lookL', 'wink'][TS % 6], 260);   // the teacher acts each line: leans in for a question, livens up on a '!'
     $('#tutDots').innerHTML = `<i style="width:${Math.round((TS + 1) / STEPS.length * 100)}%"></i>`;
     $('#tutNext').classList.toggle('hidden', !!(st.hand || st.q || st.choice)); $('#tutNext').textContent = 'NEXT';
     if (st.grid) {
@@ -278,7 +278,7 @@
   }
   portrait();
   $('#tutFig').onclick = () => { if (REVEAL) return tutFire('wink'); sayTut(HINT[figTaps++ % HINT.length]); sfx('tap'); tutFire(['sus', 'lookL', 'shrug', 'shake', 'nervous', 'lean'][(figTaps - 1) % 6]); };   // poke the dealer
-  function sayTut(t) { const b = $('#tutSay'); b.innerHTML = t; b.classList.toggle('long', b.textContent.length > 70); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+  function sayTut(t) { const b = $('#tutSay'); b.innerHTML = t; if (t) { tutFire('talk2', 150); if (b.textContent.length > 60) tutFire('talk2', 1500); } b.classList.toggle('long', b.textContent.length > 70); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
 
 
 
@@ -586,7 +586,7 @@
     if (on && !h.r && window.makeRive) { h.r = 1; makeRive($('#' + h.cv), h.ab, 'State Machine 1', true).then(r => { h.r = r; if (r) { stand(r); current === k ? hi(r) : r.pause(); } }); }
     else if (h.r && h.r.play) { if (on) { h.r.play(); fire(h.r, 'reset'); hi(h.r); } else h.r.pause(); } } }, 300);
   window.BC_HOST = (k, t) => hostFire(k, t);
-  $('#gymTabs').addEventListener('click', () => hostFire('lobby', ['nod', 'lookL', 'wink'][Date.now() % 3]));
+  $('#gymTabs').addEventListener('click', () => hostFire('lobby', ['nod', 'sig', 'wink'][Date.now() % 3]));
   function openAcademy() { $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== 'academy')); current = 'academy'; loadData('academy').then(a => { addGen(a); drawAcademy(); setTimeout(loadAll, 800); }); }   // the list needs only academy.json; solver data follows in the background
   const TABS = [[0, 'Basics'], [7, 'Rules'], [6, 'Math'], [1, 'Advanced'], [2, 'Tourney'], [5, 'ICM'], [4, 'Postflop'], [3, 'Drills']];
   // generated chapters (tools/app/build_academy.py -> data/academy.json): steps are plain data, picks are declarative
@@ -974,7 +974,7 @@
     if (fc && window.BC_VILLAGE) { fc.width = W * dpr; fc.height = H * dpr; SV.dpr = dpr; SV.fg = fc.getContext('2d'); fc.style.visibility = 'visible'; }
     const hc = $('#streetHero');
     if (hc && window.makeRive) makeRive(hc, 'F_Hero', 'State Machine 1', true).then(r => { if (!r) return; SV.hero = hc; SV.heroR = r; hc.style.visibility = 'visible'; 
-      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.snow ? ['wow', 'lookL', 'cheer', 'lookR', 'tilt'] : SV.M.rain ? ['lookL', 'nervous', 'lookR', 'shrug', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'tap', 'lookR', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
+      setInterval(() => { if (!SV.heroOff && !SV.walk && !SV.heroWalk && !document.hidden) fire(r, (SV.M.snow ? ['wow', 'lookL', 'cheer', 'lookR', 'tilt'] : SV.M.rain ? ['lookL', 'nervous', 'lookR', 'shrug', 'sus'] : SV.M.t === 'night' ? ['yawn', 'lookL', 'yawn', 'lookR', 'yawn'] : ['lookL', 'lookR', 'tap', 'sig', 'yawn'])[Math.random() * 5 | 0]); }, 5600); });   // standing in the street, the peach looks around
     $('#streetNav').innerHTML = PLACES.map((p, k) => `<button data-k="${k}" title="${p.name}" class="${p.ri ? '' : 'emo'}"><canvas></canvas>${p.ri ? '' : `<i>${p.ic}</i>`}<span>${p.short || p.name.replace(/^The /, '').split(' ')[0]}</span></button>`).join('');
     if (window.makeRive) $$('#streetNav button').forEach((b, k) => PLACES[k].ri && makeRive(b.querySelector('canvas'), 'N_Icon_' + PLACES[k].ri, 'State Machine 1', true).then(r => {
       const sel = r && r.viewModelInstance && r.viewModelInstance.boolean('selected'); if (sel) { b.sel = sel; b.classList.add('rv'); r.resizeDrawingSurfaceToCanvas(); sel.value = k === SV.idx; } }));
@@ -991,7 +991,7 @@
     };
     paintDots();
     // a passer-by: one fruit at a time walks along the pavement behind the peach, stops to greet, walks on (each fruit's canvas is made once and kept paused)
-    const PS = { next: 7, pool: {}, p: null, n: 0 }, HI = { Theo: ['wave', 'wave'], Jun: ['nod', 'wave'], Mika: ['bow', 'tilt'], Dex: ['jump', 'wave'], Rosa: ['wink', 'laugh'], Dealer: ['bow', 'bow'] };
+    const PS = { next: 7, pool: {}, p: null, n: 0 }, HI = { Theo: ['sig', 'wave'], Jun: ['nod', 'wave'], Mika: ['bow', 'tilt'], Dex: ['jump', 'wave'], Rosa: ['sig', 'laugh'], Dealer: ['bow', 'bow'] };
     const passTick = (dt, dCam) => {
       const box = $('#streetPass'); if (!box || !window.makeRive) return;
       let p = PS.p;

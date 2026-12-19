@@ -39,6 +39,14 @@
       idle: ['Take your time, dear.', 'Anyone want pie?', 'Follow your heart!', 'I\'d call.'], prem: ['Ooh, what\'s that smile?', 'Good cards, honey?'],
       ace: ['An ace! Lovely.'], pair: ['Two of a kind, aww.'], mono: ['They all match!'], high: ['Ooh, royalty!'], low: ['Such little ones.'] }
   };
+  const FLOPS = {   // more to say about a flop: [ace, pair, mono, high, low], two each
+    Theo: [['Ace on board. Mine!', 'I love an ace.'], ['Paired board. Fire away!', 'Somebody has trips. Me.'], ['Flush weather!', 'One suit. I have it.'], ['Broadway! My street.', 'Big board, big bets.'], ['Rags. I bet anyway.', 'Small cards, big mouth.']],
+    Jun: [['Ace, dude. Classic.', 'Is ace good here?'], ['Double trouble.', 'Same same.'], ['Matching outfits.', 'All one colour, whoa.'], ['Picture cards, nice.', 'So many faces.'], ['Little guys.', 'Low tide, man.']],
+    Mika: [['The ace helps the raiser.', 'I expected that ace.'], ['Paired. Be careful.', 'A pair on board. Hm.'], ['Three of a suit. Sigh.', 'I fold to any bet.'], ['Too many big cards.', 'Somebody hit that.'], ['A quiet board.', 'Small cards. Safe.']],
+    Dex: [['Ace high: bet small.', 'Range advantage: raiser.'], ['Paired: bet often.', 'Trips are rare. Bet.'], ['Monotone: check more.', 'Flush combos: few.'], ['Broadway: range bet.', 'Top pairs everywhere.'], ['Low: caller\'s board.', 'Low board: slow down.']],
+    Rosa: [['An ace for somebody!', 'Ace! How exciting.'], ['A matching pair!', 'Twins on the table.'], ['All one suit, how neat.', 'Like a matching set!'], ['So many fancy cards!', 'Kings and queens, dear.'], ['Teeny tiny cards.', 'Little ones. Sweet.']]
+  };
+  for (const n in FLOPS) ['ace', 'pair', 'mono', 'high', 'low'].forEach((k, i) => MORE[n][k].push(...FLOPS[n][i]));
   for (const n in MORE) for (const k in MORE[n]) LINES[n][k] = [...(LINES[n][k] || []), ...MORE[n][k]];
   for (const n in LINES) LINES[n].idle.push(...LINES[n].tell.filter(t => t.length < 32));
 
@@ -71,7 +79,7 @@
   };
   let last = 0;
   // p = chance to speak; a bubble stays readable for at least 1.7 s before another one replaces it
-  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug', 'tilt'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'], reply: ['sus', 'nod', 'smug', 'shake', 'tilt'] };
+  const FACE = { idle: ['yawn', 'lookL', 'lookR', 'nod', 'smug', 'tilt', 'sig', 'sig'], prem: ['sus', 'sus', 'lookL', 'lookR', 'nervous'], ace: ['wow', 'nod', 'smug'], high: ['smug', 'nod'], low: ['shake', 'nod', 'yawn'], reply: ['sus', 'nod', 'smug', 'shake', 'tilt'] };
   function say(g, k, p, v) {
     const now = Date.now(); if (!g || g.hero || g.out || !g.name || Math.random() > p || now - last < 1700) return false;
     const t = line(g.name, k); if (!t) return false;
@@ -89,12 +97,12 @@
     const dpr = window.devicePixelRatio || 1; try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr * k); } catch (e) {}   // redraw the face sharp at close-up size
     const el = document.createElement('div'); el.id = 'jam';
     el.innerHTML = `<div class="dk"></div><div class="sp"></div><div class="bn"><small>${nick(g.name)} is</small>ALL IN<b>${lab.split(' ').pop()}bb</b></div><div class="ln"></div>`;
-    el.querySelector('.ln').textContent = line(g.name, 'jam');
+    el.querySelector('.ln').textContent = line(g.name, 'jam'); setTimeout(() => fire(g.rive, 'talk2'), 650);
     $('#table').insertBefore(el, $('#hand'));
     later(350, () => voice(g.name, { Theo: 'laugh', Jun: 'gasp', Mika: 'sigh', Dex: 'hmm', Rosa: 'laugh' }[g.name]));
     later(780, () => fire(g.rive, { Theo: 'smug', Jun: 'nervous', Mika: 'wink', Dex: 'nod', Rosa: 'laugh' }[g.name] || 'smug'));   // after the slam, each in their own way
     later(1800, () => cam(null));
-    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus', 'sink', 'jump'])); }, i * 90)));   // the table jumps
+    later(1950, () => inHand().forEach((o, i) => o !== g && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'nervous', 'sus', 'sink', 'jump'])); }, lag(o))));   // the table jumps
     setTimeout(() => el.classList.add('off'), 1800); setTimeout(() => sc.classList.remove('jam'), 2080);
     setTimeout(() => { el.remove(); try { g.rive && g.rive.resizeDrawingSurfaceToCanvas(dpr); } catch (e) {} }, 2300);
   }
@@ -108,7 +116,13 @@
     ['Jun', 'Nice hat, Berry.', 'nod', 'Rosa', 'Those are my leaves, dear.', 'laugh'], ['Mika', 'Too loud, Piney.', 'sus', 'Theo', 'Too quiet, Grapey!', 'laugh'],
     ['Rosa', 'Snack after this, Avo?', 'wave', 'Jun', 'Always, dude.', 'nod'], ['Dex', 'Your tell is showing.', 'lean', 'Mika', 'I have no tells.', 'smug'],
     ['Jun', 'Chill, little dude.', 'shrug', 'Dex', 'I am chill. Statistically.', 'nervous'], ['Mika', 'You call too much, Berry.', 'shake', 'Rosa', 'I just love flops!', 'shrug'],
-    ['Theo', 'Who brought the chart kid?', 'laugh', 'Dex', 'The chart brought me.', 'nod'], ['Rosa', 'Grapey, you look sour.', 'lean', 'Mika', 'I am a grape.', 'shrug']];
+    ['Theo', 'Who brought the chart kid?', 'laugh', 'Dex', 'The chart brought me.', 'nod'], ['Rosa', 'Grapey, you look sour.', 'lean', 'Mika', 'I am a grape.', 'shrug'],
+    ['Theo', 'A toast to my stack!', 'sig', 'Mika', 'It was mine an hour ago.', 'sus'], ['Dex', 'Let me check my notes.', 'sig', 'Rosa', 'Check the flop, dear.', 'laugh'],
+    ['Jun', 'Is it lunch yet?', 'sig', 'Theo', 'You just ate, Avo!', 'laugh'], ['Mika', 'Hmph.', 'sig', 'Rosa', 'Was that a tell, Grapey?', 'lean'],
+    ['Rosa', 'Deal me something pretty!', 'sig', 'Dex', 'Pretty is not a hand rank.', 'shake'], ['Theo', 'I never fold!', 'cheer', 'Dex', 'That explains your graph.', 'smug'],
+    ['Jun', 'What beats a flush again?', 'tilt', 'Mika', 'Paying attention.', 'sus'], ['Rosa', 'Lucky seat today, Piney?', 'wink', 'Theo', 'My seat is always lucky!', 'cheer'],
+    ['Dex', 'Nine percent, by the way.', 'tap', 'Jun', 'Of what, little dude?', 'tilt'], ['Mika', 'Hurry up, Avo.', 'tap', 'Jun', 'Good things ripen slowly.', 'nod'],
+    ['Theo', 'Blink if you bluff, Blu.', 'lean', 'Dex', 'I blink at a fixed rate.', 'nervous'], ['Rosa', 'Good game, everyone!', 'bow', 'Mika', 'It is hand three.', 'shrug']];
   const VO = { laugh: 'laugh', slam: 'grunt', shake: 'sigh', yawn: 'sigh', wave: 'gasp', wink: 'laugh' };   // the little voice that goes with a face
   let duoBag = [];
   function duo(n) {
@@ -126,11 +140,12 @@
   const w = (g, m) => (TASTE[g.name] || {})[m] || 1;
   const mood = (g, ms) => { let r = Math.random() * ms.reduce((a, m) => a + w(g, m), 0); return ms.find(m => (r -= w(g, m)) < 0) || ms[0]; };   // one of ms, by this fruit's taste
   const fan = (gs, m) => { let r = Math.random() * gs.reduce((a, g) => a + w(g, m), 0); return gs.find(g => (r -= w(g, m)) < 0) || gs[0]; };   // the seat most likely to do m
+  const LAG = { Theo: 0, Rosa: 70, Dex: 130, Mika: 240, Jun: 460 }, lag = o => (LAG[o.name] === undefined ? 120 : LAG[o.name]) + Math.random() * 60;   // reaction time in ms: nobody moves on the same frame
   const stamp = new WeakMap();   // when a seat last started a move of its own, so a glance does not cut it short
   window.BC_TALK = {
     watch(g) {   // somebody starts thinking (g, or you when g is null): the others still in the hand glance over
       const now = Date.now(), x = g ? g.x : 195; if (g) stamp.set(g, now + 600);
-      inHand().forEach(o => { if (o !== g && now - (stamp.get(o) || 0) > 1400) fire(o.rive, g && Math.random() < 0.12 * w(o, 'sus') ? 'sus' : g && Math.random() < 0.08 * w(o, 'lean') ? 'lean' : o.x < x ? 'lookR' : 'lookL'); });   // now and then a doubtful squint instead
+      inHand().forEach(o => { if (o !== g && now - (stamp.get(o) || 0) > 1400) { const t = g && Math.random() < 0.12 * w(o, 'sus') ? 'sus' : g && Math.random() < 0.08 * w(o, 'lean') ? 'lean' : o.x < x ? 'lookR' : 'lookL', n = G.st.deal; setTimeout(() => G.st.deal === n && !o.out && fire(o.rive, t), lag(o) * .7); } });   // now and then a doubtful squint instead
     },
     act(g, kind, lab) {
       stamp.set(g, Date.now());
@@ -164,6 +179,7 @@
       const n = G.st.deal, idle = () => { if (G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) { if (Math.random() < .3 && duo(n)) return; say(any(seated()), 'idle', 1); } };
       const mi = G.st.runN === 0 ? 0 : G.st.runN === RUN / 2 ? 1 : G.st.runN === RUN - 1 ? 2 : -1;
       if (mi >= 0) later(2400, () => { const g = any(seated()); if (g && MILE[g.name] && G.st.deal === n && G.st.pick < 0 && Date.now() - last > 1700 && !$('#table').classList.contains('hidden')) { last = Date.now(); chat(g, MILE[g.name][mi]); voice(g.name, 'tell'); fire(g.rive, ['wave', 'nod', 'lean'][mi]); } });
+      later(3400 + Math.random() * 2600, () => { const g = any(seated()); if (g && Math.random() < .45 && G.st.deal === n && G.st.pick < 0 && Date.now() - (stamp.get(g) || 0) > 1400 && !$('#table').classList.contains('hidden')) fire(g.rive, 'sig'); });   // somebody does their own little thing (a sip, a look at the notes, a huff)
       BC_TALK.watch(null); later(8000, idle); later(19000, idle);
       later(5200, () => { const g = fan(inHand(), 'tap'); if (g && Math.random() < 0.5 && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'tap'); });   // fingers drum while you think
       later(24000, () => { const g = fan(seated(), 'doze'); if (g && G.st.deal === n && G.st.pick < 0 && !$('#table').classList.contains('hidden')) fire(g.rive, 'doze'); });   // somebody nods off
@@ -171,7 +187,9 @@
     },
     react(v, f, who) {
       const hot = G.st.streak, good = v === 'good';
-      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous', 'tilt'])); }, 150 + i * 90)); }); return; }   // five in a row: the whole table notices
+      if (good && hot && hot % 5 === 0) { later(500, () => { if (say(who, 'streak', 1, 'gasp')) fire(who.rive, 'wow'); inHand().forEach((o, i) => o !== who && setTimeout(() => { stamp.set(o, Date.now()); fire(o.rive, mood(o, ['wow', 'sus', 'nervous', 'tilt'])); }, 150 + lag(o))); }); return; }   // five in a row: the whole table notices
+      const riv = who && typeof rival === 'function' && rival() === who.name;   // your rival always answers, and bigger
+      if (riv && v !== 'mix') { later(500, () => { say(who, good ? 'wow' : 'laugh', 1, good ? 'gasp' : 'laugh'); stamp.set(who, Date.now()); fire(who.rive, good ? mood(who, ['slam', 'cry', 'sink']) : mood(who, ['cheer', 'laugh', 'smug'])); }); return; }
       const p = v === 'bad' ? 0.75 : good ? (Math.max(...f) < 90 ? 0.6 : 0.3) : 0;
       if (p) later(500, () => { if (say(who, good ? 'wow' : 'laugh', p, good ? 'gasp' : 'laugh')) fire(who.rive, good ? (Math.max(...f) < 90 ? 'wow' : mood(who, hot >= 4 ? ['cry', 'wrong', 'slam', 'sink'] : ['wrong', 'nod', 'slam', 'shrug'])) : mood(who, ['smug', 'correct', 'laugh', 'cheer'])); });
       else if (good && hot >= 3 && who && Math.random() < 0.4) later(500, () => fire(who.rive, 'nervous'));   // you are on a roll

@@ -330,12 +330,12 @@ addEventListener('popstate', () => {
 
 // ---------- home ----------
 $('#play').onclick = () => go('lobby');
-$('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classList.remove('hidden'); };
+$('#gear').onclick = () => { sfx('tap'); paintToggles(); $('#settings').classList.remove('hidden'); reactRv('setRv', 'F_Hero', 'wave'); };   // your peach looks over the sheet
 $('#closeSet').onclick = () => { sfx('tap'); $('#settings').classList.add('hidden'); };
 function paintToggles() { $$('.tog').forEach(t => t.classList.toggle('on', togOn(t.dataset.k))); }
 $$('.tog').forEach(t => t.onclick = () => {
   const k = t.dataset.k, v = !togOn(k); store.set({ [k]: v }); sfx('tap');
-  paintToggles();
+  paintToggles(); REACT.setRv && REACT.setRv.then(r => fire(r, { music: ['sink', 'cheer'], sfx: ['shrug', 'nod'], vibe: ['nod', 'nervous'] }[k][+v]));   // and has an opinion on every switch
   if (k === 'music') bgm(); if (k === 'vibe' && v) buzz(20);
 });
 // hidden developer mode (everything open): tap the word "Sound" in Settings 10 times in a row; same again turns it off
@@ -517,7 +517,7 @@ function newHand() {
   });
   later(t, () => { sfx('turn'); st.step = 1; cam(null); punch(0); drawActs(); drawTable(); prompt('🎩 ' + dealerLine(sp)); BC_TALK.turn(); });
   const rv = rival(), rg = rv && GEO.find(g => g.name === rv && !g.out);
-  if (rg && st.runN === 0) later(t + 300, () => { chat(rg, ['You again?', 'Back for more?', 'I remember you.'][Math.floor(Math.random() * 3)] + ' 😤'); voice(rv, 'grunt'); });
+  if (rg && st.runN === 0) later(t + 300, () => { chat(rg, ['You again?', 'Back for more?', 'I remember you.'][Math.floor(Math.random() * 3)] + ' 😤'); voice(rv, 'grunt'); fire(rg.rive, 'sus'); setTimeout(() => fire(rg.rive, 'lean'), 1500); });   // a long squint, then leans in
 }
 // the dealer reads the situation in one line
 function dealerLine(sp) {
@@ -526,7 +526,7 @@ function dealerLine(sp) {
 }
 // speech bubble over a seat
 function chat(g, txt) {
-  if (!txt || !g || g.hero) return; const c = $('#chat'); c.textContent = txt;
+  if (!txt || !g || g.hero) return; const c = $('#chat'); c.textContent = txt; fire(g.rive, txt.length > 16 ? 'talk2' : 'talk');   // the face chatters with the line
   const top = g.head < 200, ty = g.head - 46 * g.S / 400 - 40, a = G.st.acts[posOf(g)];   // the far seat talks below its chin; the others above their name tag (and above an action bubble)
   const w = c.offsetWidth / 2 + 8, x = Math.max(w, Math.min(390 - w, g.x));
   c.classList.toggle('up', top); c.style.left = x + 'px'; c.style.top = (top ? g.head + 100 : ty - (a && a.kind !== 'fold' && G.st.last === posOf(g) ? 38 : 10)) + 'px';
@@ -811,7 +811,7 @@ $('#leave').onclick = () => leave();
   watch('#table', () => [roomR, ...Object.values(CHARS).map(c => c.rive)]);
   watch('#result', () => [REACT.heroRv]);
   watch('#runEnd', () => [REACT.dealerRv, REACT.runHeroRv]);
-  watch('#proSheet', () => [REACT.proRv]);
+  watch('#proSheet', () => [REACT.proRv]); watch('#settings', () => [REACT.setRv]); watch('#range', () => [REACT.rangeRv]);
 }
 function leave() { G.timers.forEach(clearTimeout); go('lobby'); }
 $('#mute').onclick = () => { const on = !(opt('sfx') || opt('music')); store.set({ sfx: on, music: on }); $('#mute').textContent = on ? '🔊' : '🔇'; bgm(); };
@@ -855,7 +855,7 @@ $('#labBtn').onclick = () => { sfx('tap'); if ($('#labBtn').ctx) BC_LAB.open('ta
 $('#juice').onclick = () => { sfx('tap'); showPro(); };
 $('#proClose').onclick = () => { sfx('tap'); $('#proSheet').classList.add('hidden'); };
 $$('#proSheet .proPlans button').forEach(b => b.onclick = () => { sfx('tap'); REACT.proRv && REACT.proRv.then(r => fire(r, b.dataset.p === 'y' ? 'wow' : 'correct')); $('#proNote').textContent = window.Capacitor ? 'Connecting to the store…' : 'Pro is bought in the Fruit Flop app (Play Store / App Store). The web version cannot take payments.'; });
-$('#rangeBtn').onclick = () => G.T.flop ? showFlopRange() : showRange(false);
+$('#rangeBtn').onclick = () => { G.T.flop ? showFlopRange() : showRange(false); reactRv('rangeRv', 'F_Dex', 'sig'); REACT.rangeRv.then(r => r && stand(r)); };   // the blueberry checks the chart against its notes
 $('#closeRange').onclick = () => { sfx('tap'); $('#range').classList.add('hidden'); };
 
 go('home'); paintJuice();   // launch straight onto the street (story + WALK IN screen removed, user 12-17)
